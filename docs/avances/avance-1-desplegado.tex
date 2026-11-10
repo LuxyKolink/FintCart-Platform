@@ -1,0 +1,191 @@
+% ---------------------------------------------------------------------------
+%  avance-1 — Lo que está desplegado: funcionalidades y diseño.
+%
+%  Este documento describe la versión que cualquier persona puede abrir hoy en
+%  fintcart.bucaramanga.upb.edu.co. No describe el trabajo en curso: eso es el
+%  avance-2. Las capturas se tomaron de esa misma versión, ejecutada en local.
+% ---------------------------------------------------------------------------
+\documentclass[11pt, letterpaper]{article}
+\newcommand{\fcDocumentoTitulo}{Avance 1 · La plataforma desplegada}
+\newcommand{\fcDocumentoVersion}{staging · 104b41d}
+\input{preambulo}
+
+\begin{document}
+
+\fcPortadilla
+  {Lo que está desplegado}
+  {Funcionalidades y diseño de la versión en producción}
+  {Santiago Molano García · Ingeniería de Sistemas e Informática\\
+   Directora: Mgtr. Danith Patricia Solórzano Escobar\\
+   Bucaramanga, noviembre de 2026}
+
+\section{Qué está desplegado, y cómo lo compruebo}
+
+La plataforma accesible en \texttt{fintcart.bucaramanga.upb.edu.co} corresponde a la rama
+\texttt{staging}, en el commit \texttt{104b41d}. Esto no es una suposición de bitácora: el
+\texttt{index.html} servido hoy carga la hoja \texttt{styles-5OLQQPAO.css}, y esa hoja contiene
+el acento coral \texttt{\#DE4D2B} y \textbf{no} contiene el azul institucional \texttt{\#14477A}
+que introdujo el rediseño posterior. La comprobación se hizo sobre el sitio en vivo, no sobre
+el repositorio.
+
+Lo desplegado es una aplicación Angular de una sola página servida por Nginx, que conversa con
+un \emph{API Gateway} por REST y, detrás de él, con ocho servicios por gRPC. Cada servicio tiene
+su propia base de datos PostgreSQL y no hay lectura cruzada entre ellas. Las cifras monetarias
+viajan como texto decimal en los contratos y se calculan con aritmética decimal exacta.
+
+Las capturas de este documento se tomaron ejecutando ese mismo commit en local, con las mismas
+imágenes de contenedor y las mismas bases, para no depender de credenciales de la institución
+ni de la red del campus.
+
+\section{El recorrido del estudiante}
+
+\subsection{Entrar y crear la cuenta}
+
+El acceso es por correo y contraseña, con un enlace de verificación que envía el servicio de
+notificación a través de un relé SMTP. Quien no tiene cuenta puede registrarse en el mismo
+formulario; la cuenta nace sin verificar y el correo es el paso siguiente, no un adorno.
+
+\fcCaptura[0.86]{a1-anonimo-acceso}{Pantalla de acceso. El registro se ofrece en la misma
+pantalla, porque obligar a buscarlo en otra ruta es una fricción que nadie justifica.}
+
+\subsection{El catálogo}
+
+El catálogo organiza el contenido por categorías —presupuesto, ahorro, crédito, inversión,
+seguridad financiera— y ofrece un artículo destacado. A la derecha, el estudiante ve su puntaje
+y su avance hacia el siguiente hito; si tiene notificaciones sin leer, aparecen ahí mismo. Un
+artículo puede traer un cuestionario asociado, y el catálogo lo anuncia antes de entrar.
+
+\fcCaptura[0.92]{a1-estudiante-catalogo}{Catálogo de aprendizaje. Cada categoría tiene su
+color, el destacado ocupa el ancho completo y el progreso vive en un riel a la derecha, siempre
+visible.}
+
+\subsection{El artículo}
+
+Los artículos no son HTML libre: el cuerpo es un documento de bloques con vocabulario cerrado
+—párrafo, encabezado, lista, imagen, calculadora incrustada—, validado en el servidor. El
+frontend renderiza un componente por tipo de bloque, y tiene prohibido por diseño usar
+\texttt{innerHTML} o confiar en HTML ajeno. La consecuencia práctica es que una imagen siempre
+llega con su texto alternativo y que una calculadora dentro de un artículo se ejecuta de verdad,
+en lugar de mostrar una captura de pantalla.
+
+\fcCaptura[0.92]{a1-estudiante-articulo}{Artículo publicado. La navegación por categorías
+acompaña la lectura y las calculadoras incrustadas aparecen como herramientas, no como
+ilustraciones.}
+
+\subsection{El cuestionario}
+
+El cuestionario no entrega el banco completo: el servidor abre una sesión, sirve $N$ preguntas
+al azar con las opciones barajadas y guarda la sesión en la base de datos de aprendizaje, no en
+memoria. La calificación se expresa como porcentaje sobre 100. Al terminar, el estudiante ve
+qué acertó y qué no.
+
+\fcCaptura[0.86]{a1-estudiante-cuestionario}{Cuestionario. La sesión se abre en el servidor: el
+cliente no decide qué preguntas ve ni en qué orden.}
+
+\subsection{Los simuladores}
+
+Los simuladores son el corazón funcional de la plataforma. Cada calculadora es una
+\emph{definición} parametrizada —una fórmula en un lenguaje propio, validada y persistida como
+árbol de sintaxis en \texttt{JSONB}—, no código que haya que recompilar. El motor la evalúa con
+aritmética decimal exacta y guarda el resultado en el historial del estudiante.
+
+En esta versión están sembradas siete definiciones: cuatro generales (ahorro, crédito,
+presupuesto, inversión) y tres colombianas (tasa efectiva a mensual vencida, mensual a efectiva, y
+el 4×1000 con su exención en UVT). La interfaz las agrupa en cinco formularios.
+
+\fcCaptura[0.86]{a1-estudiante-simuladores}{Índice de simuladores. Los cinco formularios y la
+promesa explícita de que no se guardan datos bancarios reales: solo los parámetros que se
+escriben.}
+
+\fcCaptura[0.92]{a1-estudiante-simulador-resultado}{Resultado del simulador de ahorro tras
+depositar un millón, aportar doscientos mil al mes durante dos años al 12\,\% anual. El valor
+final se imprime con dos decimales exactos, sin redondeos intermedios.}
+
+\subsection{Progreso, perfil y notificaciones}
+
+El progreso resume cuestionarios intentados, simulaciones ejecutadas y puntos acumulados. El
+perfil permite cambiar la contraseña y eliminar la cuenta. La bandeja de notificaciones es
+in-app y pertenece al servicio de usuarios: no es correo, y no depende de que el relé SMTP esté
+disponible para que la aplicación funcione.
+
+\fcCaptura[0.86]{a1-estudiante-progreso}{Progreso. Las cifras se leen de un solo vistazo porque
+son pocas y están jerarquizadas; el detalle queda debajo.}
+
+\section{Las herramientas de contenido}
+
+La plataforma no se llena de contenido por SQL. Un editor entra y escribe.
+
+\subsection{El constructor de calculadoras}
+
+El editor define una calculadora escribiendo su fórmula, sus parámetros de entrada y sus salidas,
+y el servidor la analiza, la valida y la deja en borrador. Los límites son explícitos —64 nodos,
+profundidad 16, veinte entradas, diez salidas— porque una fórmula no es un lenguaje de
+programación y no debe poder convertirse en uno.
+
+\fcCaptura[0.92]{a1-editor-constructor}{Constructor de calculadoras. La fórmula se escribe una
+vez y se explica al lado: \texttt{pot} es la potencia de exponente entero, exacta;
+\texttt{potd} la de exponente decimal, aproximada. Fundirlas en una sola perdería en silencio la
+exactitud.}
+
+\subsection{Redacción, versiones y revisión}
+
+Cada guardado produce una versión nueva; nada se sobrescribe. El editor trabaja sobre borradores
+y el coordinador editorial revisa y publica. Un editor no puede publicar su propio trabajo: es
+una regla del servidor, no una recomendación de manual.
+
+\fcCaptura[0.86]{a1-editor-borradores}{Bandeja de borradores del editor, con el estado de cada
+versión y la acción siguiente.}
+
+\fcCaptura[0.86]{a1-coordinador-revision}{Cola de revisión del coordinador editorial. Aprobar y
+publicar son pasos separados y quedan registrados.}
+
+\fcCaptura[0.86]{a1-coordinador-curaduria}{Curaduría de calculadoras: la misma lógica de revisión
+aplicada a las definiciones creadas por los editores.}
+
+\section{La administración}
+
+El cuarto rol, \texttt{administrador}, no hereda las atribuciones del coordinador editorial y no
+las necesita: gobierna el catálogo de categorías y los indicadores financieros anuales. Los
+indicadores —UVT, tasas, salarios mínimos— tienen vigencia por rango de fechas y el motor los
+resuelve por nombre; dos vigencias no pueden solaparse, y eso lo garantiza la base de datos, no
+la aplicación.
+
+\fcCaptura[0.86]{a1-admin-categorias}{Administración de categorías: crear, editar y desactivar.
+Desactivar no borra: el contenido publicado que la usa deja de romperse.}
+
+\fcCaptura[0.86]{a1-admin-indicadores}{Indicadores anuales con fecha de vigencia. El simulador
+toma el valor vigente al momento de calcular y guarda el que usó, para que un resultado viejo se
+pueda explicar. El marcador \texttt{mm/dd/yyyy} de los campos de fecha lo pinta el navegador con
+el que se tomaron las capturas, no la aplicación.}
+
+\section{El diseño de esta versión}
+
+Conviene decirlo con precisión, porque el avance 2 lo cambia casi todo: lo desplegado usa una
+paleta cálida con papel \texttt{\#FBF8F2} y un acento coral \texttt{\#DE4D2B} que compite con un
+dorado y un violeta. Cada categoría tiene su color propio, las tarjetas se separan con barra
+lateral y borde, y la jerarquía se apoya sobre todo en el color. El resultado es legible y
+coherente consigo mismo, pero no es un sistema: es un conjunto de decisiones tomadas pantalla por
+pantalla, y eso se nota cuando la aplicación crece.
+
+En móvil la aplicación reordena y apila en lugar de recortar, que es la decisión correcta. Lo que
+no había es una escala formal detrás: los cortes existían, pero repartidos por pantalla y sin un
+token que los gobernara, de modo que la tira de categorías se cortaba en el borde derecho sin
+una regla escrita que dijera qué hacer a ese ancho.
+
+\fcMovil[0.36]{a1-movil-catalogo}{La misma pantalla a 390 px en la versión desplegada. Reordena y
+apila, aunque la escala de cortes no estaba formalizada como parte del sistema.}
+
+\section{Lo que esta versión no hace}
+
+\begin{itemize}
+  \item No guarda datos bancarios ni credenciales financieras de nadie. El simulador trabaja con
+        los parámetros que el usuario escribe y con indicadores públicos.
+  \item No es asesoría financiera. Calcula con exactitud lo que se le pide y explica el
+        resultado; no recomienda productos.
+  \item No ha sido evaluada todavía con usuarios reales: las sesiones y las encuestas de
+        validación dependen de un consentimiento informado institucional que aún no está firmado.
+  \item No distribuye carga entre servidores. La topología es de un solo anfitrión de
+        desarrollo.
+\end{itemize}
+
+\end{document}

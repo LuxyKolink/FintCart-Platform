@@ -1,0 +1,140 @@
+% ---------------------------------------------------------------------------
+%  preambulo.tex — estilo común de los informes de avance.
+%
+%  Deliberadamente más simple que el informe de grado: estos documentos se leen
+%  en pantalla o se imprimen para una reunión de seguimiento, no se encuadernan.
+%  Mismo motor (texlive/texlive vía Docker) para que no haya dos cadenas.
+% ---------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}                 % Palatino: legible en pantalla y en papel
+\usepackage[letterpaper, margin=2.4cm, top=2.6cm]{geometry}
+\usepackage[spanish, es-noshorthands]{babel}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}                 % p{...}>{\raggedright...} en la tabla de comandos
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, textfont=it, margin=0.6cm}
+
+\definecolor{fcAzul}{HTML}{14477A}
+\definecolor{fcTinta}{HTML}{16181C}
+\definecolor{fcGris}{HTML}{5D636A}
+\definecolor{fcPapel}{HTML}{FBFBF9}
+
+\titleformat{\section}{\normalfont\Large\bfseries\color{fcAzul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{fcTinta}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{fcGris}\fcDocumentoTitulo}
+\fancyhead[R]{\footnotesize\color{fcGris}\fcDocumentoVersion}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.2pt}
+
+\setlist[itemize]{leftmargin=1.4em, itemsep=0.15em, topsep=0.3em}
+\setlist[enumerate]{leftmargin=1.6em, itemsep=0.15em, topsep=0.3em}
+
+% Sin líneas viudas ni huérfanas: con tantos flotantes, una línea sola cruzando
+% la página ("recomienda productos.") se lee como un error de armado.
+\widowpenalty=10000
+\clubpenalty=10000
+
+% Estos documentos llevan muchas capturas y poco texto: sin aflojar los umbrales,
+% LaTeX crea "páginas de flotantes" con una sola figura y el resto en blanco.
+\renewcommand{\topfraction}{0.80}
+\renewcommand{\bottomfraction}{0.70}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.70}
+\setcounter{topnumber}{2}
+\setcounter{bottomnumber}{1}
+\setcounter{totalnumber}{3}
+
+% Cabecera del documento: quién, cuándo, sobre qué versión exacta.
+\newcommand{\fcPortadilla}[3]{%
+  \thispagestyle{empty}%
+  \begin{flushleft}
+    {\footnotesize\color{fcGris} Universidad Pontificia Bolivariana · Ingeniería de Sistemas e Informática \par}
+    \vspace{0.4em}
+    {\LARGE\bfseries\color{fcTinta} #1\par}
+    \vspace{0.6em}
+    {\large\color{fcGris} #2\par}
+    \vspace{1.2em}
+    {\small #3\par}
+  \end{flushleft}
+  \vspace{0.4em}
+  \noindent\color{fcAzul}\rule{\linewidth}{1.2pt}\color{black}
+  \vspace{0.6em}
+}
+
+% Una captura con su pie. El ancho se pasa en fracción de \linewidth.
+% La altura se acota siempre: una captura de móvil a ancho completo mide más que
+% la caja de texto y, sin tope, el flotante se sale de la página.
+\newcommand{\fcCaptura}[3][0.92]{%
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=#1\linewidth, height=0.82\textheight, keepaspectratio]{figuras/#2}
+    \caption{#3}
+  \end{figure}
+}
+
+% Antes/después, la misma pantalla en las dos versiones.
+% 0.40\textheight por imagen y no 0.42: con 0.42 la pareja, más dos pies de dos
+% líneas, desbordaba la caja de texto en una página con una captura más.
+\newcommand{\fcAntesDespues}[4]{%
+  \begin{figure}[htbp]
+    \centering
+    \begin{minipage}[t]{0.48\linewidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.40\textheight, keepaspectratio]{figuras/#1}
+      \par\smallskip{\footnotesize\bfseries Antes}\par
+      {\footnotesize\color{fcGris} #2\par}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.40\textheight, keepaspectratio]{figuras/#3}
+      \par\smallskip{\footnotesize\bfseries Después}\par
+      {\footnotesize\color{fcGris} #4\par}
+    \end{minipage}
+  \end{figure}
+}
+
+% Captura de móvil suelta: la relación de aspecto es 1:2.16, así que se acota por
+% altura y se deja el ancho al lector.
+\newcommand{\fcMovil}[3][0.36]{%
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=#1\linewidth, height=0.70\textheight, keepaspectratio]{figuras/#2}
+    \caption{#3}
+  \end{figure}
+}
+
+% La misma pantalla de móvil en las dos versiones. Las miniaturas van más
+% estrechas que en \fcAntesDespues porque aquí la imagen es vertical: con
+% 0.48\linewidth cada una mediría más que la caja de texto.
+\newcommand{\fcMovilPar}[4]{%
+  \begin{figure}[htbp]
+    \centering
+    \begin{minipage}[t]{0.34\linewidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.58\textheight, keepaspectratio]{figuras/#1}
+      \par\smallskip{\footnotesize\bfseries Antes}\par
+      {\footnotesize\color{fcGris} #2\par}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.34\linewidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.58\textheight, keepaspectratio]{figuras/#3}
+      \par\smallskip{\footnotesize\bfseries Después}\par
+      {\footnotesize\color{fcGris} #4\par}
+    \end{minipage}
+  \end{figure}
+}
+
+% Cifra medida, para no mezclar en la prosa lo que se midió con lo que se cree.
+\newcommand{\fcCifra}[1]{{\bfseries #1}}

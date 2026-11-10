@@ -1,0 +1,260 @@
+% ---------------------------------------------------------------------------
+%  avance-2 — Lo nuevo: el rediseño de la interfaz y lo que apareció midiendo.
+%
+%  Este documento cubre el delta entre lo desplegado (104b41d) y development
+%  (331eccc). Es el trabajo del feature 003 más las correcciones que solo se
+%  vieron con Lighthouse y con el arnés de carga.
+% ---------------------------------------------------------------------------
+\documentclass[11pt, letterpaper]{article}
+\newcommand{\fcDocumentoTitulo}{Avance 2 · El rediseño y sus mediciones}
+\newcommand{\fcDocumentoVersion}{development · 331eccc}
+\input{preambulo}
+
+\begin{document}
+
+\fcPortadilla
+  {Lo nuevo}
+  {El sistema de diseño, las pantallas y los defectos que solo aparecieron midiendo}
+  {Santiago Molano García · Ingeniería de Sistemas e Informática\\
+   Directora: Mgtr. Danith Patricia Solórzano Escobar\\
+   Bucaramanga, noviembre de 2026}
+
+\section{Qué cambió, y qué no}
+
+Entre lo desplegado (\texttt{104b41d}) y el trabajo nuevo (\texttt{331eccc}) hay
+\fcCifra{35 commits} y \fcCifra{176 archivos}. De esos, \fcCifra{109} son de la interfaz
+(\fcCifra{+5\,658} líneas y \fcCifra{-2\,758}), \fcCifra{51} son el informe de grado y
+\fcCifra{11} son del simulador. Los cinco restantes son herramientas: las barreras de integración
+continua y el arnés de carga.
+
+Es decir: \textbf{el rediseño no tocó ni un contrato, ni un evento, ni una tabla}. La única
+modificación de comportamiento en el backend está en el simulador y es de contenido: el catálogo de
+calculadoras sembradas pasó de siete a diez definiciones —se añadieron fondo de emergencia, meta de
+ahorro y CDT por días— dentro de un motor que ya existía. Ni una migración nueva.
+
+\section{El sistema de diseño}
+
+La versión anterior tenía decisiones de diseño; la nueva tiene un sistema, y la diferencia se
+nota en que ahora se puede decir \emph{por qué} algo es de un color.
+
+\subsection{Un solo acento}
+
+Se retiró el coral, el dorado y el violeta \emph{de la interfaz}. Queda un acento institucional,
+\texttt{\#14477A}, con \fcCifra{9{,}16:1} de contraste sobre el papel, y una escala de tinta con
+sus ratios declarados junto al valor:
+
+\begin{center}
+\begin{tabular}{llr}
+\toprule
+Token & Uso & Contraste \\
+\midrule
+\texttt{\#16181C} & texto principal & \fcCifra{17{,}15:1} \\
+\texttt{\#4A5058} & texto secundario & \fcCifra{7{,}86:1} \\
+\texttt{\#5D636A} & metadatos y ayudas & \fcCifra{5{,}86:1} \\
+\texttt{\#14477A} & acción primaria y enlaces & \fcCifra{9{,}16:1} \\
+\texttt{\#0F3D66} & \emph{hover} y activo & \fcCifra{11{,}40:1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El tinte del acento —\texttt{\#EEF2F7}— tiene una regla explícita: se usa para selección y
+estado, \emph{nunca} como fondo de tarjeta. Un tinte tan claro como fondo arrastra el contraste
+de todo lo que se apoye encima, y ese fue justamente uno de los defectos que aparecieron después.
+
+Una excepción, y es deliberada: el coral sobrevive en el logotipo, que es marca y no interfaz. En
+las figuras se ve el mismo cuadrado coral de la esquina en las dos versiones; lo que cambió es
+que ya no tiñe nada más.
+
+\subsection{Una sola escala tipográfica y una sola de espacio}
+
+Los tamaños y los espacios dejaron de elegirse por pantalla. Hay una escala de espacio y una de
+tipografía, y las pantallas consumen sus pasos. La consecuencia visible es el ritmo: los títulos
+respiran igual en el catálogo, en el editor y en la administración.
+
+\subsection{Cuatro cortes, y un mínimo}
+
+La escala responsive dejó de ser un accidente: cuatro cortes —\fcCifra{480}, \fcCifra{768},
+\fcCifra{1024} y \fcCifra{1280} px— declarados como tokens, con el mínimo de diseño en
+\fcCifra{360} px y un token \texttt{--page-gutter} que gobierna a la vez la cabecera y el
+contenido. Esa última parte es la que evita el clásico desalineamiento entre la barra superior y
+lo que hay debajo.
+
+\section{Las pantallas}
+
+\subsection{El acceso}
+
+El acceso tenía el problema inverso al que suele tener: el formulario estaba bien, pero el panel
+de marca competía con él y en pantallas pequeñas desaparecía sin más. Ahora el panel degrada a
+una banda compacta y \textbf{nunca se oculta}: la identidad no es un adorno que se pueda tirar
+cuando aprieta el ancho.
+
+\fcAntesDespues{a1-anonimo-acceso}{Coral, violeta y un panel de marca que se perdía en
+móvil.}{a2-anonimo-acceso}{Un solo acento, jerarquía por tamaño y peso, y el panel que se
+compacta en vez de desaparecer.}
+
+\subsection{El catálogo}
+
+Es la pantalla que más cambió, porque era la que más cargaba: cinco colores de categoría, chips
+de color, destacado coral y enlaces violetas. Ahora las categorías se distinguen por etiqueta y
+posición, no por color, y el ojo tiene un solo lugar al que ir primero.
+
+\fcAntesDespues{a1-estudiante-catalogo}{Cada categoría con su color; el coral del destacado
+compitiendo con los chips.}{a2-estudiante-catalogo}{Acento único, etiquetas neutras y el
+destacado como bloque, no como mancha de color.}
+
+\subsection{El resultado de una simulación}
+
+Aquí hubo una decisión que no es estética. Una cifra monetaria no se abrevia: truncar
+\texttt{\$1.234.567} a \texttt{\$1.234\ldots} no es texto incompleto, es un dato falso. El bloque
+de resultado se rediseñó para que la cifra tenga el ancho que necesite, incluso cuando eso
+obliga a bajar el tamaño del resto.
+
+\fcAntesDespues{a1-estudiante-simulador-resultado}{El resultado compitiendo con el formulario por
+el ancho disponible.}{a2-estudiante-simulador-resultado}{La cifra manda; el detalle del cálculo se
+ordena debajo y nunca se recorta.}
+
+\subsection{El artículo y el constructor}
+
+El artículo mantiene la misma arquitectura —un componente por tipo de bloque— con la tipografía
+nueva y una medida de línea que se respeta. El constructor de calculadoras conserva su
+explicación de \texttt{pot} frente a \texttt{potd}, que es la decisión de diseño más importante de
+toda la pantalla aunque no se vea.
+
+\fcCaptura[0.92]{a2-estudiante-articulo}{Artículo con el sistema nuevo. La calculadora incrustada
+se ejecuta dentro del texto, con el mismo motor que la pantalla de simuladores.}
+
+\fcCaptura[0.92]{a2-editor-constructor}{Constructor de calculadoras. Nada de la superficie de
+redacción cambió de comportamiento: cambió el marco que la rodea.}
+
+\subsection{La administración y el perfil}
+
+Las pantallas de administración ganaron lo que más falta les hacía: aire arriba y una cabecera
+que no se pega al borde. El perfil pasó de formularios sueltos a secciones con jerarquía.
+
+\fcAntesDespues{a1-admin-indicadores}{Título pegado al borde superior y botones de igual peso.}{a2-admin-indicadores}{Cabecera con margen propio, acciones separadas por consecuencia. El marcador \texttt{mm/dd/yyyy} lo pinta el navegador de captura en las dos versiones.}
+
+\fcCaptura[0.86]{a2-estudiante-perfil}{Perfil. Cambiar contraseña y eliminar la cuenta son
+acciones distintas y así se ven: una es normal, la otra advierte.}
+
+\subsection{El móvil}
+
+El mínimo de diseño es \fcCifra{360} px, no 390. A ese ancho no se recorta nada: se reordena.
+Las capturas de móvil se tomaron a 390 px porque es el ancho de un teléfono corriente, pero la
+prueba automática corre a 360.
+
+\fcMovilPar{a1-movil-catalogo}{Reordenaba, pero sin una escala formal detrás: los enlaces morados,
+los chips de color por categoría y una tira de pestañas que se cortaba en el borde.}{a2-movil-catalogo}{Mismo reordenamiento, ahora gobernado por \texttt{--page-gutter} y los cuatro cortes, y con la categoría escrita como texto en lugar de contada por color.}
+
+\fcCaptura[0.86]{a2-coordinador-curaduria}{Curaduría de calculadoras con el sistema nuevo: las
+mismas reglas de revisión, el mismo servidor decidiendo, otra superficie.}
+
+\section{Tres reglas que no son de estética}
+
+\begin{enumerate}
+  \item \textbf{Una cifra monetaria nunca se trunca.} No es un detalle de maquetación: truncar un
+        valor es publicar un dato que no es el calculado.
+  \item \textbf{El color no es el único portador de significado.} Todo lo que el color distinguía
+        —categoría, estado, error— ahora tiene además texto, forma o posición.
+  \item \textbf{La identidad no se sacrifica por el ancho.} El panel de marca del acceso se
+        compacta en móvil; no se elimina.
+\end{enumerate}
+
+\section{Lo que solo apareció midiendo}
+
+El rediseño pasaba las pruebas y el \texttt{build}. Ninguna de las dos cosas demuestra que una
+página se renderice bien. Se hicieron \fcCifra{18} auditorías de Lighthouse sobre el paquete de
+producción, a cinco anchos, y aparecieron defectos que ni las pruebas unitarias ni las de punta a
+punta veían. Todos se corrigieron.
+
+\begin{center}
+\begin{tabular}{p{6.6cm}rr}
+\toprule
+Defecto & Antes & Después \\
+\midrule
+Contraste de \texttt{ink-3} sobre el tinte del acento & 4{,}38:1 & \fcCifra{5{,}40:1} \\
+Barra de progreso sin nombre accesible & sin nombre & con nombre \\
+Enlace «Regístrate» distinguible solo por color & 1{,}92:1 & subrayado \\
+Cambio de layout acumulado (CLS) a 1280 px & 0{,}383 & \fcCifra{0{,}011} \\
+Cambio de layout acumulado (CLS) a 360 px & 0{,}164 & \fcCifra{0{,}052} \\
+\texttt{main.js} sin comprimir & 77\,328 B & \fcCifra{23\,022 B} \\
+Hoja de estilos sin comprimir & 21\,588 B & \fcCifra{4\,269 B} \\
+Tipografía Roboto (TTF) & 488\,026 B & \fcCifra{66\,544 B} \\
+Paquete de iconos & 314\,600 B & \fcCifra{240\,100 B} \\
+\texttt{/robots.txt} devolviendo \texttt{index.html} & 200 text/html & 200 text/plain \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Dos de estos merecen explicación, porque el diagnóstico importó más que la corrección:
+
+\textbf{El contraste estaba mal medido en el propio archivo de tokens.} El valor declarado
+—4{,}76:1— se había medido contra blanco; el fondo real era el tinte del acento, donde daba
+4{,}38:1. Se oscureció la tinta, no se aclaró el fondo, y quedó en 5{,}40:1.
+
+\textbf{El CLS no era la imagen del logotipo, aunque Lighthouse la señalaba.} Era la barra de
+navegación: al sustituirse la tipografía de reserva por la definitiva, los doce destinos se
+reacomodaban de dos líneas a una y empujaban el contenido 29 px. Se corrigió con una tipografía
+de reserva métricamente compatible y una altura mínima en el esqueleto de carga. El CLS de 1280 px
+pasó de 0{,}383 a 0{,}011.
+
+\section{La prueba de que no rompí nada}
+
+Las pruebas de punta a punta \textbf{no se modificaron}, y esa es la garantía. Seleccionan por rol
+y por etiqueta accesible en 110 de 112 casos, así que sobreviven a un rediseño y fallan si el
+rediseño rompe la accesibilidad. Si una hubiera fallado, el fallo era del rediseño; ajustar la
+aserción habría destruido la única garantía dura del proyecto.
+
+% Va en flotante a propósito: como tabla centrada, LaTeX la partía dejando el
+% encabezado en una página y las filas en la siguiente.
+\begin{table}[h!]
+\centering
+\begin{tabular}{lr}
+\toprule
+Verificación & Resultado \\
+\midrule
+Pruebas unitarias (Karma) & \fcCifra{311/311} \\
+Pruebas de punta a punta (Playwright, 5 anchos) & \fcCifra{59/59} \\
+Deuda de estilo (\texttt{design-debt --check}) & \fcCifra{0} pantallas \\
+Compilación de producción & 0 errores \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Lo que queda}
+
+\begin{itemize}
+  \item \textbf{La evaluación con usuarios}, que es el capítulo 13 del informe: depende del
+        consentimiento informado institucional, del guion aprobado por la directora y de las
+        sesiones. Sin eso, lo que este documento sostiene es que la plataforma funciona y es
+        accesible, no que enseñe mejor.
+  \item \textbf{Las conclusiones} (capítulo 14), que se escriben después de la evaluación.
+  \item \textbf{La traducción al español} del cuerpo del informe, hoy redactado en inglés por
+        exigencia de la cadena de composición.
+\end{itemize}
+
+\subsection*{Cómo se reproduce lo afirmado aquí}
+
+Ninguna de las cifras de este documento se copió de una bitácora: todas salen de ejecutar los
+comandos siguientes sobre el commit \texttt{331eccc}.
+
+\begin{table}[h!]
+\small
+\begin{tabular}{p{7.1cm}>{\raggedright\arraybackslash}p{7.4cm}}
+\toprule
+Para verificar & Se ejecuta \\
+\midrule
+Que la plataforma levanta & \texttt{dev/build \&\& dev/up \&\& dev/migrate \&\& dev/seed} \\
+Que las pruebas unitarias pasan & \texttt{npm test} en \texttt{frontend/} \\
+Que las 59 de punta a punta pasan & \texttt{npm run e2e} en \texttt{frontend/} \\
+Que no hay deuda de estilo & \texttt{node scripts/design-debt.mjs --check} \\
+Que el diseño no deriva & comparar los tokens de \texttt{frontend/src/styles/tokens/} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La comparación entre las dos versiones se puede repetir: \texttt{git diff} entre \texttt{origin/staging}
+y \texttt{origin/development} muestra exactamente los 176 archivos, y las capturas de este
+documento se tomaron ejecutando cada uno de los dos commits con las mismas bases de datos, de modo
+que lo único que cambia entre el «antes» y el «después» es el código de la interfaz.
+
+\end{document}

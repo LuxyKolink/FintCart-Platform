@@ -1,0 +1,11 @@
+# Artefactos de compilación de los avances (los genera latexmk).
+# Los PDF no se versionan: se compilan con ./build.sh, igual que docs/informe/main.pdf.
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+avance-1-desplegado.pdf
+avance-2-rediseno.pdf
