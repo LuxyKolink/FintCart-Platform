@@ -1,89 +1,35 @@
-/* ============================================================================
-   fc-brand-panel — dirección de arte v2 "institucional sereno" (brief §7, §8;
-   nota N-14)
-
-   QUÉ CAMBIA: el fondo pasa a `--fc-accent` SÓLIDO. Se retira el degradado
-   coral→púrpura, que era el sitio donde los tres acentos viejos se veían a la
-   vez. Además de ser lo que el brief manda, un color sólido es lo único que el
-   verificador de `e2e/a11y.spec.ts` puede medir: el contraste se calcula sobre
-   `background-color`, y el fondo computado de un elemento con solo
-   `background-image` es transparente. Blanco sobre `--fc-accent` = 9.49 : 1.
-
-   LA MARCA ES MONOCROMA SOBRE EL ACENTO (brief §7). El logotipo se sirve como
-   `<img>` de `assets/logo/fintcart-mark.svg`, así que no puede heredar
-   `currentColor`: el tratamiento monocromo se aplica con `filter`, que no
-   introduce ningún literal de color. Se conserva la variante de asset `mark`
-   —una prueba de esta primitiva afirma el archivo— y el resultado es el mismo:
-   una sola tinta sobre el azul.
-
-   N-14: bajo --bp-md el panel degrada a BANDA COMPACTA y NUNCA se oculta. En el
-   acceso es la única presencia de la marca, así que se quedan logotipo, nombre y
-   titular; se van el subtítulo largo y los indicadores, que repiten lo que el
-   formulario de al lado ya dice con su propio `h1` + subtítulo.
-   ============================================================================ */
-
 :host {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  background-color: var(--fc-accent);
-  color: var(--fc-on-accent);
+  /* El color sólido va DEBAJO del degradado: fija el peor caso de contraste para
+     el verificador (que lee `background-color`, no la imagen) y sirve de respaldo
+     si el degradado no se pinta. Coral 500 y no el coral 400 del kit porque el
+     blanco sobre coral 400 da 4.04:1, por debajo de AA (FR-096, SC-032). */
+  background-color: var(--coral-500);
+  background-image: linear-gradient(
+    160deg,
+    var(--coral-500) 0%,
+    var(--coral-700) 70%,
+    var(--purple-700) 140%
+  );
+  color: var(--text-on-brand);
   padding: var(--space-8) var(--space-7);
+  position: relative;
+  overflow: hidden;
 }
 
-/* El contenedor interno SÍ es el que reparte la altura: sin esta regla el div se
-   quedaba con la altura de su contenido dentro de un anfitrión estirado a la
-   altura del card, así que el `margin-top: auto` del bloque de titular no tenía
-   ningún eje libre donde empujar y el azul terminaba 257 px por debajo de su
-   propio contenido (medido a 1024). Con el div en columna y `flex: 1`, logotipo
-   arriba / titular abajo: el aire cae ENTRE los dos, no debajo. */
-.fc-brand-panel {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* El logotipo entra como `<img>`: `currentColor` no cruza el límite del documento
-   del SVG, así que la marca se vuelve monocroma (blanco) con un filtro. Sin
-   literales de color: `brightness(0)` la deja en negro y `invert(1)` la sube a la
-   tinta de marca sobre acento.
-
-   POR QUÉ ADEMÁS HACE FALTA LA MÁSCARA: el filtro aplana TODOS los píxeles al
-   mismo blanco —el tile del asset y las tres barras del glifo—, así que la marca
-   se dibujaba como un cuadrado blanco vacío. `fintcart-mark-mono.svg` es el
-   mismo dibujo con el tile en contorno y el glifo en `currentColor`, es decir, la
-   silueta exacta: usándolo como máscara se conserva esa silueta y el filtro la
-   pinta de una sola tinta. El `<img>` sigue sirviendo `fintcart-mark.svg` (una
-   prueba de esta primitiva afirma ese archivo).
-
-   LA RUTA VA RELATIVA, Y COMPROBADA EN LOS DOS MODOS. Con `/assets/...` el
-   `npm run build` pasa pero el servidor de desarrollo no: esbuild resuelve los
-   `url()` de esta hoja contra la ruta del ARCHIVO CSS, así que una ruta
-   absoluta de raíz queda sin resolver y la galería se pinta con el overlay de
-   error de Vite encima. Una ruta relativa la resuelve el empaquetador y sirve
-   igual en `build` y en `serve`; se verificó renderizando ambos. */
 .fc-brand-panel__brand {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-}
-
-.fc-brand-panel__brand fc-brand-logo {
-  filter: brightness(0) invert(1);
-  mask-image: url('../../../../assets/logo/fintcart-mark-mono.svg');
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
+  gap: 11px;
 }
 
 .fc-brand-panel__wordmark {
   font-family: var(--font-display);
-  font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
-  font-weight: var(--fw-h3);
-  letter-spacing: var(--ls-h3);
-  color: var(--fc-on-accent);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-2xl);
+  line-height: 1;
+  color: var(--text-on-brand);
 }
 
 .fc-brand-panel__intro {
@@ -91,30 +37,24 @@
 }
 
 .fc-brand-panel__title {
-  font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
-  font-weight: var(--fw-h2);
-  letter-spacing: var(--ls-h2);
-  color: var(--fc-on-accent);
+  font-size: 34px;
+  line-height: var(--lh-tight);
+  color: var(--text-on-brand);
   margin: 0 0 var(--space-3);
-  text-wrap: balance;
 }
 
-/* Tinta opaca, no blanco al 92 %: el token es el único sitio del sistema donde
-   puede vivir un blanco, y el contraste medido es el del token. */
 .fc-brand-panel__subtitle {
-  font-size: var(--fs-ui);
-  line-height: var(--lh-reading);
-  color: var(--fc-on-accent);
+  font-size: var(--fs-md);
+  color: rgb(255 255 255 / 92%);
   margin: 0;
-  max-width: 34ch;
+  max-width: 320px;
 }
 
 .fc-brand-panel__indicators {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-4) var(--space-5);
   margin: var(--space-6) 0 0;
   padding: 0;
 }
@@ -123,52 +63,32 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--fs-secondary);
-  line-height: var(--lh-secondary);
-  color: var(--fc-on-accent);
+  font-size: var(--fs-sm);
+  color: var(--text-on-brand);
 }
 
-/* Banda compacta (FR-126, N-14). Se escribe el literal 767.98px porque `var()`
-   no se resuelve dentro de un `@media` (ver tokens/breakpoints.css). El panel NO
-   se oculta: la comprobación visual de `e2e/visual/auth.spec.ts` lo exige visible
-   a 360, 480, 768, 1024 y 1280 px. */
+/* Degradación del panel (FR-126, N-14): bajo --bp-md el panel pasa a BANDA
+   compacta —conserva logotipo, titular y subtítulo, sacrifica los tres
+   indicadores— y NUNCA se oculta. Se escribe el literal 768px porque `var()` no
+   se resuelve dentro de `@media` (ver tokens/breakpoints.css). */
 @media (max-width: 767.98px) {
   :host {
-    /* Padding de banda, no de panel: el bloque se lee como una franja superior. */
-    padding: var(--space-4);
-  }
-
-  .fc-brand-panel__brand {
-    gap: var(--space-2);
-  }
-
-  /* El logotipo baja un escalón de la rejilla (40 → 32) para que la banda se
-     quede en franja. El asset lo dibuja `img` con `max-width: 100%`, así que
-     basta con acotar el host. */
-  .fc-brand-panel__brand fc-brand-logo {
-    width: var(--space-7);
-  }
-
-  .fc-brand-panel__wordmark {
-    font-size: var(--fs-ui);
-    line-height: var(--lh-ui);
-    letter-spacing: var(--ls-ui);
+    padding: var(--space-5);
   }
 
   .fc-brand-panel__intro {
-    margin-top: var(--space-2);
+    margin-top: var(--space-4);
   }
 
   .fc-brand-panel__title {
-    font-size: var(--fs-h3);
-    line-height: var(--lh-h3);
-    letter-spacing: var(--ls-h3);
-    margin-bottom: 0;
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-1);
   }
 
-  /* El subtítulo y los indicadores se retiran de la banda: repiten el mensaje del
-     formulario, que en esta anchura está justo debajo con su propio titular. */
-  .fc-brand-panel__subtitle,
+  .fc-brand-panel__subtitle {
+    max-width: none;
+  }
+
   .fc-brand-panel__indicators {
     display: none;
   }

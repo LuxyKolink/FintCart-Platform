@@ -4,9 +4,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   BadgeComponent,
   type BadgeTone,
+  CardComponent,
   EmptyStateComponent,
   ErrorStateComponent,
   LinkButtonComponent,
+  ModuleBoxComponent,
   ProgressBarComponent,
   SkeletonComponent,
 } from '../../../shared/ui';
@@ -50,9 +52,11 @@ type LoadState = 'loading' | 'ready' | 'error';
   imports: [
     DatePipe,
     BadgeComponent,
-    LinkButtonComponent,
+      LinkButtonComponent,
+    CardComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    ModuleBoxComponent,
     ProgressBarComponent,
     SkeletonComponent,
   ],

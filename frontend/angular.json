@@ -25,11 +25,6 @@
                 "input": "src/assets",
                 "output": "assets"
               },
-              {
-                "glob": "**/*",
-                "input": "public",
-                "output": "/"
-              },
               "src/config.js"
             ],
             "styles": [
@@ -94,14 +89,6 @@
               "zone.js/testing"
             ],
             "tsConfig": "tsconfig.spec.json",
-            "codeCoverage": true,
-            "codeCoverageExclude": [
-              "src/main.ts",
-              "src/environments/**",
-              "**/*.spec.ts",
-              "**/*.config.ts",
-              "**/testing/**"
-            ],
             "assets": [
               {
                 "glob": "**/*",

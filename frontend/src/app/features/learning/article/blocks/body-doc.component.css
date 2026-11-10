@@ -69,13 +69,13 @@
 }
 
 .fc-blocks__link {
-  color: var(--fc-accent);
+  color: var(--brand-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .fc-blocks__link:hover {
-  color: var(--fc-accent-hover);
+  color: var(--brand-primary-hover);
 }
 
 .fc-blocks__figure {
