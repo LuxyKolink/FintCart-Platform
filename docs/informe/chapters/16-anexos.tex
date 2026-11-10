@@ -47,7 +47,7 @@
 % EVIDENCE: npm run lint chains eslint, oxlint, security-barrier, formula-help and events-barrier → frontend/package.json scripts.
 % EVIDENCE: k6 has no host binary and runs as the grafana/k6 image; --network host reaches localhost → docs/informe/01-entorno-y-herramientas.md:134; the 200-VU profile with an external account pool is in deploy/loadtest/README.md.
 % EVIDENCE: prose-barrier.mjs exits 0 with no ERROR on the current chapters; design-debt.mjs --check reports 0 inline styles, 0 artisanal-class screens and styles.scss retired, exit 0 → both run on 2026-11-03.
-% EVIDENCE: 311 unit tests and 59 e2e specs with 0 skipped, five widths per visual spec → docs/informe/chapters/11-pruebas.tex (tab:unit-coverage, tab:e2e).
+% EVIDENCE: 311 unit tests and 59 e2e specs (58 passing, 1 conditionally skipped), five widths per visual spec → docs/informe/chapters/11-pruebas.tex (tab:unit-coverage, tab:e2e).
 % EVIDENCE: a clean ng build does not prove a page renders: the logo mask passed the build and broke the development server → specs/003-design-system-frontend/plan.md (lesson recorded for this report).
 % EVIDENCE: the 200-VU k6 run was a single run against a development host, and the same script against dev/up measures the laptop → deploy/loadtest/README.md first table.
 % EVIDENCE: the survey asks for no name and no email; the capture sheets have no identifying column → 04-instrumentos-validacion.md:151-158, 278-291, 480-561.
@@ -81,35 +81,35 @@ identifiers of Chapter 06 were derived from.
 \begin{table}[htbp]
   \centering
   \small
-  \begin{tabular}{@{}p{3.2cm}p{6.0cm}p{7.0cm}@{}}
+  \begin{tabular}{@{}p{3.2cm}p{6.0cm}p{6.5cm}@{}}
     \hline
     Annexed artifact & Where it lives & What a reader needs it for \\
     \hline
     Validation instruments: informed consent, perception survey, SUS and task session, capture
       sheets &
-      \code{docs/informe/}\newline\code{04-instrumentos-validacion.md} (650 lines) &
+      \code{docs/informe/}\newline\fcpath{04-instrumentos-validacion.md} (650 lines) &
       The full protocol behind Chapter 13, and its declared limits: the item-to-objective map, the
       sampling commitment, and the five debts still open \\
     Bibliography &
-      \code{docs/informe/refs/}\newline\code{referencias.bib} (46 entries) &
+      \fcpath{docs/informe/refs/}\newline\code{referencias.bib} (46 entries) &
       The works the report may cite; biber reads this file, not the prose \\
     Access ledger &
-      \code{docs/informe/refs/}\newline\code{fuentes-acceso.md} (169 lines) &
+      \fcpath{docs/informe/refs/}\newline\fcpath{fuentes-acceso.md} (169 lines) &
       Which of the 46 were read in full, what each one actually sustains, and why seven were not \\
     Reference inventory &
-      \code{docs/informe/refs/}\newline\code{refs-inventory.md} &
+      \fcpath{docs/informe/refs/}\newline\fcpath{refs-inventory.md} &
       Provenance of each entry: mining, deduplication, recorded metadata conflicts, observed HTTP,
       and the academic-or-vendor classification \\
     Design brief &
-      \code{docs/informe/}\newline\code{03-brief-diseno.md} (231 lines) &
+      \code{docs/informe/}\newline\fcpath{03-brief-diseno.md} (231 lines) &
       The fixed values Chapter 09 is judged against, including the corrections verified on
       2026-10-27 and the separation of brand from accent \\
     Formula language &
-      \code{docs/}\newline\code{lenguaje-de-formulas.md} (285 lines) &
+      \code{docs/}\newline\fcpath{lenguaje-de-formulas.md} (285 lines) &
       Grammar, the two numeric types, the function list, rejection codes, and the section on what
       the language deliberately does not have \\
     Calculator foundations &
-      \code{docs/}\newline\code{calculadoras-fundamentos.md} (1,184 lines) &
+      \code{docs/}\newline\fcpath{calculadoras-fundamentos.md} (1,184 lines) &
       Interest regimes, Colombian regulatory anchors, the feasibility matrix, and three seed
       designs checked token by token \\
     Requirement statements &
@@ -117,16 +117,16 @@ identifiers of Chapter 06 were derived from.
       The original requirement text upstream of the FR identifiers that Chapter 06 traces; six
       files of 33 lines each \\
     API contracts &
-      \code{contracts/proto/} (six protos, 1,143 lines)\newline\code{contracts/openapi/}%
+      \fcpath{contracts/proto/} (six protos, 1,143 lines)\newline\fcpath{contracts/openapi/}%
       \newline\code{gateway.yaml} (767 lines) &
       The exact messages the services speak and the REST border they expose; the authority where
       prose and contract disagree \\
     Environment record &
-      \code{docs/informe/}\newline\code{01-entorno-y-herramientas.md} &
+      \code{docs/informe/}\newline\fcpath{01-entorno-y-herramientas.md} &
       The machine as verified on 2026-10-24: which tool ran, from which image, so a measurement can
       be attributed to an environment \\
     Figures &
-      \code{docs/informe/figures/} (six PNG files) &
+      \fcpath{docs/informe/figures/} (six PNG files) &
       The only screens this document reproduces; every other screen is HTML the reader opens \\
     \hline
   \end{tabular}
@@ -249,7 +249,8 @@ cd docs/informe && ./build.sh   # add force after editing the .bib
 dev/build && dev/up && dev/migrate && dev/seed
 
 # Frontend suites
-cd frontend && npm test              # Karma, headless Chrome, 311 tests
+# Karma needs a Chromium binary; on a host without Chrome, point it at any Chromium
+cd frontend && CHROME_BIN=/path/to/chrome npm test   # 311 tests
 cd frontend && npx playwright test   # 59 specs, five widths
 
 # Load profile (k6 has no host binary; it runs as a container)
@@ -265,7 +266,10 @@ node docs/informe/scripts/verify-citations.mjs
 cd frontend && npm run lint
 \end{verbatim}
 
-Three notes on those commands, learned by running them. The document build runs the container as
+Four notes on those commands, learned by running them. Karma does not bundle a browser: without
+\code{CHROME\_BIN} the suite stops with \enquote{No binary for ChromeHeadless browser on your
+platform}, which reads like a broken test setup and is only a missing path. The document build runs
+the container as
 root on purpose: under this machine's idmapped bind mounts, passing the host user id with
 \code{-u} fails with \enquote{Cannot write file main.aux}, so a reviewer who adds that flag is not
 reproducing this build. The end-to-end suite needs the whole stack raised by \code{dev/up}, not a

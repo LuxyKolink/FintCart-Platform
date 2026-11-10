@@ -64,7 +64,7 @@ specific failure rather than expressing a taste:
 
 \begin{table}[htbp]
 \centering
-\begin{tabular}{@{}lll@{}}
+\begin{tabular}{@{}llp{5.4cm}@{}}
 \hline
 Bound & Value & What it prevents \\
 \hline
@@ -152,10 +152,10 @@ string becomes a decimal type:
 \hline
 Concern & Go — \code{users} & Rust — \code{simulator} \\
 \hline
-Transport & \code{internal/handler} & \code{grpc} \\
+Transport & \fcpath{internal/handler} & \code{grpc} \\
 Application & \code{internal/server} & \code{domain} \\
 Persistence & \code{internal/storer} (\code{Storer}, \code{PostgresStorer}) & \code{repo} (traits) \\
-Decimal mapping & \code{internal/handler/mapping.go} & \code{grpc/mapping.rs} \\
+Decimal mapping & \fcpath{internal/handler/mapping.go} & \code{grpc/mapping.rs} \\
 \hline
 \end{tabular}
 \caption{The same four concerns under different names in the two reference services.}
@@ -234,6 +234,8 @@ and only then do the Go, Rust, and TypeScript matrices run their formatters, lin
 the float prohibition of Principle VIII), and tests.
 
 \subsection{What the constraints cost}
+
+\enlargethispage{4\baselineskip}
 
 The constraints are worth what they cost, and the thesis would be incomplete if it did not state
 the bill. Five decimal types —\code{NUMERIC} in PostgreSQL, \code{shopspring/decimal} in Go,

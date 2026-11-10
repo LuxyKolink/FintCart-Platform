@@ -6,292 +6,335 @@
 % ===========================================================================
 
 % EVIDENCE INVENTORY (every claim in the prose maps to a real artifact):
-% EVIDENCE: one accent #14477A on warm paper #FBFBF9, 880 px content column, 680 px reading column, 2 px radii → frontend/src/styles/tokens/colors.css (--fc-accent, --fc-paper), spacing.css (--content-max, --reading-max), brief §2/§4/§5 (docs/informe/03-brief-diseno.md).
-% EVIDENCE: three competing accents (coral, marigold, purple) read as a 2010 portal; hierarchy carried by chrome → docs/informe/03-brief-diseno.md §1, §6.
-% EVIDENCE: measured AA ratios 17.15:1 / 7.86:1 / 9.16:1 / 11.40:1; white on accent 9.49:1; white on danger 7.57:1 → frontend/src/styles/tokens/colors.css (inline comments).
-% EVIDENCE: AA = 4.5:1 normal text, 3:1 for text >= 24 px or bold >= 19 px → docs/informe/03-brief-diseno.md §2.
-% EVIDENCE: design-debt reports 0 artisanal-class screens and 0 inline styles → frontend/scripts/design-debt.mjs --check; completion criterion SC-027 + research D-26.
-% EVIDENCE: styles.scss (116 lines, 15 classes) was a partial duplicate of 11 reference components → specs/003-design-system-frontend/research.md:26, spec.md §Contexto.
-% EVIDENCE: styles.scss no longer exists → design-debt.mjs reports "eliminado"; plan.md D-26.
-% EVIDENCE: 19 primitives exported by shared/ui/index.ts → frontend/src/app/shared/ui/index.ts:1-19.
-% EVIDENCE: fc-module, fc-num, fc-linklist survive in tokens/base.css; fc-eyebrow retired → frontend/src/styles/tokens/base.css:140-170; brief §6.
-% EVIDENCE: breakpoint tokens 480/768/1024/1280, 1280 a deliberate no-op, 360 px floor → frontend/src/styles/tokens/breakpoints.css.
-% EVIDENCE: --page-gutter 20/32/48 px; @media cannot use var() so literal + token comment → spacing.css, breakpoints.css header.
-% EVIDENCE: brand panel degrades to a compact band under 768 px and is never hidden (N-14) → frontend/src/app/shared/ui/brand-panel/brand-panel.component.css:130-171; plan.md N-14.
-% EVIDENCE: a monetary figure is never truncated (N-15, Principle VIII); truncating $1.234.567 to $1.234… is a false datum → specs/003-design-system-frontend/plan.md N-15; frontend/src/styles/tokens/base.css:120-131 (.fc-num).
-% EVIDENCE: result figure drops one type step below 768 px so the full amount fits 320 px; reduce the type, never the datum → frontend/src/app/features/simulators/result/result.component.css:109.
-% EVIDENCE: eyebrows 32 -> 0 and three-zone grids 6 -> 1 → aggregated before/after probe recorded in .memory/01a170d5-589e-7520-96bf-71cf23afa320/JOURNEY.md:23 and work-plan.md:67.
-% EVIDENCE: 4 px overflow at 360 px on /simuladores/colombia_especifica; 344 px label in a 320 px column → docs/informe/chapters/11-pruebas.tex:21; frontend/src/app/features/simulators/forms/simulator-form.component.css:67; --fc-btn-wrap fix in frontend/src/app/shared/ui/button/button.component.css:54.
-% EVIDENCE: contrast regression 3.77:1 on inset surface; 4.38:1 on accent tint vs claimed 4.76:1 measured against white → frontend/src/styles/tokens/colors.css (four-surface table).
-% EVIDENCE: e2e selects by role and accessible name in 110 of 112 assertions → getByRole/getByLabel count across frontend/e2e, measured 2026-11-03 (chapters/11-pruebas.tex evidence).
-% EVIDENCE: unnamed role="progressbar" announced without a name; fix derives the name from ariaLabel or the visible label → frontend/src/app/shared/ui/progress-bar/progress-bar.component.ts:21-30.
-% EVIDENCE: "Regístrate" distinguishable only by color at 1.92:1 (WCAG 1.4.1); fixed by underlining links inside prose → frontend/src/styles/tokens/base.css:84-96.
-% EVIDENCE: editorial screen limited to the frame, not the writing surface (FR-123) → specs/003-design-system-frontend/spec.md:365; plan.md Structure.
+% EVIDENCE: warm paper neutrals, coral/gold/purple ramps, five --cat-* tokens → frontend/src/styles/tokens/colors.css:1-140.
+% EVIDENCE: brand panel is coral-500 with a coral-700 → purple-700 gradient; the comment states coral-500 rather than coral-400 because white on coral-400 is 4.04:1 → frontend/src/app/shared/ui/brand-panel/brand-panel.component.css:1-40.
+% EVIDENCE: measured pairs, computed with the WCAG formula on the token hexes: body 13.73:1 on paper, muted 5.55:1 on paper and 5.88:1 on card, faint 4.88:1 on card, link 8.13:1, white on coral-500 5.11:1, white on purple-700 13.53:1.
+% EVIDENCE: the whole tone catalogue was measured in the browser on /interno/galeria: 14 badge pairs (7 tones × 2 variants) + 4 banners, all >= 4.5:1, lowest 4.73:1 → frontend/e2e/a11y.spec.ts (gallery screen, added 2026-11-10).
+% EVIDENCE: 3, 2 and 1 failures found by that measurement: warning/soft 4.24:1, warning/solid 3.22:1, fc-tag focus ring animated in → colors.css --gold-700, badge.component.css:28-29, tag.component.css:16-22.
+% EVIDENCE: typography roles — Noto Sans JP headings, Roboto body with metric-matched 'Roboto Fallback', IBM Plex Mono for figures; scale --fs-2xs 11 px to --fs-6xl 60 px; base 15 px, line-height 1.45 → frontend/src/styles/tokens/typography.css:1-40, base.css:1-30.
+% EVIDENCE: font payload 10.15 MB of TTFs removed; Roboto latin 487 768 B TTF → 66 544 B woff2; Noto Sans JP 9 135 128 B → 87 792 B woff2 (590 of 16 732 characters, wght axis 100-900 preserved) → frontend/src/styles/tokens/fonts.css (header comment); verified live with document.fonts.check (true) and a 669 px vs 674.06 px probe against system-ui.
+% EVIDENCE: 19 primitives exported by shared/ui/index.ts → frontend/src/app/shared/ui/index.ts.
+% EVIDENCE: .fc-num used in 22 templates, .fc-eyebrow in 1, .fc-module and .fc-linklist in tokens/base.css → grep over frontend/src.
+% EVIDENCE: four breakpoint tokens 480/768/1024/1280, 1280 declared as a deliberate no-op; 31 @media in frontend/src; three zones → two (1023.98 px) → one (767.98 px) on /catalogo → tokens/breakpoints.css, features/learning/catalog/catalog.component.css:12-20,347-377.
+% EVIDENCE: minmax(0, 1fr) rather than 1fr so an unbroken word cannot widen a column (FR-127) → catalog.component.css:16-18.
+% EVIDENCE: --page-gutter, --rail-left/right and --reading-max are declared and NOT used by any screen (0 references); only --content-max has one consumer (the gallery).
+% EVIDENCE: money is formatted from canonical strings with decimal.js and never converted to Number → frontend/src/app/shared/format-money.ts; the figure is whole in Figure fig-resultado-1280 ($6.664.427,62).
+% EVIDENCE: the accessibility barrier measures computed colour contrast (4.5:1 normal, 3:1 large) and keyboard traversal without axe, because no new dependency may be added → frontend/e2e/support/a11y.ts:1-30,160-200.
+% EVIDENCE: 6 a11y specs after the gallery joined (access, portal, editorial, admin, gallery); 311 getByRole/getByLabel locators across 19 e2e specs; 311 unit tests in 44 spec files, coverage 80.79 % statements / 65.01 % branches / 74.55 % functions / 80.69 % lines.
+% EVIDENCE: the five-width visual suite asserts scrollWidth - clientWidth <= 0 instead of comparing images → frontend/e2e/visual/*.spec.ts.
+% EVIDENCE: an alternative palette (institutional blue, one accent) was built, measured and rejected; the frontend was reverted to the delivered design in commit 51c2c52 → docs/avances/avance-2-cambios.tex §3, docs/capturas/.
+% EVIDENCE: the style-debt gate exists and passes: 29 templates scanned, 0 inline styles (baseline 94), 0 artisanal-class screens (baseline 19), styles.scss reported as eliminated, exit 0 → `node scripts/design-debt.mjs --check` from frontend/ (frontend/scripts/design-debt.mjs); it runs in CI in .github/workflows/barriers.yml:44.
+% EVIDENCE: dates render in the browser locale (mm/dd/yyyy) while numbers are pinned to es-CO → docs/capturas/README.md; features/admin/indicators capture.
+% EVIDENCE: the editorial frame belongs to this feature and the writing surface to 002 (FR-123) → specs/003-design-system-frontend/spec.md; Figure fig-editorial-1280.
 
 \section{Diseño de interfaz y experiencia}
 
-\subsection{Institutional calm is a decision under constraint}
+\subsection{A warm portal, and what colour is allowed to do}
 
-The redesign did not set out to decorate. Its target was a specific failure of hierarchy: the
-application read like a 2010 web portal because every block carried its own chrome — bordered
-module boxes with a three-pixel accent bar, spaced uppercase eyebrows over each title, dotted
-separators, a right-hand rail, and three accents competing in one viewport (the coral of the
-brand, the marigold of the \enquote{featured} slot, and the purple of links). In that scheme the
-hierarchy was carried by borders and tints, and the result was intranet density. The direction
-that replaced it is a single sentence: \emph{the hierarchy is carried by typography and space, and
-color only signals state or action}.
+The interface that shipped is a deliberate identity rather than a neutral default: warm paper
+neutrals as the substrate (\texttt{\#FBF8F2} for the page, \texttt{\#F5EFE3} for a sunken band),
+a tomato-coral for the brand (\texttt{\#C53F20}), a marigold for highlights and progress
+(\texttt{\#EE9B00}), a purple for interactive text (\texttt{\#6A1FB0}), and five category colours —
+green for savings, coral for credit, marigold for budgeting, purple for investing, and a single
+institutional blue reserved for the Colombian-taxonomy topic. The token file states the intention
+in its first line: a dense editorial portal, the kind a person reads rather than scans.
 
-The chosen form is deliberately sober. One deep blue accent, \texttt{\#14477A}, sits on a warm paper
-background, \texttt{\#FBFBF9}, with a reading column of 880 px, a narrower 680 px column for running
-text, a maximum radius of 2 px, and no shadow except on genuinely overlaid layers. This is not
-taste; it is a decision made under three constraints that any other palette would have failed
-just as hard. First, \emph{institutional credibility}: the platform is presented by a university
-to a Colombian public-university audience, and a saturated, multi-accent interface would read as a
-consumer landing page, not as an instrument a student trusts with money. Second, \emph{long reading
-sessions}: the core content is financial-education articles, so the design optimizes a person
-sitting through paragraphs, not a person scanning a dashboard. Third, \emph{measurability}: the
-brief required every text/background pair to pass AA contrast on the color actually rendered, which
-rules out the very gradients and tints that made the old portal busy. A solid accent is the only
-thing a contrast checker can measure, because the computed background of a gradient is transparent.
-
-The result is visible in Figure~\ref{fig:login-1280}: the brand panel is a flat blue surface, the
-mark is drawn in a single ink, and the form is the only other zone. There is no gradient from coral
-to purple, because that gradient was the one place where the three old accents appeared at once.
+That much colour would be a defect if it were decoration, and the design rule that keeps it from
+becoming one is where the colour is allowed to appear. Hierarchy is carried by the display face and
+by space; colour is reserved for two jobs that carry meaning — \emph{category} (which of the five
+topics an article belongs to, repeated as a dot on a filter and as a chip on a row) and
+\emph{state} (published, in review, saved, expired). Figure~\ref{fig:catalogo-1280} shows the
+consequence: the catalog has no boxes drawn with coloured borders to look modern, and the
+per-category colours appear only where a reader needs to know what they are looking at.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.72\linewidth]{fig-login-1280}
-  \caption{Login screen at 1280 px. The accent is one flat blue, the mark is monochrome on it, and
-  the form is the only competing zone — notice that no second accent colors any control.}
-  \label{fig:login-1280}
-\end{figure}
-
-\subsection{A token layer that can be checked}
-
-The difference between a design system and a stylesheet is that one of them can be checked. A
-stylesheet is a set of values someone wrote once; a design system is a set of named values with a
-single owner, plus an instrument that fails the build when a screen stops using them. FintCart's
-token layer is that owner: \code{colors.css} declares the palette and only the palette,
-\code{typography.css} declares the eight type roles as size/height/weight/tracking quartets,
-\code{spacing.css} declares the four-pixel grid and the frame measures, and \code{breakpoints.css}
-declares the responsive scale. No screen may invent a literal; a screen cites a token, and the
-token is where a value is changed exactly once.
-
-The instrument is \code{frontend/scripts/design-debt.mjs}. It scans every screen template and
-counts three things: inline \code{style="..."} attributes, references to the retired artisanal
-classes (\code{fc-btn}, \code{fc-input} and the rest), and the continued existence of
-\code{styles.scss}. Its \code{--check} mode reports zero artisanal-class screens and zero inline
-styles, and that number — not a designer's opinion — is the feature's completion criterion
-(SC-027). A design system that cannot be checked is just a stylesheet with a nicer name, because
-nothing stops the next screen from reintroducing a hex literal and eroding the system by
-accretion. Here the erosion is detected at the gate.
-
-\subsection{Nineteen primitives, and a layer retired instead of added}
-
-The instinct when \enquote{the interface looks poor} is to write more styles. That instinct is
-exactly what produced the problem this feature exists to remove: the application already had two
-layers — the tokens and a hand-made layer in \code{styles.scss}, 116 lines and 15 classes,
-commented as \enquote{inspired by} the design system's components — plus 94 inline style
-attributes in templates where neither layer reached. The plan therefore did the opposite of the
-instinct (design note N-12): it \emph{retired} the artisanal layer and substituted the shared
-component library, and it measured progress by what disappeared, not by what was written.
-\code{styles.scss} was emptied class by class as each screen group migrated, and it no longer
-exists.
-
-What the screens now use is the set of nineteen primitives exported by
-\code{shared/ui/index.ts}: \code{fc-button}, \code{fc-input}, \code{fc-select}, \code{fc-checkbox},
-\code{fc-card}, \code{fc-module-box}, \code{fc-badge}, \code{fc-tag}, \code{fc-banner},
-\code{fc-empty-state}, \code{fc-error-state}, \code{fc-brand-panel}, \code{fc-brand-logo},
-\code{fc-progress-bar}, \code{fc-skeleton}, \code{fc-tabs}, \code{fc-icon}, \code{fc-avatar} and
-\code{fc-link-button}. Three portal primitives survive in \code{tokens/base.css}, each reduced to
-its minimal function: \code{fc-module} is now pure separation between blocks,
-\code{fc-linklist} is a silent index of links, and \code{fc-num} is the protected monetary figure.
-A fourth, \code{fc-eyebrow}, was retired outright: the spaced uppercase label above every title
-was replaced by the title itself.
-
-One distinction had to be written down so that nobody \enquote{fixes} it later: the coral mark was
-kept. The redesign's rule was never \enquote{one color in the product} but \enquote{one accent in
-the interface}. Coral competed when it was an interface accent — buttons, links, card backgrounds,
-category colors — and all of that disappeared. A logo is not an accent; it is the brand. The
-sentence that summarizes the decision: \emph{one voice in the interface, one signature in the
-brand}. On the blue access panel the mark is drawn white (its inverse variant), which is the
-ordinary application of the rule on a dark background, not an exception to it.
-
-\subsection{Responsive with a single scale}
-
-Before this feature, the frontend was not coherently responsive: media queries existed, but the
-breakpoints were not unified as tokens and no minimum width was declared. The correction was to
-define a single scale and own it in one file. Four breakpoints are declared as tokens —
-\code{--bp-sm} at 480 px, \code{--bp-md} at 768 px, \code{--bp-lg} at 1024 px and \code{--bp-xl}
-at 1280 px — with a 360 px floor below which nothing may overflow. The fourth token is declared
-deliberately as a no-op: the content and reading measures (880 px and 680 px) are reading measures,
-not window measures, so they stop growing at their ceiling and the surplus goes to margins, which
-already reach their maximum of 48 px at 1024 px. Declaring \code{--bp-xl} anyway records that the
-fourth step exists, so a future screen that genuinely needs three zones can cite it instead of
-inventing a number.
-
-The mechanism has to be stated precisely because it is easy to get wrong. A CSS custom property
-cannot be resolved inside a media query, so each \code{@media} writes the literal width and cites
-the token in a comment; the token file is the single place where the correspondence between literal
-and scale is verifiable with a grep. The screens do not ask for a width at all: they ask for
-\code{--page-gutter} and \code{--section-gap}, which \code{breakpoints.css} rewrites from 20 px
-and 32 px up to 48 px. Table~\ref{tab:breakpoints} shows the scale and what each step changes.
-
-\begin{table}[htbp]
-  \centering
-  \begin{tabular}{l l l}
-    \hline
-    Token & Width & What the step rewrites \\
-    \hline
-    \code{--bp-sm} & 480 px & \code{--form-max} opens to 400 px \\
-    \code{--bp-md} & 768 px & \code{--page-gutter} 32 px, \code{--section-gap} 48 px; brand panel returns from band to panel \\
-    \code{--bp-lg} & 1024 px & \code{--page-gutter} 48 px, \code{--index-rail} 160 px \\
-    \code{--bp-xl} & 1280 px & nothing (deliberate): reading measures have already hit their ceiling \\
-    \hline
-  \end{tabular}
-  \caption{The single responsive scale: four breakpoint tokens plus the 360 px floor, and the
-  layout tokens each step is allowed to rewrite.}
-  \label{tab:breakpoints}
-\end{table}
-
-Figures~\ref{fig:catalogo-1280} and~\ref{fig:catalogo-360} show the same screen at the two ends of
-that scale. At 1280 px the catalog is one 880 px column with a silent left index; at 360 px it
-reflows to a single column with no horizontal scroll, because the page gutter never drops below
-20 px and the 320 px of useful content it leaves is the width at which every screen is verified not
-to overflow.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\linewidth]{fig-catalogo-1280}
-  \caption{The catalog at 1280 px. Notice the single accent, the 880 px column, the silent
-  left-hand index, and the one-pixel rules between article rows — the only chrome a list is
-  allowed.}
+  \includegraphics[width=0.86\linewidth]{fig-catalogo-1280}
+  \caption{The catalog at 1280 px. Three zones — category index, reading column, progress rail —
+  separated by hairline rules rather than by boxes; the category colours appear on the filter dots
+  and the row chips, nowhere else.}
   \label{fig:catalogo-1280}
 \end{figure}
 
+The access screen is where the identity is stated most loudly, because it is the only screen whose
+job is to say whose platform this is. Figure~\ref{fig:login-1280} shows the split: the brand panel
+runs a gradient from coral to a wine purple, and the form occupies a plain white card beside it.
+The gradient is the one place in the interface where two colours blend, and it is admissible
+precisely because nothing is written on the blended part except the mark and a title set at a size
+where contrast is not the binding constraint: the panel is a brand surface, not a text surface.
+
 \begin{figure}[htbp]
   \centering
-  \includegraphics[height=0.78\textheight,keepaspectratio]{fig-catalogo-360}
-  \caption{The same catalog at 360 px. The column reflows without horizontal overflow; the
-  hierarchy survives because it is carried by type size and space, not by a grid that needs
-  three zones to make sense.}
-  \label{fig:catalogo-360}
+  \includegraphics[width=0.86\linewidth]{fig-login-1280}
+  \caption{The access screen at 1280 px. The gradient brand panel is the only place where two
+  colours blend; the form beside it is white and uses the palette only for the action and the
+  links.}
+  \label{fig:login-1280}
 \end{figure}
 
-The access screen carries the same rule at its most consequential point. On a narrow phone the
-obvious temptation is to hide the brand panel and leave only the form; doing so would return the
-platform to the anonymous form this feature exists to correct, on the device where most people
-arrive. So the panel degrades instead: under 768 px it becomes a compact top band with the
-wordmark and title, sacrificing the subtitle and the three indicators (which repeat what the form
-below already says), and it is never hidden. Figure~\ref{fig:login-480} shows why that matters —
-a student on a 360 px phone still sees whose platform this is before typing a credential.
+At 480 px the panel does not disappear — it becomes a compact band above the form, keeping the
+mark and the title and dropping the subtitle and the three supporting figures. That degradation is
+a decision and not an accident of space: a student who arrives on a phone should still see whose
+platform they are typing a credential into, and hiding the brand to gain 90 px of form would
+restore the anonymous login this platform is not. Figure~\ref{fig:login-480} is the evidence that
+the band survives the narrowest column the design supports.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.62\linewidth]{fig-login-480}
-  \caption{Login at 480 px. The brand panel has degraded to a compact band at the top rather than
-  disappearing; the mark and wordmark remain the first thing a student reads.}
+  \includegraphics[width=0.44\linewidth]{fig-login-480}
+  \caption{The same screen at 480 px. The brand panel has degraded to a compact band with the mark
+  and the title; it is never hidden, and the form keeps the full width of the gutter.}
   \label{fig:login-480}
 \end{figure}
 
-\subsection{A monetary figure is never truncated}
+\subsection{A token layer whose numbers can be contradicted}
 
-The strongest constraint in the design is not visual at all, and it overrides every other layout
-decision: a monetary figure is never truncated. Truncating \fcnum{\$1.234.567} to
-\fcnum{\$1.234\ldots} is not incomplete text; it is a false datum, and it is the visual expression
-of the platform's non-negotiable precision principle. The figure is rendered in the data face
-(IBM Plex Mono) with tabular numerals and zero tracking, so a column of digits stays aligned and
-the thousands separator is never mistaken for a decimal point. When a figure does not fit, the
-design reduces the container or reflows the layout — it never clips or ellipsizes the number.
-Below 768 px the result figure drops one type step precisely so the full amount keeps fitting
-inside the 320 px of useful content. Figure~\ref{fig:resultado-1280} shows the result panel: the
-monetary figure is the largest element on the screen and is drawn whole, in the data face, because
-it is the one number on the page that must be exactly what the simulator service computed.
+{\setlength{\emergencystretch}{3em}%
+The palette is not a list of hex codes in a document: it is seven token files with a single owner
+and one rule — a screen cites a token, never a literal. \code{colors.css} holds the ramps and the
+semantic assignments, \code{typography.css} the type roles, \code{spacing.css} the four-pixel grid
+and the frame measures, \code{elevation.css} the radii and the hairline weights,
+\code{breakpoints.css} the responsive scale, \code{fonts.css} the faces, and \code{base.css} the
+element defaults (body text, headings, the focus ring, the dotted separators, \code{fc-num}).\par}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\linewidth]{fig-resultado-1280}
-  \caption{Simulator result at 1280 px. The monetary figure is set in the data face with tabular
-  numerals and rendered whole — the layout yields to the number, never the number to the layout.}
-  \label{fig:resultado-1280}
-\end{figure}
-
-\subsection{What the redesign had to fight}
-
-Four measured regressions summarize what the redesign actually contended with, and each one is a
-lesson rather than an anecdote. The before/after probe comparison recorded uppercase eyebrows
-falling from 32 to 0 and three-zone grids from 6 to 1: the first number proves the chrome was
-systematic, and the second proves the single-column decision was a real reduction, not a
-renaming. A four-pixel overflow at 360 px survived human review because it lived on
-\code{/simuladores/colombia_especifica}, a route the ad hoc screenshot sweep never visited: a
-sentence-length button label with \code{white-space: nowrap} measured 344 px inside a 320 px
-column, and it could not shrink until the button primitive exposed a \code{--fc-btn-wrap} property
-that lets a name — as opposed to an action — wrap. The lesson is that a one-digit overflow is
-invisible to a person scrolling a screenshot and must be asserted, not looked at.
-
-The deepest regression was in the token layer itself. The accessibility gate measured
-\code{--text-muted} on the inset surface at 3.77:1, below the AA floor of 4.5:1, and later
-\code{--fc-ink-3} on the accent tint at 4.38:1 while the token file's comment claimed 4.76:1.
-The claim was true — against white. The token was used on a tinted surface. The comment now
-records all four surfaces where text appears, and the fix darkened the ink rather than lightening
-the tint, because lightening the tint would have broken the token on every surface darker than
-paper. The lesson is the failure mode: a number in a source file that was true in one context and
-false in the one that shipped, and that only measured, computed color could contradict.
-Table~\ref{tab:lessons} collects the four.
+A token layer is worth its name only if the number it claims is checkable against the surface where
+it is used. That is not a rhetorical point here: the palette was measured pair by pair, and the
+table below records the pairs that appear on real screens, computed with the WCAG formula from the
+token hexes and then re-measured in the browser on the rendered computed colour.
+Table~\ref{tab:contraste} shows the result: every pair that carries text clears 4.5:1, the binding
+case being the faint grey on a white card at 4.88:1 and the marigold chip at 4.73:1.
 
 \begin{table}[htbp]
   \centering
-  \begin{tabular}{p{3.2cm}p{3.4cm}p{4.6cm}p{2.4cm}}
+  \scriptsize
+  \begin{tabular}{l r l}
     \hline
-    Regression & Before & After & Lesson \\
+    Pair & Ratio & Where it appears \\
     \hline
-    Uppercase eyebrows & 32 & 0 & Hierarchy must come from type, not from spaced caps \\
-    Three-zone grids & 6 & 1 & A single column is a reduction, not a restyle \\
-    360 px overflow & 344 px label in a 320 px column & \code{--fc-btn-wrap} lets names wrap & Overflow must be asserted, not eyeballed \\
-    Token contrast & 3.77:1 inset; 4.38:1 on tint (claimed 4.76:1) & \code{--fc-ink-3} darkened to \texttt{\#5D636A} & Measure against the surface in use, not against white \\
+    body \texttt{\#2E2822} on paper \texttt{\#FBF8F2} & 13.73:1 & running text, article body \\
+    muted \texttt{\#6E6353} on card white & 5.88:1 & metadata, dates, captions \\
+    faint \texttt{\#7F6F55} on card white & 4.88:1 & the lightest grey used for text \\
+    link \texttt{\#6A1FB0} on paper & 8.13:1 & links inside prose \\
+    white on brand \texttt{\#C53F20} & 5.11:1 & primary button, brand panel \\
+    white on coral \texttt{\#DE4D2B} & 4.04:1 & \emph{rejected} for text, below AA \\
+    badge, seven tones on their tint & 4.73--9.68:1 & the whole catalogue, measured in the browser \\
+    banner, four tones on their tint & 5.60--9.25:1 & editorial, admin and profile notices \\
     \hline
   \end{tabular}
-  \caption{The four regressions the redesign had to fight, each reduced to its before, its after,
-  and the design lesson it carries.}
-  \label{tab:lessons}
+  \caption{Measured contrast of the pairs that carry text. The sixth row is the one that was not
+  used: white on the brighter coral measures 4.04:1, so the brand surface takes the darker
+  \texttt{\#C53F20} instead. The last two rows are the tone catalogue, measured on
+  \texttt{/interno/galeria} with the computed values.}
+  \label{tab:contraste}
 \end{table}
 
-\subsection{Accessibility as a testable property}
+That sixth row is the whole argument for measuring instead of trusting: \texttt{\#DE4D2B} is the
+colour the brand had always used, it looks strong on white, and white on it is 4.04:1 — under the
+floor. The fix was not to abandon the colour but to darken the surface where white text sits; the
+brighter coral survives on category chips and dots, where the coral is decoration and the text is
+the page's own ink.
 
-The design treats accessibility as something a machine can check, not something a reviewer
-promises. Concretely, AA means two numbers: a contrast ratio of at least 4.5:1 for normal text and
-3:1 for text at least 24 px or bold at least 19 px, measured on the computed color of the text and
-its actual background — not on the value written in the token file. The end-to-end suite is the
-enforcement point: it selects controls by role and accessible name in 110 of its 112 assertions,
-which is why it survives a full redesign and fails the moment that redesign breaks the
-accessibility it selects by. Two defects that the suite caught show what this buys.
+None of that would be worth reporting if the layer could not show what it removed. Feature 003 is
+measured by subtraction, and the instrument is a script that counts what should no longer exist:
+inline \code{style="..."} attributes in the screen templates, the lines of the retired
+\code{styles.scss}, and the screens still carrying a hand-written class. Run against the delivered
+tree it scans 29 templates and reports zero inline styles against a baseline of 94, zero
+artisanal-class screens against a baseline of 19, \code{styles.scss} eliminated, and a zero count of
+references to the classes that sheet defined; the script exits 0, which is the completion criterion
+of the design-system feature, and it runs in continuous integration rather than on demand. The
+distinction it draws is worth one sentence: the classes that live in the token layer — \code{fc-num},
+\code{fc-module}, \code{fc-linklist}, \code{fc-eyebrow} — are not counted as debt, because they are
+the portal's own vocabulary, and counting them would define an impossible goal.
 
-The first was an unnamed \code{role="progressbar"}: a screen reader announcing \enquote{progress
-bar} can say nothing about which progress, so the primitive now derives its accessible name from
-an explicit label or from the visible text beside the bar, and both paths write the same
-\code{aria-label}. The second was the \enquote{Regístrate} link on the login screen: it was
-distinguishable from the sentence around it only by color, at 1.92:1, which fails WCAG 1.4.1 and
-vanishes entirely under forced colors. The fix was the minimum that satisfies the criterion — an
-underline on links inside prose, which survives forced color modes without turning the link into a
-button. The same suite, run at five widths, is also what holds the 360 px floor and the
-never-hidden brand panel in place: those are not design opinions, they are assertions that fail
-the build.
+\subsection{Typography: three voices and one scale}
 
-The one boundary the feature did not cross is the editorial screen. It migrated only the frame —
-the header, the side panels, the publication states — and left the writing surface to
-feature 002, which owns it. Figure~\ref{fig:editorial-1280} shows the
-result: the frame already speaks the same design language as the rest of the platform, while the
-surface it surrounds is deliberately out of scope for this feature.
+Three families do three jobs. Headings are set in Noto Sans JP, whose slightly condensed forms give
+the portal its editorial voice; body copy is Roboto; figures are IBM Plex Mono. The mono face is
+not a stylistic flourish — it is the one place where alignment is a correctness property, because a
+column of money that does not align invites a misread of magnitude. The type scale runs from
+\texttt{-{}-fs-2xs} at 11 px for badges to \texttt{-{}-fs-6xl} at 60 px for the access headline, with body
+text at 15 px and a line height of 1.45, which is dense by the standards of a marketing page and
+deliberate by the standards of a page that holds paragraphs.
+
+The type layer was also where the interface was heaviest, and fixing it was a measurement rather
+than a taste call. The delivered tree had three variable TTFs amounting to 10.15 MB copied into the
+build output: Roboto in two files and Noto Sans JP at 9.1 MB covering sixteen thousand characters.
+Roboto is now served as woff2 from the font package — 487 768 B of TTF became 66 544 B of latin
+woff2 — with a metric-matched fallback face (\code{size-adjust} 95 \%, overrides for ascent and
+descent) so the swap does not shift layout. Noto Sans JP could not be dropped without changing the
+identity, so it was subset to the characters an interface in Spanish actually sets: 9 135 128 B
+became 87 792 B, 590 of 16 732 characters, with the variable weight axis preserved so the headings
+keep their weight range. The subset was verified in the browser rather than in the build:
+\code{document.fonts.check} reports the face as available and a probe string measures 669 px in
+Noto against 674.06 px in \code{system-ui}, which is how one distinguishes a face that loaded from
+a fallback that quietly replaced it.
+
+\subsection{Nineteen primitives, three portal classes and a specimen page}
+
+{\setlength{\emergencystretch}{3em}%
+The screens are assembled from the nineteen primitives exported by \code{shared/ui/index.ts}:
+\code{fc-avatar}, \code{fc-badge}, \code{fc-banner}, \code{fc-brand-logo}, \code{fc-brand-panel},
+\code{fc-button}, \code{fc-card}, \code{fc-checkbox}, \code{fc-empty-state},
+\code{fc-error-state}, \code{fc-icon}, \code{fc-input}, \code{fc-link-button},
+\code{fc-module-box}, \code{fc-progress-bar}, \code{fc-select}, \code{fc-skeleton},
+\code{fc-tabs} and \code{fc-tag}. Three older classes survive in \code{base.css} because they are
+layout facts rather than components: \code{fc-module} separates blocks, \code{fc-linklist} is a
+silent index, and \code{fc-num} protects a figure. A fourth, \code{fc-eyebrow}, survives with
+exactly one user — the administering header — and is otherwise retired.\par}
+
+The primitives have a specimen page, \code{/interno/galeria}, and that page turned out to be the
+most useful instrument in the design system. Rendering the catalogue there is what made a latent
+defect visible: \code{fc-badge} with \code{tone="warning" variant="solid"} measured 3.22:1, and
+\code{tone="warning"} in its default soft variant 4.24:1 — both under AA, and both invisible in
+review because no delivered screen used either combination. The tones were reachable in the API
+and wrong in the palette, which is exactly the class of defect a component library exists to
+prevent. The soft pair was fixed by adding a darker amber (\texttt{-{}-gold-700},
+\texttt{\#8A5800}) for text on the marigold tint, and the solid pair by cementing the background to
+the 600 step; the same measurement, run again, reports the full catalogue between 4.73:1 and
+9.68:1.
+
+Because that page paints every tone in one place, it now runs inside the accessibility barrier.
+Before it joined, the barrier only measured the tones a screen happened to use, so a tone nobody
+had painted yet could not fail. The catalogue is a promise that any tone may be used; the promise
+is now checked on every run, which is the difference between a palette and a palette that is known
+to be valid.
+
+\subsection{One responsive scale, and who owns it}
+
+Responsiveness is declared once, in four tokens: \texttt{-{}-bp-sm} 480 px, \texttt{-{}-bp-md} 768 px,
+\texttt{-{}-bp-lg} 1024 px and \texttt{-{}-bp-xl} 1280 px, with a 360 px floor below which no screen may
+scroll horizontally. The fourth token is a no-op on purpose — the content column and the reading
+column have already reached their ceiling, and the surplus goes to margins — but it is declared so
+that a future three-zone screen cites the scale instead of inventing a fifth number. Since a custom
+property cannot be resolved inside a media query, each of the 31 \code{@media} blocks in
+\code{frontend/src} writes the literal width and cites the token in a comment, which keeps the
+correspondence greppable in one file.
+
+What the scale changes is disposition, not decoration. On \code{/catalogo} the three zones become
+two at 1023.98 px and one at 767.98 px, and the grid is declared with \code{minmax(0, 1fr)} rather
+than \code{1fr} for a specific failure: without the zero minimum, one unbroken word — a title, a
+slug — widens its column and pushes the whole page sideways. Figures~\ref{fig:catalogo-1280}
+and~\ref{fig:login-480} are the two ends of the scale on two different screens, and the visual
+suite visits five widths on each captured flow, asserting that \code{scrollWidth} minus
+\code{clientWidth} stays at zero rather than comparing screenshots: geometry is assertable,
+whereas a pixel diff would fail on a refreshed seed database and teach nobody anything.
+
+{\setlength{\emergencystretch}{3em}%
+The honest gap in this layer is ownership. The layout tokens for the frame — \texttt{-{}-page-gutter},
+\texttt{-{}-rail-left}, \texttt{-{}-rail-right}, \texttt{-{}-reading-max} — are declared and, today, unused:
+the screens still declare their own column widths (200 px, 280 px, 260 px). The scale exists and
+the breakpoints are honoured, but the frame measures are not yet pulled from the token layer, and
+that is recorded here rather than presented as done.\par}
+
+\subsection{A monetary figure is never truncated}
+
+The strongest rule in the design is not visual: a monetary figure is never truncated. Cutting
+\fcnum{\$1.234.567} to \fcnum{\$1.234\ldots} is not incomplete text, it is a false datum, and it is
+the visual expression of the platform's non-negotiable precision principle. The rule is implemented
+in \code{shared/format-money.ts}, which formats the canonical decimal string with \code{decimal.js}
+and groups thousands on the string itself — the value is never converted to a JavaScript
+\code{Number} — and it is rendered through \code{fc-num}: mono face, tabular numerals, negative
+tracking, so a column of amounts aligns by digit and the Colombian separators (dot for thousands,
+comma for decimals) read unambiguously. When a figure does not fit, the container changes: the
+result panel drops one type step below 768 px rather than clipping. Figure~\ref{fig:resultado-1280}
+is the case that matters, where the whole amount is the largest element on the screen, printed
+once, exactly as the simulator service computed it.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.78\linewidth]{fig-editorial-1280}
-  \caption{The editorial frame at 1280 px. Only the surrounding chrome was migrated to the design
-  system; the writing surface at its center belongs to feature 002 and was left untouched.}
+  \includegraphics[width=0.86\linewidth]{fig-resultado-1280}
+  \caption{The simulator result at 1280 px. The amount is set in the mono face, with tabular
+  numerals and Colombian separators, and rendered whole: the layout yields to the figure, never the
+  figure to the layout.}
+  \label{fig:resultado-1280}
+\end{figure}
+
+\subsection{Accessibility as a property the build can check}
+
+Accessibility here means two numbers and one traversal. The numbers are the AA thresholds — 4.5:1
+for normal text, 3:1 for text at least 24 px or bold at least 19 px — measured on the computed
+colour of the text and its real background, not on the hex written in a token file. The traversal
+is the keyboard: every focusable control on a screen must be reachable and must show an indicator
+at the instant it receives focus. Both live in \fcpath{frontend/e2e/support/a11y.ts}, which
+deliberately does not use \code{axe}, because the technical context forbids adding dependencies;
+it walks the tab order, computes the contrast of what it finds, and states in its own header what
+it does not cover (live regions, screen-reader reading order).
+
+Six end-to-end specs run that barrier: the access screens, the portal, the editorial screens, the
+administration, the gallery, and the flow that registers an account and verifies it by email. The
+instrument itself has a lesson worth recording: its first version stopped the traversal when it saw
+the same element twice, on the assumption that a repeat meant a cycle — and a native
+\code{<input type="date">} takes four consecutive tab stops (day, month, year, picker) without
+leaving the element, so the walk stopped on the date field and never reached the submit button on
+\code{/admin/indicadores}, the first screen with a date input. The cycle detector now budgets
+stops instead of breaking on repetition, and the reason is written next to the code.
+
+The barrier earned its keep twice on the day the gallery joined it. The first finding was the tone
+pair described above; the second was \code{fc-tag}: the chip declared a box-shadow focus ring, but
+the component also declared \code{transition: all}, which animated the shadow in from transparent —
+so at the instant of focus the ring did not exist. A person would have called that a slow
+animation; the barrier called it a control with no focus indicator, which is what it is at the
+moment it matters. \code{fc-checkbox} had already recorded the same lesson in a comment; the fix
+was to transition background, border and colour explicitly and leave the ring out of the
+transition.
+
+{\setlength{\emergencystretch}{3em}%
+The suite that guards the rest of the interface selects controls by role and accessible name — 311
+\code{getByRole}/\code{getByLabel} locators across 19 spec files — which is why it survives a
+redesign and fails the moment a redesign breaks the accessibility it selects by. Unit tests stand
+at 311 in 44 spec files with coverage of 80.79~\% of statements, 65.01~\% of branches, 74.55~\% of
+functions and 80.69~\% of lines, measured, not estimated.\par}
+
+\subsection{An alternative was built, measured and rejected}
+
+This chapter would be incomplete without the design that is not in the application. During the
+work, a second direction was built end to end: the same screens with a single deep-blue accent
+(\texttt{\#14477A}) on a cooler paper, one radius step, no gradient, and the decorative classes
+retired. It passed everything a token layer can pass — it was measurably calmer, its contrasts
+were higher, and its screens were structurally simpler. It was rejected on judgement, and the
+judgement is defensible in one sentence: it stopped being this product. The category colours, the
+marigold highlight and the warm substrate are how a reader tells a budgeting article from a credit
+one at a glance, and the blue version had replaced them with one accent doing every job at once.
+
+The measurements were not wasted. The breakpoint tokens, the shared state components and the
+accessibility barrier from that branch remain in the delivered tree; the palette and the screen
+styling were reverted to the deployed design, and the archive in \code{docs/capturas} — eighteen
+desktop captures, three mobile captures and a hundred and fifteen screenshots across the five
+widths — documents the design that replaced it, screen by screen, so the comparison can be
+inspected rather than taken on trust. A thesis that reports a design as a decision owes the reader
+the alternative it beat, and owes it the reason: not \enquote{it looked worse} but \enquote{it
+looked like a different product}.
+
+\subsection{What this chapter does not claim}
+
+Three statements in this chapter are deliberately narrower than they could be, and one boundary is
+declared rather than crossed. First, the frame tokens (\texttt{-{}-page-gutter} and the rails) are
+declared but the screens still own their widths, as recorded above. Second, dates are the one place
+where formatting is not pinned: numbers are formatted in Colombian convention, while a timestamp
+taken from a \code{Date} follows the browser locale and can render as \code{11/10/26} on a machine
+configured for US English. Pinning \texttt{LOCALE\_ID} is the fix, and it is pending because it is
+exactly the kind of change that silently moves assertions in an end-to-end suite. Third, the Noto
+subtitle is a subset: adding a character outside its ranges means regenerating the file, which is
+documented in \code{fonts.css} next to the command that produced it.
+
+The boundary is the editorial screen, and it follows from the feature split: this feature owned
+the frame — header, side panels, publication states — and feature 002 owned the writing surface.
+Figure~\ref{fig:editorial-1280} shows the two layers coexisting: the frame is the platform's
+chrome, and the surface it surrounds is the block editor delivered by 002, with its formatting
+toolbar, its calculator insertion and its quiz settings.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\linewidth]{fig-editorial-1280}
+  \caption{The editorial surface at 1280 px. The surrounding frame belongs to this feature; the
+  block editor in the middle — toolbar, image and calculator insertion, quiz settings — belongs to
+  feature 002 and is shown here as the surface the frame was built to hold.}
   \label{fig:editorial-1280}
 \end{figure}
 
-% DONE: the design argument — institutional calm as a decision under constraint, the checkable
-% token layer, the 19 primitives with a layer retired instead of added, the single responsive
-% scale, the never-truncated monetary figure, the regressions as design lessons, and accessibility
-% as a testable property.
+% DONE: the delivered warm identity and the rule that colour only carries category or state; the
+% measurable token layer with the contrast table; three type voices and the font payload
+% measurement; 19 primitives, the three portal classes and the gallery as a measured specimen; the
+% single responsive scale with its ownership gap; the never-truncated monetary figure;
+% accessibility as a computed property, with the two defects the barrier found; the rejected
+% alternative; and the four claims this chapter does not make.

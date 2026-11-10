@@ -81,7 +81,7 @@ periodic rate; an account charged four pesos per thousand on every withdrawal,
 with a monthly exemption measured in UVT; a UVT that changes every January; and
 a CDT agreed in days but quoted in effective annual terms. The simulator ships
 ten seed definitions, four of them Colombian
-(\code{services/simulator/src/domain/seeds/colombia.rs});
+(\fcpath{services/simulator/src/domain/seeds/colombia.rs});
 Table~\ref{tab:semillas-co} states what each computes and which misreading it
 prevents.
 
@@ -89,7 +89,7 @@ prevents.
   \centering
   \caption{The four Colombian seed definitions and the misreading each one prevents.}
   \label{tab:semillas-co}
-  \begin{tabular}{@{}p{2.5cm}p{5.4cm}p{8.5cm}@{}}
+  \begin{tabular}{@{}p{2.5cm}p{5.4cm}p{7.8cm}@{}}
     \hline
     Seed & What it computes & The error it prevents \\
     \hline
@@ -130,7 +130,7 @@ The second strand is what an institution can do with the artifact; each
 capability replaces a different bottleneck. First, publish curated content
 without a release. Feature 002 replaced the free-text category and the plain-text
 body with a managed category catalog and a versioned block document
-(\code{services/learning/migrations/20260902100000_add_categories.up.sql}), with
+(\fcpath{services/learning/migrations/20260902100000_add_categories.up.sql}), with
 editors drafting and an editorial coordinator publishing, so an article is
 reviewed and published by the people responsible for it and no release is needed
 to correct a paragraph.
@@ -151,7 +151,7 @@ wrong from January 1st onward when the caller had not updated it. Indicators now
 live in \code{financial_indicators} with \code{NUMERIC(20,6)} values and a
 \code{DATERANGE} validity, and a database exclusion constraint forbids
 overlapping periods for the same indicator
-(\code{20260902121500_financial_indicators.up.sql:44}). Because each stored
+(\fcpath{20260902121500_financial_indicators.up.sql:44}). Because each stored
 simulation keeps the indicator values it used, a run from 2026 can still be
 explained in 2029: definition version and values are recoverable. For an
 institution, that is the difference between a number it published and a number
@@ -175,10 +175,10 @@ schema boundary, not a convention: the simulator knows nothing about articles an
 the learning service knows nothing about rates. Operations
 that span services are compensated rather than assumed atomic, and the
 compensations have their own tests for registration, grading, and anonymization
-(\code{services/orchestrator/internal/server/}). The payoff is not decorative: a
+(\fcpath{services/orchestrator/internal/server/}). The payoff is not decorative: a
 student who sees a rounded figure learns a rule that will be wrong at the
 counter, and a seed regression suite exists so that no future edit can move a
-published result silently (\code{services/simulator/tests/seed_regression.rs}).
+published result silently (\fcpath{services/simulator/tests/seed_regression.rs}).
 Engineering rigor here is ordinary discipline applied where the audience cannot
 check the arithmetic themselves.
 

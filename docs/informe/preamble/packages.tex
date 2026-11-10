@@ -28,6 +28,25 @@
 \usepackage{graphicx}
 \graphicspath{{figures/}}         % look for PDF/PNG figures in figures/
 
+% Float placement. The report carries 33 tables and 11 figures, and each chapter starts
+% with \include (which flushes floats), so a table that does not fit at the end of a chapter
+% used to be pushed alone onto an otherwise empty page. Allowing one more float per page and
+% a slightly smaller text floor keeps tables next to the prose that discusses them.
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.72}
+
+% Emergency stretch. A paragraph whose last line cannot find a break point —because it ends in a
+% long identifier— overflows into the margin instead of stretching its spaces. Three eme of slack
+% lets TeX loosen one line rather than lose the right margin; LaTeX only uses it when the normal
+% interword glue is exhausted, so ordinary prose is unaffected.
+\setlength{\emergencystretch}{5em}
+\tolerance=1500
+
 % --- References: APA 7 via biblatex/biber ----------------------------------
 \usepackage[style=apa, backend=biber]{biblatex}
 

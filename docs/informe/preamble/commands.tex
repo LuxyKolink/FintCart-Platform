@@ -28,6 +28,23 @@
 % auxiliar y \detokenize no es expandible ahí): para eso, `\texttt{}` con `\_`.
 \newcommand{\code}[1]{\texttt{\detokenize{#1}}}    % inline code / identifiers
 %
+% `\fcpath` es para rutas y nombres de fichero largos. `\code` imprime el argumento como un
+% bloque indivisible: cuando la ruta pasa de unos cuarenta caracteres no cabe en la línea y
+% desborda el margen derecho —latexmk lo avisa como `Overfull \hbox (327.9pt too wide)` y el
+% PDF lo muestra saliéndose de la caja—. `\path` (paquete `url`, ya cargado por `hyperref`)
+% usa la misma monoespaciada pero admite corte de línea tras `/`, `.`, `-`, `_` y `:`,
+% insertando el corte sin añadir caracteres, así que la ruta se lee igual en dos líneas.
+% Un `\fcpath` tampoco puede ir en `\caption` ni en un título: es frágil, igual que `\code`.
+%\newcommand{\fcpath}[1]{\path{#1}}  (reemplazado abajo por \DeclareUrlCommand)
+%
+% `\path` corta en `/` y `.`, que es cuanto hace falta para una ruta, pero no en `-` ni en `_`:
+% un nombre como `002-calculator-builder-content-admin` seguía siendo una palabra de 37
+% caracteres y desbordaba la columna de una tabla. `\DeclareUrlCommand` con un `\UrlBreaks`
+% propio añade esos dos puntos de corte, de modo que el identificador se parte sin que se
+% inserte ningún carácter y sin que la lectura cambie.
+\DeclareUrlCommand\fcpath{\urlstyle{tt}%
+  \def\UrlBreaks{\do\-\do\/\do\.\do\_\do\:\do\@}}
+%
 % `\todo` — deuda declarada, impresa y visible. Un capítulo de tesis que dice «pendiente» en
 % un comentario `%` que nadie lee es una promesa que se olvida; esto sale en el PDF, en rojo,
 % y por tanto se ve al revisar la maqueta. `\todo{}` vacío no imprime nada.

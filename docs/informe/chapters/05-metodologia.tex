@@ -116,16 +116,16 @@ demanded.
     \hline
     Feature & Gate & What the gate demanded \\
     \hline
-    \code{001-fintcart-platform} & Constitution Check, re-run after Phase 1 &
+    \fcpath{001-fintcart-platform} & Constitution Check, re-run after Phase 1 &
     All twelve principles satisfied by design before any code: gRPC internal
     with REST only at the edge, database-per-service, saga without 2PC,
     decimal-only money, layered services. \\
-    \code{002-calculator-builder-content-admin} & Constitution Check over the
+    \fcpath{002-calculator-builder-content-admin} & Constitution Check over the
     design, then over the code & The same twelve principles, checked against
     the running system rather than the compose file; the seed-regression suite
     must hold before the native calculators retire; declared deviations replace
     silent promises. \\
-    \code{003-design-system-frontend} & Constitution Check over the design,
+    \fcpath{003-design-system-frontend} & Constitution Check over the design,
     plus a closing re-evaluation (T091) & No functional behavior may change;
     style debt must reach zero; a monetary figure must never truncate; the
     closing gate corrected a real data defect in the money format. \\

@@ -24,7 +24,8 @@
 %   services/simulator/src/domain/formula/mod.rs:1-25
 % EVIDENCE: closed block vocabulary validated server-side →
 %   services/learning/src/articles/body-doc.validator.ts:1-20
-% EVIDENCE: 311/311 unit specs, 59/59 e2e specs, k6 at 200 VUs with 0.00 % HTTP failures,
+% EVIDENCE: 311/311 unit specs in 44 spec files, 58 of 59 e2e specs passing (the 59th skips
+%   itself when no fixture article carries a quiz), k6 at 200 VUs with 0.00 % HTTP failures,
 %   Lighthouse at five widths → docs/informe/chapters/11-pruebas.tex:9-16
 % EVIDENCE: four deployment verbs, production image, Caddy edge, 31 migrations across seven
 %   databases → docs/informe/chapters/12-despliegue.tex:9-31
@@ -161,15 +162,16 @@ people meet the product, and the report keeps those two readings apart.
     \code{specs/}; C4 levels 1--3 with the ADR index \code{D-13}--\code{D-32};
     seven PostgreSQL databases and 31 migrations. \\
     OE2 & Interface and visual system & 9 &
-    Nineteen primitives exported by \code{shared/ui/index.ts}; four measured AA
-    contrast ratios; \code{design-debt.mjs --check} reporting 0 artisanal-class
+    Nineteen primitives exported by \fcpath{shared/ui/index.ts}; four measured AA
+    contrast ratios; \fcpath{design-debt.mjs --check} reporting 0 artisanal-class
     screens; five widths, 360 px to 1280 px. \\
     OE3 & Implementation & 10 &
     Eight services plus the SPA; formula engine with exact \code{pot} and
     approximate \code{potd}; ten seed definitions; closed block vocabulary
     validated server-side. \\
     OE4 & Verification and delivery & 11, 12 &
-    311 unit tests and 59 e2e specs passing; k6 at 200 virtual users with
+    311 unit tests and 59 end-to-end specs, 58 of them passing and the last one
+    skipping itself when the fixture carries no quiz; k6 at 200 virtual users with
     0.00 \% HTTP failures; Lighthouse at five widths; CI jobs for contracts,
     Go, Rust, TypeScript, and the barriers. \\
     OE5 & Operation and evaluation & 12, 13 &

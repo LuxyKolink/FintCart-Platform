@@ -141,7 +141,7 @@ difference sits exactly on the unexercised lines.
 What ships is static files and the configuration of the server that hands them out; four decisions
 are load-bearing.
 
-The first is \code{try_files $uri $uri/ /index.html}. Without it, reloading the browser on a
+The first is \fcpath{try_files $uri $uri/ /index.html}. Without it, reloading the browser on a
 client-side route returns 404, because the route exists in the Angular router, not as a file. The
 second is compression: the bundle was served without \code{Content-Encoding} although the browser
 requested it, so plain text crossed the network at full size. gzip is enabled at level six, and the
@@ -202,7 +202,7 @@ ran when someone remembered. A check that depends on memory is weaker than one t
 its failure mode is silence, and a rule nobody hears broken stops being a rule.
 
 Writing this chapter found that gap, and commit \code{7112f09} closes it. A separate workflow,
-\code{.github/workflows/barriers.yml}, runs the three scripts on every push, on any branch, and on
+\fcpath{.github/workflows/barriers.yml}, runs the three scripts on every push, on any branch, and on
 every pull request — separate from \code{ci.yml} on purpose, because they are Node and files and
 should not drag \code{cargo test} into a documentation push. It also tests the tester: against a
 scratch file with \code{behaviour} and \code{analysed}, the barrier must exit non-zero, since a

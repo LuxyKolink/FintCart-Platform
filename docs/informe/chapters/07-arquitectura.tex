@@ -38,7 +38,7 @@ chapter reads the implemented system through that lens. It documents the
 architecture at the three levels of the C4 model, promotes the planning decisions
 D-13 through D-32 into architecture decision records (ADRs), and closes with the
 four tensions the design refuses to resolve by convenience. The binding sources
-are the project constitution (\code{.specify/memory/constitution.md}, cited by
+are the project constitution (\fcpath{.specify/memory/constitution.md}, cited by
 principle number) and the three implementation plans under \code{specs/}.
 
 \subsection{System context (C4 level 1)}
@@ -66,7 +66,7 @@ Table~\ref{tab:actores} lists the actors and what crosses the boundary.
     \hline
     Student & \code{usuario_final} & Reads content, runs calculators and takes quiz sessions through the SPA (REST) \\
     Editor & \code{editor} & Drafts, versions and submits content and calculators through the SPA \\
-    Editorial coordinator & \code{coordinador_editorial} & Reviews, approves and publishes content and calculators through the SPA \\
+    Editorial coordinator & \fcpath{coordinador_editorial} & Reviews, approves and publishes content and calculators through the SPA \\
     Administrator & \code{administrador} & Manages categories, yearly indicators and account purges through the SPA \\
     M2M client & machine identity & Authenticates with Client Credentials and calls the Gateway over REST \\
     E-mail recipient & outbound & Receives transactional e-mail dispatched by the notification service over SMTP \\
@@ -177,7 +177,7 @@ constitution argument rather than an oversight. The Gateway has no domain and no
 database: it is pure transport plus outgoing gRPC clients and rate limiting.
 Notification and audit are pure consumers with no gRPC server, so their transport
 layer is the AMQP consumer. The plan records these as legitimate degenerate
-layers (\code{specs/001-fintcart-platform/plan.md:240-243}), and treating them as
+layers (\fcpath{specs/001-fintcart-platform/plan.md:240-243}), and treating them as
 complete stacks would be an anti-pattern: it would add a \code{server} layer with
 nothing to serve.
 
@@ -197,10 +197,10 @@ boundary. A lexer turns the author's text into tokens; a parser validates the
 expression at save time and produces an abstract syntax tree (AST); the AST is
 persisted as \code{JSONB}; and a bounded evaluator walks the tree in
 \code{rust_decimal}. Text is never parsed at execution time and code is never
-executed (\code{services/simulator/src/domain/formula/mod.rs:1-25}). The AST is
+executed (\fcpath{services/simulator/src/domain/formula/mod.rs:1-25}). The AST is
 bounded by construction: a definition may have at most 20 inputs and 10 outputs,
 each formula at most 64 nodes and depth 16, checked before persistence, so the
-evaluator needs no runtime watchdog (\code{services/simulator/src/domain/formula/limits.rs:24-33}).
+evaluator needs no runtime watchdog (\fcpath{services/simulator/src/domain/formula/limits.rs:24-33}).
 Two functions are kept apart on purpose: \code{pot} raises to an integer exponent
 by repeated multiplication and is exact, while \code{potd} raises to a decimal
 exponent through transcendental functions and is approximate. Fusing them would
@@ -225,7 +225,7 @@ vocabulary of nodes --- \code{doc}, \code{parrafo}, \code{encabezado},
 and \code{enlace}. No HTML is persisted anywhere. Validation is positive and
 server-side: the validator enumerates what is admitted and rejects everything
 else, including any link whose scheme is not \code{http}, \code{https} or
-\code{mailto} (\code{services/learning/src/articles/body-doc.validator.ts:1-20}).
+\code{mailto} (\fcpath{services/learning/src/articles/body-doc.validator.ts:1-20}).
 Because the body is a tree of typed blocks, the frontend renders each node with a
 component and never calls \code{innerHTML}, so there is no injection surface to
 sanitize. The publishing flow (\code{src/publishing/}) sits in the application
@@ -269,7 +269,7 @@ decision governs.
   \centering
   \caption{ADR index for decisions D-13 through D-32, grouped by area.}
   \label{tab:adrs}
-  \begin{tabular}{@{}l l p{8.6cm} l@{}}
+  \begin{tabular}{@{}l l p{6.2cm} l@{}}
     \hline
     \textbf{Area} & \textbf{ID} & \textbf{Decision} & \textbf{Source} \\
     \hline
@@ -339,7 +339,7 @@ the migration. Decision --- they are reproducible and are re-seeded as platform
 seed definitions over the same engine. Consequences --- the seed regression suite
 is the gate that keeps the native code alive until the engine matches it
 result for result. One count is worth stating in the prose: the code ships ten
-seed definitions (\code{services/simulator/src/domain/seeds/mod.rs:144-155}),
+seed definitions (\fcpath{services/simulator/src/domain/seeds/mod.rs:144-155}),
 because three further calculators (\code{fondo_emergencia}, \code{meta_ahorro},
 \code{cdt_dias}) were added after the spec was written and the plan text was never
 updated --- the spec is one count behind the code it describes, and the code is

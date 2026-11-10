@@ -112,7 +112,7 @@ specification still writes \enquote{seven} in one place, but the code ships ten 
 six general (\code{ahorro}, \code{credito}, \code{presupuesto}, \code{inversion},
 \code{fondo_emergencia}, \code{meta_ahorro}) and four Colombian (\code{ea_a_mv}, \code{mv_a_ea},
 \code{gmf}, \code{cdt_dias}), as the authoritative seed list at
-\code{services/simulator/src/domain/seeds/mod.rs:144-155} shows. The code is the authority and the
+\fcpath{services/simulator/src/domain/seeds/mod.rs:144-155} shows. The code is the authority and the
 specification lags it. Likewise, the four roles in the running system are \code{usuario_final},
 \code{editor}, \code{coordinador_editorial}, and \code{administrador}; there is no separate
 \enquote{student} or \enquote{apprentice} role in the code, and this report calls the person who
@@ -138,7 +138,7 @@ in the corresponding specification file.
   \centering
   \caption{Functional requirements of feature 001, grouped by capability.}
   \label{tab:fr-001}
-  \begin{tabular}{@{}p{3.6cm}p{3.4cm}p{9.4cm}@{}}
+  \begin{tabular}{@{}p{3.6cm}p{3.4cm}p{8.7cm}@{}}
     \hline
     Capability & IDs & What it requires \\
     \hline
@@ -177,7 +177,7 @@ cross-cutting concerns, and the two requirements that already carry the constitu
   \centering
   \caption{Functional requirements of feature 002, grouped by capability.}
   \label{tab:fr-002}
-  \begin{tabular}{@{}p{3.6cm}p{3.4cm}p{9.4cm}@{}}
+  \begin{tabular}{@{}p{3.6cm}p{3.4cm}p{8.7cm}@{}}
     \hline
     Capability & IDs & What it requires \\
     \hline
@@ -225,7 +225,7 @@ above, and its gate is the seed regression suite, not a claim of equivalence wri
   \centering
   \caption{Functional requirements of feature 003, grouped by capability.}
   \label{tab:fr-003}
-  \begin{tabular}{@{}p{3.6cm}p{3.4cm}p{9.4cm}@{}}
+  \begin{tabular}{@{}p{3.6cm}p{3.4cm}p{8.7cm}@{}}
     \hline
     Capability & IDs & What it requires \\
     \hline
@@ -304,7 +304,7 @@ under five minutes (\code{SC-016}); a first-time visitor must identify what the 
 before entering credentials (\code{SC-029}); and a person walking the application must find no
 screen that clashes with the common visual system (\code{SC-028}). These are measured with the
 moderated-session and perception instruments described in
-\code{docs/informe/04-instrumentos-validacion.md}, whose administration is the outstanding human
+\fcpath{docs/informe/04-instrumentos-validacion.md}, whose administration is the outstanding human
 part of the evaluation.
 
 \textbf{Accessibility.} Every screen must be traversable by keyboard alone with visible focus
@@ -327,13 +327,13 @@ enforced in the continuous-integration gate rather than left to review disciplin
   \centering
   \caption{Constitutional non-negotiables, restated as requirements.}
   \label{tab:non-negotiables}
-  \begin{tabular}{@{}p{4.4cm}p{5.4cm}p{6.6cm}@{}}
+  \begin{tabular}{@{}p{4.4cm}p{5.4cm}p{5.9cm}@{}}
     \hline
     Non-negotiable & Constitutional basis & Requirement and gate \\
     \hline
-    Decimal precision for money & Principle VIII, \code{.specify/memory/constitution.md:177} &
+    Decimal precision for money & Principle VIII, \fcpath{.specify/memory/constitution.md:177} &
     \code{FR-028}, \code{FR-048}, \code{FR-056}, \code{FR-109}; enforced by golangci and clippy
-    float bans and the npm \code{number} ban in \code{.github/workflows/ci.yml}. \\
+    float bans and the npm \code{number} ban in \fcpath{.github/workflows/ci.yml}. \\
     gRPC internally, REST only at the gateway & Principle II, \code{constitution.md:76} & No
     internal REST and no direct gRPC to clients; the gateway is the only translation point, and
     contract compatibility is gated by buf breaking in CI. \\
@@ -380,7 +380,7 @@ same buckets.
   \centering
   \caption{Acceptance criteria SC-013 through SC-039, classified by verification status.}
   \label{tab:acceptance}
-  \begin{tabular}{@{}p{2.2cm}p{4.0cm}p{10.2cm}@{}}
+  \begin{tabular}{@{}p{2.2cm}p{4.0cm}p{9.5cm}@{}}
     \hline
     Criteria & Status & Evidence or reason \\
     \hline
@@ -388,7 +388,7 @@ same buckets.
     twelve-question bank. \\
     SC-014 & Measured & \code{served_snapshot} column is \code{NOT NULL}; grading spec; four of
     four reconstructions exact. \\
-    SC-015 & Measured & Seed regression suite (\code{seed_regression.rs}, 28 test functions) against
+    SC-015 & Measured & Seed regression suite (\fcpath{seed_regression.rs}, 28 test functions) against
     the retired native code as a recalculating oracle. \\
     SC-016 & Pending participants & The e2e path completes in about 10.7 seconds, but the subject
     of the criterion, a user without technical knowledge, requires human sessions. \\
@@ -424,11 +424,11 @@ same buckets.
     SC-035 & Measured & Result-format and format-decimal unit specs assert the last decimal is
     preserved. \\
     SC-036 & Measured & The inherited e2e battery runs unmodified as the regression net, per
-    \code{D-29 (feature 003)}. \\
+    \fcpath{D-29 (feature 003)}. \\
     SC-037 & Measured & Brand assets reduced to a single location with no broken references. \\
     SC-038 & Measured (partial) & The 360 px floor is a declared token, but no per-screen 360 px
     regression enumerates all screens yet. \\
-    SC-039 & Measured & Breakpoints declared once in \code{frontend/src/styles/tokens/breakpoints.css}. \\
+    SC-039 & Measured & Breakpoints declared once in \fcpath{frontend/src/styles/tokens/breakpoints.css}. \\
     \hline
   \end{tabular}
 \end{table}
@@ -465,33 +465,33 @@ so that a reader can open the artifact and reproduce the verdict.
   \centering
   \caption{Traceability from requirement groups to verification evidence.}
   \label{tab:traceability}
-  \begin{tabular}{@{}p{5.6cm}p{5.2cm}p{5.6cm}@{}}
+  \begin{tabular}{@{}p{4.9cm}p{5.2cm}p{5.6cm}@{}}
     \hline
     Evidence artifact & What it observes & Requirements it closes \\
     \hline
-    \code{frontend/e2e/us1-aprendizaje.spec.ts}, \code{us2-simuladores.spec.ts},
-    \code{us3-perfil.spec.ts}, \code{us4-editorial.spec.ts} & The four feature-001 journeys
+    \fcpath{frontend/e2e/us1-aprendizaje.spec.ts}, \fcpath{us2-simuladores.spec.ts},
+    \fcpath{us3-perfil.spec.ts}, \fcpath{us4-editorial.spec.ts} & The four feature-001 journeys
     against the real edge & FR-001--FR-022; SC-001--SC-003 \\
-    \code{constructor-calculadora.spec.ts}, \code{curaduria-calculadoras.spec.ts},
-    \code{calculadora-incrustada.spec.ts}, \code{editor-imagen.spec.ts},
-    \code{indicadores-admin.spec.ts}, \code{body-doc-rechazado.spec.ts} & Builder, curation,
+    \fcpath{constructor-calculadora.spec.ts}, \fcpath{curaduria-calculadoras.spec.ts},
+    \fcpath{calculadora-incrustada.spec.ts}, \fcpath{editor-imagen.spec.ts},
+    \fcpath{indicadores-admin.spec.ts}, \fcpath{body-doc-rechazado.spec.ts} & Builder, curation,
     embedding, rich editor, indicators, and body-document security & FR-043--FR-072; SC-016--SC-022 \\
-    \code{a11y.spec.ts}, \code{offline-assets.spec.ts}, \code{zoom-200.spec.ts}, and the six
-    \code{visual/*.spec.ts} files & Keyboard, labels, contrast, no external assets, zoom, and
+    \code{a11y.spec.ts}, \fcpath{offline-assets.spec.ts}, \fcpath{zoom-200.spec.ts}, and the six
+    \fcpath{visual/*.spec.ts} files & Keyboard, labels, contrast, no external assets, zoom, and
     kit parity across 19 screens & FR-083--FR-097, FR-118--FR-120; SC-026--SC-033, SC-038 \\
-    \code{frontend/src/**/*.spec.ts} (44 files, 311 test cases) & Unit-level behavior, including
-    decimal formatting in \code{result-format.spec.ts} and \code{format-decimal.spec.ts} &
+    \fcpath{frontend/src/**/*.spec.ts} (44 files, 311 test cases) & Unit-level behavior, including
+    decimal formatting in \fcpath{result-format.spec.ts} and \fcpath{format-decimal.spec.ts} &
     FR-028, FR-109; SC-035 \\
-    \code{services/simulator/tests/seed_regression.rs} & Ten seeds reproduce the retired native
+    \fcpath{services/simulator/tests/seed_regression.rs} & Ten seeds reproduce the retired native
     code under the same inputs, using it as a recalculating oracle & FR-049; SC-015, SC-004 \\
-    \code{.github/workflows/ci.yml} & The enforcement gate: buf breaking, golangci float ban,
+    \fcpath{.github/workflows/ci.yml} & The enforcement gate: buf breaking, golangci float ban,
     clippy f32/f64 ban, npm \code{number} ban, all test suites, and the dev workflow & The five
     constitutional non-negotiables of Table~\ref{tab:non-negotiables} \\
-    \code{deploy/loadtest/k6-scenarios.js}, \code{k6-calculadora.js} & Platform reads under load
+    \fcpath{deploy/loadtest/k6-scenarios.js}, \fcpath{k6-calculadora.js} & Platform reads under load
     and bounded formula cost under concurrency & SC-003, SC-005; FR-047, \code{D-15} \\
-    \code{frontend/scripts/design-debt.mjs}, \code{security-barrier.mjs} & Inline-style debt and
+    \fcpath{frontend/scripts/design-debt.mjs}, \fcpath{security-barrier.mjs} & Inline-style debt and
     active-content injection, as lint barriers & FR-088, FR-089, FR-068; SC-022, SC-027 \\
-    \code{docs/informe/04-instrumentos-validacion.md} & The SUS and perception instruments,
+    \fcpath{docs/informe/04-instrumentos-validacion.md} & The SUS and perception instruments,
     pending administration & SC-016, SC-028, SC-029; SC-010 \\
     \hline
   \end{tabular}
