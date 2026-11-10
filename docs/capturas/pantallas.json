@@ -1,0 +1,182 @@
+{
+  "base": "http://localhost:4200",
+  "out": "docs/capturas/escritorio",
+  "password": "Dem0stracion!2026",
+  "shots": [
+    {
+      "name": "anonimo",
+      "email": null,
+      "width": 1440,
+      "height": 900,
+      "pages": [
+        {
+          "path": "/iniciar-sesion",
+          "name": "acceso",
+          "full": false
+        }
+      ]
+    },
+    {
+      "name": "estudiante",
+      "email": "e2e-simvisual-1793567398974@fintcart.test",
+      "width": 1440,
+      "height": 900,
+      "pages": [
+        {
+          "path": "/catalogo",
+          "name": "catalogo",
+          "full": true
+        },
+        {
+          "path": "/articulos/00000000-0000-4000-8000-000000000a02",
+          "name": "articulo",
+          "full": true
+        },
+        {
+          "path": "/cuestionarios/00000000-0000-4000-8000-000000000c01",
+          "name": "cuestionario",
+          "full": true
+        },
+        {
+          "path": "/simuladores",
+          "name": "simuladores",
+          "full": true
+        },
+        {
+          "path": "/simuladores/ahorro",
+          "name": "simulador-ahorro",
+          "full": true
+        },
+        {
+          "path": "/progreso",
+          "name": "progreso",
+          "full": true
+        },
+        {
+          "path": "/perfil",
+          "name": "perfil",
+          "full": true
+        },
+        {
+          "path": "/notificaciones",
+          "name": "notificaciones",
+          "full": true
+        },
+        {
+          "path": "/simuladores/ahorro",
+          "name": "simulador-resultado",
+          "full": false,
+          "steps": [
+            {
+              "fill": "Depósito inicial",
+              "value": "1000000"
+            },
+            {
+              "fill": "Aporte mensual",
+              "value": "200000"
+            },
+            {
+              "fill": "Tasa anual",
+              "value": "0.12"
+            },
+            {
+              "fill": "Plazo (meses)",
+              "value": "24"
+            },
+            {
+              "click": "Calcular"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "movil",
+      "email": "e2e-simvisual-1793567398974@fintcart.test",
+      "width": 390,
+      "height": 844,
+      "pages": [
+        {
+          "path": "/catalogo",
+          "name": "catalogo",
+          "full": true
+        },
+        {
+          "path": "/simuladores/ahorro",
+          "name": "simulador-ahorro",
+          "full": true
+        },
+        {
+          "path": "/perfil",
+          "name": "perfil",
+          "full": true
+        }
+      ],
+      "out": "docs/capturas/movil"
+    },
+    {
+      "name": "editor",
+      "email": "e2e-edvisual-1793499048195@fintcart.test",
+      "width": 1440,
+      "height": 900,
+      "pages": [
+        {
+          "path": "/editorial",
+          "name": "editorial",
+          "full": true
+        },
+        {
+          "path": "/editorial/borradores",
+          "name": "borradores",
+          "full": true
+        },
+        {
+          "path": "/calculadoras/mis",
+          "name": "mis-calculadoras",
+          "full": true
+        },
+        {
+          "path": "/calculadoras/nueva",
+          "name": "constructor",
+          "full": true
+        }
+      ]
+    },
+    {
+      "name": "coordinador",
+      "email": "e2e-coord-1793563916425@fintcart.test",
+      "width": 1440,
+      "height": 900,
+      "pages": [
+        {
+          "path": "/editorial/revision",
+          "name": "revision",
+          "full": true
+        },
+        {
+          "path": "/editorial/calculadoras",
+          "name": "curaduria",
+          "full": true
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "email": "e2e-admin-1789679498794@fintcart.test",
+      "width": 1440,
+      "height": 900,
+      "pages": [
+        {
+          "path": "/admin/categorias",
+          "name": "categorias",
+          "full": true
+        },
+        {
+          "path": "/admin/indicadores",
+          "name": "indicadores",
+          "full": true
+        }
+      ]
+    }
+  ]
+}
