@@ -21,6 +21,7 @@ import {
   validateIndicatorValue,
   validateValidity,
 } from './indicator-form';
+import { formatIndicatorValue } from './indicator-format';
 import { CalendarStatus, Indicator } from './indicator.types';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -224,6 +225,19 @@ export class IndicatorsComponent implements OnInit {
 
   public ngOnInit(): void {
     this.reload();
+  }
+
+  /**
+   * El valor de un indicador, listo para imprimir (Principio VIII, N-15).
+   *
+   * La lista imprimía `{{ indicador.value }}`, la cadena canónica que llega del borde
+   * (`12423.000000`, `1600000`). Sin agrupado de miles y sin símbolo, esa cifra no se lee
+   * como dinero: se lee como un identificador. La unidad se deduce del NOMBRE —el esquema
+   * guarda nombre y valor, no unidad— y el valor fuera de escala se degrada a su cadena en
+   * vez de dejar la tabla en blanco. Ver `indicator-format.ts`.
+   */
+  protected readValue(indicador: { name: string; value: string }): string {
+    return formatIndicatorValue(indicador.name, indicador.value);
   }
 
   /** Rellena el nombre desde un atajo. */

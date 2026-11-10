@@ -7,7 +7,9 @@
 :root {
   /* Families */
   --font-display: 'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif; /* headings */
-  --font-sans:    'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;        /* body & UI */
+  /* `'Roboto Fallback'` es el respaldo de `fonts.css`: mismos anchos de avance que
+     Roboto, para que el intercambio de fuente no cambie ninguna caja (CLS). */
+  --font-sans:    'Roboto', 'Roboto Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;        /* body & UI */
   --font-mono:    'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;               /* money & data */
 
   /* Weights */

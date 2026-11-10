@@ -58,7 +58,7 @@
         <ul class="fc-ind__estado-lista">
           @for (indicador of solapadas(); track indicador.indicator_id) {
             <li>
-              {{ indicador.name }}: <span class="fc-num">{{ indicador.value }}</span> del
+              {{ indicador.name }}: <span class="fc-num">{{ readValue(indicador) }}</span> del
               {{ indicador.valid_from }} al {{ describeValidTo(indicador.valid_to) }}
             </li>
           }
@@ -201,7 +201,7 @@
                         trunca (N-15). El espacio que sobra lo absorbe el contenedor de
                         al lado, no la cifra.
                       -->
-                      <span class="fc-ind__vigencia-valor fc-num">{{ indicador.value }}</span>
+                      <span class="fc-ind__vigencia-valor fc-num">{{ readValue(indicador) }}</span>
                       <div class="fc-ind__vigencia-fechas">
                         del {{ indicador.valid_from }} al {{ describeValidTo(indicador.valid_to) }}
                       </div>

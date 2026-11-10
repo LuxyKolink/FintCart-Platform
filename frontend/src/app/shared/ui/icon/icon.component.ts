@@ -1,92 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import {
-  LucideArrowRight,
-  LucideBell,
-  LucideBookOpen,
-  LucideCalculator,
-  LucideCheck,
-  LucideChevronRight,
-  LucideCircle,
-  LucideCircleCheck,
-  LucideClipboardCheck,
-  LucideClock,
-  LucideCornerUpLeft,
-  LucideCreditCard,
-  LucideDynamicIcon,
-  LucideFileText,
-  LucideFlame,
-  LucideInfo,
-  LucideLoader,
-  LucideMailCheck,
-  LucidePiggyBank,
-  LucidePlus,
-  LucideSave,
-  LucideSearch,
-  LucideSend,
-  LucideSettings,
-  LucideShield,
-  LucideShieldCheck,
-  type LucideIconData,
-} from '@lucide/angular';
+import { LucideDynamicIcon } from '@lucide/angular';
+
+import { ICON_DATA } from './icon-data';
 
 /**
- * The 25 icons the FintCart UI kits use (research D-32 / T033). Adding a name here
- * pulls in exactly that icon's component — nothing more, per FR-085.
+ * The 25 icons the FintCart UI kits use (research D-32 / T033).
+ *
+ * Los DATOS viven en `icon-data.ts`, generado con `node scripts/gen-icon-data.mjs` a
+ * partir del `@lucide/angular` instalado. Antes se importaban aquí las 25 clases del
+ * paquete para leer su `static icon`, y eso metía en el chunk inicial las 25
+ * plantillas Angular de Lucide (~2,5 KB cada una) que este componente nunca instancia,
+ * porque pinta con `LucideDynamicIcon` a partir de los datos. El SVG es el mismo: el
+ * generador lo verifica contra las clases.
+ *
+ * Para añadir un icono: al `NAMES` del generador, ejecutarlo, y aquí no hay nada que
+ * tocar — el tipo sale de las claves del registro.
  */
-export type IconName =
-  | 'arrow-right'
-  | 'bell'
-  | 'book-open'
-  | 'calculator'
-  | 'check'
-  | 'check-circle'
-  | 'chevron-right'
-  | 'circle'
-  | 'clipboard-check'
-  | 'clock'
-  | 'corner-up-left'
-  | 'credit-card'
-  | 'file-text'
-  | 'flame'
-  | 'info'
-  | 'loader'
-  | 'mail-check'
-  | 'piggy-bank'
-  | 'plus'
-  | 'save'
-  | 'search'
-  | 'send'
-  | 'settings'
-  | 'shield'
-  | 'shield-check';
+export type IconName = keyof typeof ICON_DATA;
 
-const ICONS: Record<IconName, LucideIconData> = {
-  'arrow-right': LucideArrowRight.icon,
-  bell: LucideBell.icon,
-  'book-open': LucideBookOpen.icon,
-  calculator: LucideCalculator.icon,
-  check: LucideCheck.icon,
-  'check-circle': LucideCircleCheck.icon,
-  'chevron-right': LucideChevronRight.icon,
-  circle: LucideCircle.icon,
-  'clipboard-check': LucideClipboardCheck.icon,
-  clock: LucideClock.icon,
-  'corner-up-left': LucideCornerUpLeft.icon,
-  'credit-card': LucideCreditCard.icon,
-  'file-text': LucideFileText.icon,
-  flame: LucideFlame.icon,
-  info: LucideInfo.icon,
-  loader: LucideLoader.icon,
-  'mail-check': LucideMailCheck.icon,
-  'piggy-bank': LucidePiggyBank.icon,
-  plus: LucidePlus.icon,
-  save: LucideSave.icon,
-  search: LucideSearch.icon,
-  send: LucideSend.icon,
-  settings: LucideSettings.icon,
-  shield: LucideShield.icon,
-  'shield-check': LucideShieldCheck.icon,
-};
+const ICONS = ICON_DATA;
 
 /**
  * FintCart Icon — wraps the 25 registered Lucide icons behind FintCart's own
@@ -105,6 +37,7 @@ const ICONS: Record<IconName, LucideIconData> = {
       [size]="size()"
       [strokeWidth]="strokeWidth()"
       [title]="label() ?? undefined"
+      [attr.role]="label() ? 'img' : null"
       class="fc-icon"
     ></svg>
   `,
@@ -120,7 +53,13 @@ export class IconComponent {
   readonly name = input.required<IconName>();
   readonly size = input<number | string>(20);
   readonly strokeWidth = input<number | string>(2);
-  /** Accessible label. Leave unset for decorative icons (the common case). */
+  /**
+   * Accessible label. Leave unset for decorative icons (the common case).
+   *
+   * Con etiqueta se añade `role="img"`, porque un `<svg>` sin rol no expone su
+   * `<title>`; sin etiqueta, `LucideDynamicIcon` emite `aria-hidden="true"` y el icono
+   * no roba el nombre accesible del texto que acompaña.
+   */
   readonly label = input<string | null>(null);
 
   protected readonly data = computed(() => ICONS[this.name()]);
