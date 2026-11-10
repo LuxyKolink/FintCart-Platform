@@ -1,0 +1,234 @@
+% ---------------------------------------------------------------------------
+%  avance-2 — Lo que cambió: las observaciones del 19 de agosto, respondidas.
+%
+%  Se mide contra la línea base del avance 1 (commit d71e5dd). Todas las
+%  capturas "después" son del árbol actual, tomadas de la pila levantada desde
+%  el repositorio, no de imágenes de contenedor de otra fecha.
+% ---------------------------------------------------------------------------
+\documentclass[11pt, letterpaper]{article}
+\newcommand{\fcDocumentoTitulo}{Avance 2 · Lo que cambió}
+\newcommand{\fcDocumentoVersion}{development · 51c2c52}
+\input{preambulo}
+
+\begin{document}
+
+\fcPortadilla
+  {Lo que cambió}
+  {Las siete observaciones del 19 de agosto, respondidas una por una}
+  {Santiago Molano García · Ingeniería de Sistemas e Informática\\
+   Directora: Mgtr. Danith Patricia Solórzano Escobar\\
+   Bucaramanga, noviembre de 2026}
+
+\section{Qué se compara, y con qué regla}
+
+El avance~1 dejó fotografiado el sistema en el commit \texttt{d71e5dd}, del 18 de agosto, anterior
+a las observaciones. Este documento responde a esas observaciones y las mide contra esa misma
+referencia: la misma pila de servicios, las mismas bases recién migradas, el mismo procedimiento de
+captura, las mismas cuentas creadas por la interfaz. Todo lo que aquí se afirma se puede repetir
+con los comandos de la sección~\ref{sec:comprobar}.
+
+De las siete observaciones, \fcCifra{seis están resueltas y la cuarta no}. La cuarta —qué ocurre con
+los datos de una cuenta eliminada— está especificada y no construida, y se dice en su sitio en vez
+de contarla entre lo hecho. Es la única deuda abierta de la lista.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}p{5.4cm}p{6.4cm}l@{}}
+    \toprule
+    Observación & Dónde vive ahora & Estado \\
+    \midrule
+    Preguntas al azar & Sesión barajada en el servidor & Hecho \\
+    Cuántas preguntas & Campo \texttt{questions\_to\_serve} & Hecho \\
+    Calculadoras parametrizadas & Definiciones y constructor visual & Hecho \\
+    Cuentas eliminadas & Sin estado, sin plazo y sin purga & \textbf{Pendiente} \\
+    Indicadores anuales & Tabla con vigencia y solape prohibido & Hecho \\
+    Multimedia en el editor & Bloques, imágenes y fórmulas & Hecho \\
+    Categorías desde una lista & Tabla de categorías y su administración & Hecho \\
+    Consulta profesional & No existe el canal & \textbf{Pendiente} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Las siete observaciones del 19 de agosto, más la consulta profesional que se pidió en el
+  mismo mensaje. Ocho puntos, seis cerrados.}
+  \label{tab:estado}
+\end{table}
+
+\section{Las preguntas del cuestionario}
+
+\subsection{Aleatorizar y elegir cuántas}
+
+En la línea base el cuestionario se servía entero, en orden fijo, con las opciones en el orden en
+que se escribieron. Ahora el intento empieza por una sesión: el servidor baraja el banco de
+preguntas y, para cada una, baraja sus opciones antes de enviarla, y sirve únicamente
+\texttt{questions\_to\_serve} de ellas, un campo del propio cuestionario. La sesión vive en la base
+de datos del servicio de aprendizaje, no en memoria ni en la caché compartida.
+
+El puntaje también cambió de escala: pasa a ser un porcentaje sobre 100, y el umbral de aprobación
+se lee en la pantalla antes de responder.
+
+\fcCaptura[0.9]{b1-estudiante-cuestionario}{\textbf{Antes.} Las tres preguntas a la vez, en orden
+fijo, con las opciones tal como se escribieron. Sin umbral visible. La tercera pregunta empieza con
+«Menos del 5\,\%».}
+
+\fcCaptura[0.9]{a2-estudiante-cuestionario}{\textbf{Después.} Las mismas tres preguntas, en otro
+orden y con las opciones barajadas: «Menos del 5\,\%» sube de la tercera posición a la primera, y
+«Más de la mitad» de la tercera a la segunda. Además, el umbral de aprobación se declara antes de
+responder.}
+
+\subsection{Consultar dos veces seguidas}
+
+La comprobación no es mirar una pantalla: es abrir dos sesiones del mismo cuestionario y comparar.
+Con el banco de tres preguntas y tres servidas, lo que cambia es el orden; con un banco mayor que el
+número servido, cambia además el conjunto. El barajado es del servidor, de modo que la respuesta
+correcta no viaja al navegador antes de tiempo.
+
+\section{Las calculadoras}
+
+\subsection{De cinco tipos cerrados a diez definiciones}
+
+En la línea base había cinco calculadoras: cada una era una función en Rust y un formulario escrito a
+mano en el frontend. Cambiar una fórmula era un despliegue.
+
+Ahora una calculadora es una \emph{definición}: un conjunto de campos de entrada, una fórmula escrita
+en un lenguaje propio y unos resultados con nombre. El servidor analiza esa fórmula, guarda el árbol
+sintáctico en \texttt{JSONB} y lo evalúa con aritmética decimal exacta; la interfaz se genera a
+partir de los campos declarados, así que una calculadora nueva no necesita código nuevo en el
+frontend. La conversión de tasas conserva dos funciones separadas —la potencia entera, exacta, y la
+potencial decimal, aproximada— porque fundirlas perdería en silencio la exactitud de los importes.
+
+La siembra trae diez definiciones: cuatro colombianas —conversión efectiva a mes vencido, mes vencido
+a efectiva, gravamen a los movimientos financieros y CDT por días— y seis generales: ahorro, crédito,
+presupuesto, inversión, fondo de emergencia y meta de ahorro. Las cinco formulaciones nativas no se
+borraron: se conservan como referencia y hay una prueba que contrasta cada semilla contra su versión
+nativa, de modo que el cambio de motor no alteró un solo resultado.
+
+\fcCaptura[0.92]{a2-estudiante-simuladores}{La pantalla de simuladores conserva las cinco
+calculadoras clásicas, ya calculadas por el motor nuevo. Al lado, en la barra de navegación, nace el
+catálogo de calculadoras parametrizadas.}
+
+\subsection{El constructor}
+
+Un editor con rol suficiente puede crear una calculadora sin tocar el repositorio: elige campos,
+escribe la fórmula, declara los resultados y la manda a curación. La pantalla es la misma para
+crear y para editar, y la vista previa evalúa con el mismo motor que el estudiante, no con una
+imitación.
+
+\fcCaptura[0.92]{a2-editor-constructor}{Constructor de calculadoras. Los campos y los resultados se
+declaran en la misma pantalla; la fórmula se escribe una vez y el formulario del estudiante se
+genera de ahí.}
+
+\fcCaptura[0.92]{a2-mis-calculadoras}{Mis calculadoras: el editor ve el estado de las suyas
+—borrador, en revisión, publicada— sin salir de la herramienta.}
+
+\section{Lo que ocurre con una cuenta eliminada}
+
+\subsection{Lo que hay, sin adornos}
+
+Esta es la observación que \textbf{no} está resuelta. La eliminación de cuenta sigue siendo inmediata:
+al confirmarla, el perfil, el correo y el nombre se sustituyen por valores anónimos y no hay vuelta
+atrás. Lo que se pidió —un periodo de gracia durante el cual la cuenta se pueda recuperar, la reserva
+del correo para que no se reutilice y una purga que efectivamente borre lo que quedó— está diseñado
+y no construido: no hay estado nuevo en la base, ni punto de restauración, ni proceso programado.
+
+El código lo dice donde hay que decirlo, en el propio componente de la pantalla, y evita la
+tentación de anunciar un plazo que nadie cumple:
+
+\begin{quote}\small
+«Hoy \textbf{no existe}: no hay migración de estado, ni endpoint de reactivación, ni purga.
+Anunciar «tienes 30 días para recuperarla» sería la peor clase de mentira en esta pantalla.»
+\end{quote}
+
+La diferencia con la línea base es que antes la promesa estaba escrita y nadie la había señalado;
+ahora la promesa no se hace, y queda como requisito pendiente con su número. Es un avance de
+honestidad, no de funcionalidad, y por eso la tabla~\ref{tab:estado} lo marca en rojo.
+
+\section{Los indicadores anuales}
+
+El salario mínimo, la UVT, la UVR, el IPC y la tasa de usura cambian cada año. En la línea base la
+UVT entraba como un parámetro más del formulario: el estudiante tenía que saberla, y la plataforma no
+podía confirmar que fuera la del año en curso.
+
+Ahora hay una tabla de indicadores con \emph{vigencia}, no con año: cada valor ocupa un rango de
+fechas y la base rechaza dos vigencias solapadas del mismo indicador mediante una restricción de
+exclusión, así que no puede quedar un año con dos valores ni un día con ninguno. Las fórmulas
+referencian los indicadores por nombre —\texttt{@UVT}— y cada simulación guarda el valor que usó, de
+forma que un resultado de marzo se puede explicar con los indicadores de marzo aunque hoy estén
+actualizados.
+
+\fcCaptura[0.92]{a2-admin-indicadores}{Administración de indicadores. Se carga una vigencia con su
+valor y su rango de fechas; abajo, las vigencias registradas con su estado. La calculadora que lee
+\texttt{@UVT} no puede calcular si no hay vigencia que cubra la fecha, en lugar de calcular con un
+valor supuesto.}
+
+\section{El editor de artículos}
+
+\subsection{Bloques, imágenes y fórmulas}
+
+El cuerpo del artículo era un área de texto. Ahora es un documento de bloques guardado en
+\texttt{JSONB}: párrafos, encabezados, listas, enlaces, imágenes y fórmulas, con un vocabulario
+cerrado que el servidor valida. La interfaz no interpreta HTML: cada bloque se dibuja con su
+componente, y el código de la aplicación no tiene una sola llamada a HTML crudo ni a un
+deserializador de confianza.
+
+Las imágenes se guardan en la base como binario, con un tope de 2 MB, y su identificador es el
+\texttt{SHA-256} de su contenido: subir dos veces la misma fotografía no ocupa dos veces.
+
+\fcCaptura[0.9]{b1-editor-editorial}{\textbf{Antes.} Título, categoría escrita a mano y un área de
+texto. Tres campos, sin más: ni imágenes, ni fórmulas, ni lista de categorías.}
+
+\fcCaptura[0.9]{a2-editor-editorial}{\textbf{Después.} Los mismos tres campos, con dos diferencias: la
+categoría es una lista, y el cuerpo tiene barra de herramientas, imágenes y fórmulas. El aviso
+«guarda el borrador para poder insertar imágenes» está ahí porque una imagen necesita un artículo al
+que pertenecer.}
+
+\subsection{Cómo se ve del lado del estudiante}
+
+El lector no ve bloques: ve un artículo maquetado, con la categoría escrita como se lee —no como se
+guarda—, la versión vigente declarada y el puntaje del artículo en el riel.
+
+\fcCaptura[0.92]{a2-estudiante-articulo}{El mismo artículo de la línea base, ahora con su categoría
+legible («Ahorro», no \texttt{seguridad\_financiera}), la versión vigente indicada y el puntaje sobre
+100. El error de plantilla que la versión anterior registraba en consola ya no ocurre.}
+
+\subsection{Las categorías, y quien las administra}
+
+La categoría dejó de ser texto libre: hay una tabla de categorías y los artículos la referencian. En
+el editor es una lista; en el catálogo, una etiqueta; en administración, una pantalla con alta,
+edición y desactivación —desactivar no borra el contenido que la usa—.
+
+\fcCaptura[0.92]{a2-admin-categorias}{Gestión de categorías. Lo que en la línea base era un campo de
+texto que cada editor recordaba como podía, aquí es un recurso con nombre, descripción y estado.}
+
+Junto con las categorías llega un cuarto rol, \texttt{administrador}, que no hereda las atribuciones
+del coordinador editorial: puede administrar categorías, indicadores y purgas, y no puede aprobar
+contenido ajeno. Son dos oficios distintos y el sistema los separa.
+
+\section{La consulta profesional}
+
+Sigue sin existir, y se dice. Ni la línea base ni esta versión tienen un canal para ella; el
+producto termina hoy en el contenido, los cuestionarios y las calculadoras. Queda como alcance
+pendiente, no como deuda oculta.
+
+\section{El diseño no cambió}
+
+Conviene decirlo porque las capturas de este documento son idénticas en aspecto a las del avance~1:
+la paleta cálida, el coral y los enlaces violetas son los mismos. Lo que cambió es lo que hay
+debajo. Hubo en el camino un rediseño del sistema visual completo; se evaluó, se revisó con
+mediciones y se descartó, y la interfaz volvió a la que está desplegada. Estas capturas son de esa
+interfaz, no de la descartada.
+
+\section{Cómo se comprueba}
+\label{sec:comprobar}
+
+\begin{verbatim}
+./dev/build && ./dev/up && ./dev/migrate && ./dev/seed
+cd frontend && npm test        # 302 pruebas unitarias
+cd frontend && npm run e2e     # 59 escenarios (uno se omite si falta la fixture)
+cd services/simulator && cargo test --test seed_regression
+\end{verbatim}
+
+La última prueba es la que sostiene la afirmación más delicada de este documento: que el motor nuevo
+calcula exactamente lo mismo que el viejo. Contraste de semillas contra el código nativo, con los
+mismos insumos y comparación de decimales exactos.
+
+\end{document}

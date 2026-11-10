@@ -3,7 +3,7 @@
 #  build.sh — Compila los dos informes de avance (docs/avances).
 #
 #  Uso:
-#    ./build.sh            # compila avance-1 y avance-2
+#    ./build.sh            # compila los dos avances
 #    ./build.sh 2          # compila solo el avance 2
 #    ./build.sh clean      # borra los auxiliares
 #
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DOCS=(avance-1-desplegado avance-2-rediseno)
+DOCS=(avance-1-linea-base avance-2-cambios)
 
 if [[ "${1:-}" == "clean" ]]; then
   for doc in "${DOCS[@]}"; do
@@ -30,7 +30,7 @@ if [[ "${1:-}" == "clean" ]]; then
 fi
 
 if [[ "${1:-}" =~ ^[12]$ ]]; then
-  DOCS=("avance-${1}-$( [[ "$1" == 1 ]] && echo desplegado || echo rediseno )")
+  DOCS=("avance-${1}-$( [[ "$1" == 1 ]] && echo linea-base || echo cambios )")
 fi
 
 for doc in "${DOCS[@]}"; do

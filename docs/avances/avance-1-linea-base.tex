@@ -1,0 +1,268 @@
+% ---------------------------------------------------------------------------
+%  avance-1 — La línea base: el sistema antes de las observaciones del 19 de
+%  agosto de 2026.
+%
+%  Este documento NO describe lo que está desplegado hoy ni el trabajo en
+%  curso: describe el estado contra el que se hicieron las observaciones, para
+%  que el avance-2 pueda medirse como diferencia y no como opinión.
+% ---------------------------------------------------------------------------
+\documentclass[11pt, letterpaper]{article}
+\newcommand{\fcDocumentoTitulo}{Avance 1 · La línea base}
+\newcommand{\fcDocumentoVersion}{development · d71e5dd}
+\input{preambulo}
+
+\begin{document}
+
+\fcPortadilla
+  {Lo que había antes}
+  {Estado del sistema cuando se recibieron las observaciones}
+  {Santiago Molano García · Ingeniería de Sistemas e Informática\\
+   Directora: Mgtr. Danith Patricia Solórzano Escobar\\
+   Bucaramanga, noviembre de 2026}
+
+\section{De dónde sale este documento}
+
+El sistema que se describe aquí está congelado en el commit \texttt{d71e5dd}, del 18 de agosto de
+2026, cuyo mensaje es una sola palabra: \emph{design}. No es una fecha elegida a conveniencia: es
+el último commit en el que el repositorio no contenía todavía la especificación del trabajo
+siguiente. La carpeta \texttt{specs/} tiene un solo feature, \texttt{001-fintcart-platform}; el
+primer commit del segundo es del 26 de agosto y consiste precisamente en su especificación.
+
+Entre esas dos fechas, el 19 de agosto, se recibieron por escrito las observaciones que abren el
+trabajo posterior: aleatorizar las preguntas de un artículo, decidir cuántas de ellas se muestran,
+parametrizar las calculadoras, aclarar qué ocurre con los datos de una cuenta eliminada, validar
+los indicadores anuales contra una base de datos administrable, permitir multimedia en el editor y
+gestionar las categorías desde una lista. Este documento describe el sistema tal como estaba
+cuando se escribieron, punto por punto, con capturas de esa misma versión.
+
+\subsection{Cómo se obtuvieron las capturas}
+
+No son maquetas ni reconstrucciones. Se construyeron las imágenes de contenedor desde ese commit y
+se levantó la topología completa —los ocho servicios, el borde, las bases— con datos sembrados por
+el propio repositorio: \fcCifra{cinco categorías, cinco artículos publicados y un cuestionario}. Las
+cuentas se crearon por la interfaz, verificando el correo real en el buzón de desarrollo, y los
+roles se concedieron con el \texttt{seed} del repositorio. La sección~\ref{sec:reproducir} deja los
+comandos exactos para repetirlo.
+
+\section{El sistema en esa fecha}
+
+La aplicación es una SPA en Angular que habla REST con un \emph{API Gateway}; detrás del borde hay
+ocho servicios que se comunican por gRPC, cada uno con su propia base de datos PostgreSQL y sin
+lectura cruzada entre ellas. Las cifras monetarias viajan como texto decimal en los contratos y se
+calculan con aritmética decimal exacta en el servicio, nunca con coma flotante.
+
+Hay \fcCifra{tres roles}: \texttt{usuario\_final}, \texttt{editor} y
+\texttt{coordinador\_editorial}. Publicar exige el rol de coordinación, y quien valida una versión
+no puede ser quien la escribió; esa regla ya existe en esta fecha y no es una novedad posterior.
+
+La superficie REST de esta versión, leída del contrato del borde, es la que se enumera en la
+tabla~\ref{tab:rutas}. Conviene mirarla entera, porque lo que falta dice más que lo que hay.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Grupo & Rutas \\
+    \midrule
+    Acceso & \texttt{/oauth/authorize}, \texttt{/oauth/token}, \texttt{/auth/register}, \\
+           & \texttt{/auth/verify-email}, \texttt{/auth/logout} \\
+    Catálogo & \texttt{/catalog/articles}, \texttt{/catalog/articles/\{id\}} \\
+    Cuestionarios & \texttt{/quizzes/\{id\}/attempts} \\
+    Editorial & \texttt{/editorial/articles}, \texttt{/editorial/versions}, \\
+              & \texttt{/editorial/versions/\{id\}/submit}, \texttt{/publish}, \texttt{/archive}, \\
+              & \texttt{/editorial/quizzes}, \texttt{/editorial/quizzes/\{id\}} \\
+    Simuladores & \texttt{/simulators/\{calcType\}/run}, \texttt{/simulators/history} \\
+    Cuenta & \texttt{/me/profile}, \texttt{/me/progress}, \texttt{/me/report}, \\
+           & \texttt{/me/notifications}, \texttt{/me/account} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Superficie REST del borde en \texttt{d71e5dd}. No hay rutas de administración, ni de
+  definiciones de calculadora, ni de categorías, ni de indicadores.}
+  \label{tab:rutas}
+\end{table}
+
+\section{El recorrido del estudiante}
+
+\subsection{Entrar y crear la cuenta}
+
+El acceso es por correo y contraseña, con verificación por enlace enviado desde el servicio de
+notificación. Quien no tiene cuenta se registra en el mismo formulario y la cuenta nace sin
+verificar.
+
+\fcCaptura[0.86]{b1-anonimo-acceso}{Pantalla de acceso. La marca ocupa la mitad izquierda; el
+formulario, la derecha. Es la primera impresión del producto y, en esta versión, la única pantalla
+donde el coral aparece como bloque y no como filete.}
+
+\subsection{El catálogo}
+
+El catálogo agrupa por categorías y muestra los artículos como tarjetas en una rejilla de cuatro
+columnas. Cada tarjeta lleva el nombre de la categoría en una franja superior y un filete coral a la
+izquierda; el título va debajo. No hay imágenes, ni artículo destacado, ni riel de progreso, ni
+filtro lateral: el filtro es una fila de botones con los nombres de categoría tal como están
+guardados, incluidos los que llevan guion bajo.
+
+\fcCaptura[0.92]{b1-estudiante-catalogo}{Catálogo de artículos. Cinco artículos en rejilla, seis
+botones de filtro, y el resto de la pantalla en blanco. La categoría
+\texttt{seguridad\_financiera} se muestra con su identificador literal, porque en esta versión la
+categoría es un texto libre y no un catálogo con nombre propio.}
+
+\subsection{El artículo}
+
+El artículo es un título, una franja con la categoría y el cuerpo. El cuerpo es texto plano con
+saltos de párrafo: no hay imágenes, ni bloques, ni calculadora incrustada, ni ejercicios asociados
+dentro de la página.
+
+\fcCaptura[0.92]{b1-estudiante-articulo}{Un artículo completo. Tres párrafos y nada más. La consola
+del navegador registra un error de plantilla al cargar esta pantalla —\texttt{Cannot read properties
+of null (reading 'length')}— que no rompe el render pero deja constancia de que la página lee una
+lista que a veces no existe.}
+
+\subsection{El cuestionario}
+
+El cuestionario se pide por identificador, llega entero y se responde entero. Las preguntas se
+presentan todas a la vez, en el orden en que se guardaron, con sus opciones en el orden en que se
+escribieron, y un único botón de envío. No hay sesión, ni muestreo, ni barajado, ni progreso por
+pregunta.
+
+\fcCaptura[0.92]{b1-estudiante-cuestionario}{El cuestionario completo: tres preguntas visibles de
+una vez y un solo envío. Un artículo con cincuenta preguntas se comportaría igual, porque no existe
+ningún campo que decida cuántas mostrar.}
+
+\subsection{Los simuladores}
+
+La pantalla de simuladores ofrece cinco tarjetas fijas: ahorro, crédito, presupuesto, inversión y
+una quinta que agrupa conversión de tasas y el gravamen a los movimientos financieros. Cada una es
+un formulario escrito a mano en el frontend y una función escrita a mano en el servicio; añadir una
+calculadora nueva exige tocar los dos y volver a desplegar.
+
+\fcCaptura[0.92]{b1-estudiante-simuladores}{Las cinco calculadoras. Son cinco tipos cerrados, no un
+catálogo: su número y su forma están en el código.}
+
+\subsection{El resultado}
+
+El formulario calcula al enviar y devuelve las cifras en una tarjeta más estrecha que él. Los
+importes se formatean al estilo estadounidense —\texttt{\$6,664,427.62}, con coma de millares y
+punto decimal—, no al colombiano que usa el resto del producto.
+
+\fcCaptura[0.92]{b1-estudiante-simulador-resultado}{Resultado de ahorro. La aritmética es exacta,
+pero la presentación de las cifras no está unificada: aquí se lee en formato estadounidense.}
+
+\subsection{Historial, progreso, perfil y notificaciones}
+
+El historial lista las simulaciones ejecutadas y permite volver a abrir una. El progreso resume lo
+leído y lo respondido. El perfil muestra los datos de la cuenta y ofrece cambiar la contraseña,
+descargar el reporte de actividad y eliminar la cuenta. Las notificaciones son una bandeja dentro
+de la aplicación.
+
+\fcCaptura[0.92]{b1-estudiante-historial}{Historial de simulaciones. Cada ejecución se guarda con su
+tipo, su fecha y sus resultados.}
+
+\fcCaptura[0.92]{b1-estudiante-progreso}{Progreso del estudiante. Es un resumen, no una ruta: no
+dice qué falta ni qué sigue, y no enlaza al contenido pendiente.}
+
+\fcCaptura[0.92]{b1-estudiante-perfil}{Perfil. Los datos de la cuenta, y debajo las acciones
+disponibles.}
+
+\subsection{Eliminar la cuenta}
+
+La pantalla de eliminación promete que el perfil, el correo y el nombre se sustituirán por valores
+anónimos «en un plazo de hasta 15 días hábiles», y avisa de que el progreso y el historial se
+conservan de forma anónima. Es una promesa escrita en la interfaz: en el repositorio de esta fecha
+no hay ningún proceso programado que la ejecute, ni una consulta que purgue lo que quedó.
+
+\fcCaptura[0.9]{b1-estudiante-eliminar-cuenta}{La pantalla de eliminación, con su plazo de 15 días
+hábiles. La promesa existe; el procedimiento que la cumple, no.}
+
+\section{Las herramientas editoriales}
+
+El editor crea un borrador con tres campos: título, categoría y cuerpo. La categoría se escribe a
+mano, como texto libre, y el cuerpo es un área de texto. No hay editor visual, ni carga de
+imágenes, ni bloques, ni referencia a una calculadora.
+
+\fcCaptura[0.92]{b1-editor-editorial}{Nuevo artículo. Tres campos. La categoría es texto libre: el
+editor tiene que recordar cómo se escribió la que ya existe, y un error de dedo crea una categoría
+nueva sin que nadie lo note.}
+
+\fcCaptura[0.92]{b1-editor-borradores}{Borradores del editor. Cada guardado produce una versión, y el
+estado de cada una se ve en la lista.}
+
+\fcCaptura[0.92]{b1-coordinador-revision}{Bandeja de revisión del coordinador editorial. Aquí se
+valida y se publica; el editor no puede aprobar su propio trabajo.}
+
+\section{Lo que esta versión todavía no hace}
+
+Las observaciones del 19 de agosto no eran un capricho: cada una apunta a una ausencia concreta en
+el sistema de esta fecha. Esta es la correspondencia, verificada contra el código y contra las
+pantallas, no contra el recuerdo de nadie.
+
+\begin{enumerate}[label=\arabic*., leftmargin=1.6em]
+  \item \textbf{Aleatorizar las preguntas.} El cuestionario se sirve tal como está guardado, en
+        orden fijo, y las opciones también. No hay selección ni permutación en el servidor.
+  \item \textbf{Decidir cuántas preguntas se muestran.} No existe el campo. Un cuestionario de
+        cincuenta preguntas se muestra con cincuenta preguntas.
+  \item \textbf{Parametrizar las calculadoras.} Hay cinco tipos cerrados, escritos a mano en el
+        frontend y en Rust. Cambiar una fórmula, o añadir una calculadora, es un despliegue.
+  \item \textbf{Datos de las cuentas eliminadas.} La interfaz promete anonimización en 15 días
+        hábiles; no hay proceso programado de purga, ni periodo de gracia, ni reserva del correo
+        para que la cuenta no pueda reutilizarse.
+  \item \textbf{Indicadores anuales.} La UVT entra como parámetro de la calculadora; no existe una
+        tabla de indicadores con vigencias, ni forma de que alguien los actualice sin desplegar.
+  \item \textbf{Multimedia en el editor.} El cuerpo es un área de texto. No hay imágenes, ni
+        adjuntos, ni almacenamiento para ellos.
+  \item \textbf{Gestionar categorías desde una lista.} La categoría se escribe a mano al redactar y
+        se muestra literal en el catálogo. No hay catálogo de categorías, ni pantalla que lo
+        administre, ni forma de desactivar una sin borrar el contenido que la usa.
+\end{enumerate}
+
+A esas siete se suma una octava, escrita en el mismo mensaje y sin desarrollo posterior:
+«consulta profesional». En esta versión no existe ningún canal para ella; el producto
+termina en el contenido, los cuestionarios y las calculadoras.
+
+\subsection{Lo que tampoco existe, aunque no se pidiera}
+
+Un rol de administración. Toda la configuración —categorías, indicadores, contenido— se resuelve en
+esta fecha por base de datos o por despliegue, nunca desde la interfaz. Y ninguna prueba automática
+cubre el etiquetado de accesibilidad ni el comportamiento a varios anchos de pantalla.
+
+\section{El diseño de esta versión}
+
+La paleta es cálida: un papel crema (\texttt{\#FBF8F2}) y un coral tomate (\texttt{\#DE4D2B}) como
+acento, con un dorado y un violeta que aparecen en enlaces, filtros y franjas. Las tarjetas son
+planas, con filete coral a la izquierda y una franja superior de color claro; la jerarquía la
+sostiene el color, no el tamaño ni la tipografía.
+
+El resultado es coherente consigo mismo y hoy se lee como lo que es: una decisión tomada pantalla
+por pantalla, no un sistema. Los nombres de categoría se muestran tal como se guardaron, el dinero
+se formatea en dos convenciones distintas según la pantalla, y las cifras monetarias del resultado se
+presentan en una tipografía de interfaz sin tratamiento propio.
+
+\fcMovil[0.34]{b1-movil-catalogo}{El catálogo en un teléfono de 390 px. Las tarjetas se apilan en
+una columna y la franja de filtros se desplaza en horizontal, sin cortar contenido. En esta versión
+no hay una escala de anchos declarada: cada pantalla resuelve el móvil como puede.}
+
+\section{Cómo se reproduce lo afirmado aquí}
+\label{sec:reproducir}
+
+Todo lo anterior se puede repetir desde el repositorio, sin credenciales de la institución:
+
+\begin{verbatim}
+git worktree add /tmp/fc-001 d71e5dd
+cd /tmp/fc-001
+COMPOSE_PROJECT_NAME=fc001 ./dev/build    # las nueve imágenes
+COMPOSE_PROJECT_NAME=fc001 ./dev/up
+COMPOSE_PROJECT_NAME=fc001 ./dev/migrate  # ver la nota de la red
+COMPOSE_PROJECT_NAME=fc001 ./dev/seed     # 5 artículos, 1 cuestionario
+\end{verbatim}
+
+\textbf{Nota sobre la red.} El script \texttt{dev/migrate} de esa fecha fija el nombre de la red de
+Compose (\texttt{fintcart\_fintcart}). Al levantar la pila con un nombre de proyecto distinto hay que
+hacer que lo lea del entorno, o \texttt{dev/migrate} no encuentra la red y se detiene. Es el único
+ajuste necesario para convivir con otra pila en la misma máquina.
+
+Las cuentas se crean por la interfaz y se verifican leyendo el correo en MailHog; los roles, con
+\texttt{dev/seed role <correo> editor} y \texttt{dev/seed role <correo> coordinador\_editorial}. Las
+capturas de este documento se tomaron con esa pila encendida, a 1440×900 en escritorio y 390×844 en
+móvil, con factor de escala 2.
+
+\end{document}
