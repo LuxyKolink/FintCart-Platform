@@ -1,11 +1,217 @@
 % TRANSLATION UNIT: translate this file only.
 % ===========================================================================
 %  14 — Conclusiones y trabajo futuro
-%  The \section title is the canonical (Spanish) chapter name; the body prose
+%  The \section title is the canonical (Spanish chapter name); the body prose
 %  is written in ENGLISH and translated to Spanish later.
 % ===========================================================================
 
+% EVIDENCE: OE1 → 127 functional requirements and 39 acceptance criteria across three feature
+%   generations, C4 levels 1–3, ADR index D-13…D-32, seven databases and 31 migrations →
+%   chapters 6, 7 and 8; specs/001, 002 and 003.
+% EVIDENCE: OE2 → 19 primitives exported by frontend/src/app/shared/ui/index.ts, four breakpoint
+%   tokens and a 360 px floor in frontend/src/styles/tokens/breakpoints.css, AA contrast measured
+%   in the browser, 0 inline styles and 0 artisanal-class screens by
+%   frontend/scripts/design-debt.mjs → chapter 9.
+% EVIDENCE: OE3 → eight services and one SPA over gRPC, formula engine (lexer → parser → AST in
+%   JSONB → bounded evaluator in rust_decimal), closed block vocabulary validated server-side,
+%   ten seed definitions → services/simulator/src/domain/seeds/mod.rs:144-155; chapter 10.
+% EVIDENCE: OE4 → 311 unit tests in 44 spec files, 59 Playwright specs (58 passing, 1 conditional
+%   skip), k6 at 200 VUs with 0.00 % failures, Lighthouse at five widths, CI barriers →
+%   chapter 11.
+% EVIDENCE: OE5 → four deployment verbs, multi-stage image, TLS-terminating edge, one deployment
+%   operated → chapter 12; the human half of OE5 (5–8 sessions, ≥ 15 responses, ten-item SUS,
+%   16-item survey) is designed and not yet administered → chapter 13, tab:eval-human.
+% EVIDENCE: open items — the 30-day purge and the pending_deletion grace state were descoped
+%   (SC-023, SC-024 not claimed, chapter 6); frame tokens declared and unused, dates not pinned to
+%   es-CO, the Noto subset needs regeneration (chapter 9); no load run against the deployed
+%   topology, no per-screen 360 px enumeration (chapter 6).
+
 \section{Conclusiones y trabajo futuro}
 
-% TODO: Conclusions and future work (English source text).
-Summarize the results against the objectives (OE1..OE5) and list future work.
+The general objective asked for a platform whose requirements, behavior, and
+usability are each backed by evidence rather than by assertion. Three of those
+three were produced; the third only in its designed form. This chapter states what
+that means objective by objective, what the work contributes, and what it
+deliberately leaves undone.
+
+\subsection{Against the five objectives}
+
+\begin{table}[htbp]
+  \centering
+  \caption{The five specific objectives, the artifact that discharges each, and the
+  verdict this report gives it.}
+  \label{tab:objectives-verdict}
+  \begin{tabular}{@{}p{0.9cm}p{4.0cm}p{6.0cm}p{3.8cm}@{}}
+    \hline
+    & Artifact & Evidence & Verdict \\
+    \hline
+    OE1 & 127 functional requirements, 39 acceptance criteria, C4 levels 1--3, seven databases and
+    31 migrations & Chapters~6--8; every criterion classified as measured, partial, pending,
+    unverifiable, or not claimed & Met, with the criterion set itself an object of the
+    evaluation \\
+    OE2 & A token-governed system of 19 primitives, four breakpoint tokens, a 360 px floor, and a
+    money rule that never truncates & Chapter~9; AA contrast measured on computed color; style
+    debt at zero by the criterion fixed before the work & Met \\
+    OE3 & Eight services and one SPA over gRPC; formula engine with the AST persisted in
+    \code{JSONB} and evaluated in \code{rust_decimal}; ten seed definitions & Chapter~10;
+    28-function seed regression against the retired native code & Met \\
+    OE4 & Unit and end-to-end suites, four barrier scripts, a 200-user load profile, Lighthouse at
+    five widths & Chapter~11; 311 of 311 unit tests, 58 of 59 e2e specs, zero HTTP failures under
+    load & Met, with each number's ceiling stated \\
+    OE5 & Four deployment verbs, one operated deployment, a closed evaluation protocol & Chapter~12
+    for the operation; chapter~13 for the protocol & Half met: the platform runs; the sessions
+    are designed and not administered \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The first four objectives close on artifacts a reader can open. OE1 closes on a
+specification whose thirty-nine numbered criteria were resolved one by one,
+including the two that are not claimed and the one that cannot be verified as
+written — which is a stronger result than a table of thirty-nine green ticks,
+because it distinguishes the criteria the system satisfies from the criteria the
+specification got wrong. OE2 closes on a design layer that can be measured: nineteen
+primitives, four breakpoints written as tokens, a zero-debt baseline that went from
+ninety-four inline styles and nineteen hand-written screens to zero of each, and a
+rule that a monetary figure is never abbreviated, which is the visual form of the
+constitutional prohibition on floating-point money. OE3 closes on the formula
+engine, whose hardest property is not that it computes but that it stayed exact
+through a wholesale replacement: when five hand-written calculators became ten
+parameterised definitions, the retired code was kept as a recalculating oracle and
+the new engine had to reproduce it value for value. OE4 closes on the suites and
+the barriers, and on their being gates rather than habits: the security, events,
+and style barriers run inside the continuous-integration workflow, and the report's
+own prose barrier proves on every push that it can fail, so the gate that guards the
+writing is itself guarded.
+
+OE5 is the one that does not close, and the report says which half is missing. The
+operational half is real: one deployment, four verbs, a multi-stage image, a
+TLS-terminating edge, and a load run whose limiters and ceilings are documented.
+The evaluative half is a protocol: five observed tasks with card data, a ten-item
+System Usability Scale, a sixteen-item perception survey, five to eight sessions,
+and at least fifteen responses, with tables ready and empty. No number in this
+report comes from a participant, and none was invented to fill a cell.
+
+\subsection{What the work contributes}
+
+Four contributions survive the specific artifacts, and they are stated as
+techniques because that is how another project could reuse them.
+
+The first is a specification whose gates are executable. A requirement that no test
+can reach is a preference; this project made the barriers do the judging — a lint
+pass that rejects a floating-point literal in the money path, a script that fails
+when \code{innerHTML} appears in a template, a barrier that measures computed
+contrast instead of trusting a token, and a check that proves it can fail. The
+second is the treatment of decimals as a cross-language contract: a canonical
+string on the wire, \code{NUMERIC} in the database, \code{rust_decimal} in the
+calculator, \code{decimal.js} in the browser, and a rule that the last digit is
+never dropped for layout. The third is a content pipeline that removes an injection
+surface by construction rather than by sanitising it: a closed block vocabulary
+validated on the server, rendered component by component, with no path through
+which stored markup could ever become code. The fourth is the honesty of the
+criteria classification, which turned out to be the most useful artifact in the
+report: telling \enquote{not claimed} apart from \enquote{measured} is what let the
+project ship a platform with two unimplemented criteria and a defensible
+description of itself.
+
+\subsection{What remains open}
+
+The open items are enumerated rather than summarised, because a conclusion that
+hides them would contradict the rest of the document.
+
+\begin{itemize}
+  \item The thirty-day purge of deleted accounts, with its reserved e-mail and its
+  grace state (\code{pending_deletion}), was specified and then left out; the schema
+  constrains the account status to \code{active} and \code{anonymized}, and the two
+  criteria that describe the state are declared not claimed. An anonymisation path
+  exists and is preserved.
+
+  \item The human evaluation is designed and not administered, which is what keeps
+  OE5 half open. Until it runs, the platform's usability is an argument from
+  measurement of the interface, not from observation of a person using it.
+
+  \item The design system's frame tokens — a page gutter, two rails, a reading
+  measure — are declared and unused: zero references. The screens still declare
+  their own column widths, so the system has one vocabulary for color and type and
+  a per-screen one for layout. That is a real gap between the system described in
+  chapter~9 and the code it describes.
+
+  \item Dates render in the browser's locale while numbers are pinned to
+  \code{es-CO}, so a Colombian user on an English browser sees
+  \enquote{11/10/26} beside \fcnum{$1.234.567}. The fix is a pinned
+  \code{LOCALE\_ID} and a date pipe; it has not been made, and the report records
+  the inconsistency rather than the intention.
+
+  \item The subsetted Japanese head face covers the glyph ranges the interface
+  uses. A character outside them falls back to another family until the subset is
+  regenerated; the procedure is documented next to the font, which is the honest
+  place for it.
+
+  \item The end-to-end suite — and with it the accessibility barrier — is a local
+  gate, not a continuous-integration gate: the workflow runs the unit suites, the
+  build, the lint and the static barriers, but Playwright needs the full composition
+  and has not been wired into CI. A regression in behavior or in contrast can
+  therefore merge without a red check, and the barrier's verdict depends on someone
+  running it.
+
+  \item The load run was a development host and the largest-contentful-paint
+  figure was one route at two widths. Neither is a capacity plan or a field
+  measurement, and no objective promises one.
+\end{itemize}
+
+\subsection{Trabajo futuro}
+
+Six lines of work follow directly from those gaps, in the order in which they
+would change what the system can claim.
+
+\textbf{A controlled study of learning, not of preference.} The instrument this
+project designed can establish that a student completes five tasks unaided and
+trusts the figures on the screen. It cannot establish a learning gain, and nothing
+in the survey or the SUS can be made to. That needs a comparison group, a pre- and
+post-measurement, and an instrument validated for the construct — a different
+protocol, a larger sample, and an ethics review this work did not have.
+
+\textbf{The purge subsystem, with its grace state.} The design already exists: a
+reserved e-mail index, a status transition armed by a timestamp, and a scheduled
+sweep. Implementing it would close \code{SC-023} and \code{SC-024} and, more
+importantly, would let a person who deletes an account change their mind, which is
+the property the current anonymisation path does not offer.
+
+\textbf{Layout tokens adopted by the screens.} The gap is not intellectual: the
+tokens exist, and the work is to replace the per-screen widths of 200, 260 and
+280 px with the declared rails and reading measure, then let the visual suite
+assert them. That converts the responsive scale from a documented intention into an
+enforced one.
+
+\textbf{An accessibility audit that is a full audit.} The barrier measures
+contrast, names, and keyboard reachability on twenty-three states. It does not
+measure screen-reader reading order and it does not test live regions, and it says
+so in its own header. A manual audit against WCAG 2.1 AA, with a real screen
+reader, is the complement that no script replaces.
+
+\textbf{The end-to-end suite in CI, then a load run against the deployed topology.}
+Wiring Playwright into the workflow needs a composition the runner can raise, which
+the \texttt{dev-workflow} job already proves is possible; until then the largest
+suite is voluntary. The load run and a field measurement both require access this
+work did not have — the institutional server and real users on real networks — and
+both are the only way the performance numbers stop being statements about a
+development host.
+
+\subsection{Closing}
+
+The thread that runs through the twelve preceding chapters is a refusal to let a
+number mean more than it measured. A decimal that keeps its last digit, a contrast
+ratio computed from the resolved color rather than read off a token, a criterion
+that is declared not claimed instead of quietly marked passed, a test suite that
+reports one conditional skip rather than fifty-nine passes, an interface whose
+money never becomes an ellipsis: the same rule applied in five places. The
+platform that results is small — eight services, one deployment, ten calculators,
+nineteen primitives — and it is honest about its size. What it demonstrates is not
+that a student learns more with it. It is that a system can be built in which every
+claim of the kind \enquote{it works} has an artifact behind it, and in which the
+claims that have none are left visibly open.
+
+% DONE: verdict table per objective (four met, one half met with the missing half named);
+% four transferable contributions; six enumerated open items; five future lines of work; a
+% closing argument that ties the decimal rule, the contrast rule, and the criteria
+% classification to one principle.

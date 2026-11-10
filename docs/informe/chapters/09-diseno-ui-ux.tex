@@ -29,29 +29,29 @@
 
 \section{Diseño de interfaz y experiencia}
 
-\subsection{A warm portal, and what colour is allowed to do}
+\subsection{A warm portal, and what color is allowed to do}
 
 The interface that shipped is a deliberate identity rather than a neutral default: warm paper
 neutrals as the substrate (\texttt{\#FBF8F2} for the page, \texttt{\#F5EFE3} for a sunken band),
 a tomato-coral for the brand (\texttt{\#C53F20}), a marigold for highlights and progress
-(\texttt{\#EE9B00}), a purple for interactive text (\texttt{\#6A1FB0}), and five category colours —
+(\texttt{\#EE9B00}), a purple for interactive text (\texttt{\#6A1FB0}), and five category colors —
 green for savings, coral for credit, marigold for budgeting, purple for investing, and a single
 institutional blue reserved for the Colombian-taxonomy topic. The token file states the intention
 in its first line: a dense editorial portal, the kind a person reads rather than scans.
 
-That much colour would be a defect if it were decoration, and the design rule that keeps it from
-becoming one is where the colour is allowed to appear. Hierarchy is carried by the display face and
-by space; colour is reserved for two jobs that carry meaning — \emph{category} (which of the five
+That much color would be a defect if it were decoration, and the design rule that keeps it from
+becoming one is where the color is allowed to appear. Hierarchy is carried by the display face and
+by space; color is reserved for two jobs that carry meaning — \emph{category} (which of the five
 topics an article belongs to, repeated as a dot on a filter and as a chip on a row) and
 \emph{state} (published, in review, saved, expired). Figure~\ref{fig:catalogo-1280} shows the
-consequence: the catalog has no boxes drawn with coloured borders to look modern, and the
-per-category colours appear only where a reader needs to know what they are looking at.
+consequence: the catalog has no boxes drawn with colored borders to look modern, and the
+per-category colors appear only where a reader needs to know what they are looking at.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.86\linewidth]{fig-catalogo-1280}
   \caption{The catalog at 1280 px. Three zones — category index, reading column, progress rail —
-  separated by hairline rules rather than by boxes; the category colours appear on the filter dots
+  separated by hairline rules rather than by boxes; the category colors appear on the filter dots
   and the row chips, nowhere else.}
   \label{fig:catalogo-1280}
 \end{figure}
@@ -59,7 +59,7 @@ per-category colours appear only where a reader needs to know what they are look
 The access screen is where the identity is stated most loudly, because it is the only screen whose
 job is to say whose platform this is. Figure~\ref{fig:login-1280} shows the split: the brand panel
 runs a gradient from coral to a wine purple, and the form occupies a plain white card beside it.
-The gradient is the one place in the interface where two colours blend, and it is admissible
+The gradient is the one place in the interface where two colors blend, and it is admissible
 precisely because nothing is written on the blended part except the mark and a title set at a size
 where contrast is not the binding constraint: the panel is a brand surface, not a text surface.
 
@@ -67,7 +67,7 @@ where contrast is not the binding constraint: the panel is a brand surface, not 
   \centering
   \includegraphics[width=0.86\linewidth]{fig-login-1280}
   \caption{The access screen at 1280 px. The gradient brand panel is the only place where two
-  colours blend; the form beside it is white and uses the palette only for the action and the
+  colors blend; the form beside it is white and uses the palette only for the action and the
   links.}
   \label{fig:login-1280}
 \end{figure}
@@ -100,7 +100,7 @@ element defaults (body text, headings, the focus ring, the dotted separators, \c
 A token layer is worth its name only if the number it claims is checkable against the surface where
 it is used. That is not a rhetorical point here: the palette was measured pair by pair, and the
 table below records the pairs that appear on real screens, computed with the WCAG formula from the
-token hexes and then re-measured in the browser on the rendered computed colour.
+token hexes and then re-measured in the browser on the rendered computed color.
 Table~\ref{tab:contraste} shows the result: every pair that carries text clears 4.5:1, the binding
 case being the faint grey on a white card at 4.88:1 and the marigold chip at 4.73:1.
 
@@ -117,20 +117,20 @@ case being the faint grey on a white card at 4.88:1 and the marigold chip at 4.7
     link \texttt{\#6A1FB0} on paper & 8.13:1 & links inside prose \\
     white on brand \texttt{\#C53F20} & 5.11:1 & primary button, brand panel \\
     white on coral \texttt{\#DE4D2B} & 4.04:1 & \emph{rejected} for text, below AA \\
-    badge, seven tones on their tint & 4.73--9.68:1 & the whole catalogue, measured in the browser \\
+    badge, seven tones on their tint & 4.73--9.68:1 & the whole catalog, measured in the browser \\
     banner, four tones on their tint & 5.60--9.25:1 & editorial, admin and profile notices \\
     \hline
   \end{tabular}
   \caption{Measured contrast of the pairs that carry text. The sixth row is the one that was not
   used: white on the brighter coral measures 4.04:1, so the brand surface takes the darker
-  \texttt{\#C53F20} instead. The last two rows are the tone catalogue, measured on
+  \texttt{\#C53F20} instead. The last two rows are the tone catalog, measured on
   \texttt{/interno/galeria} with the computed values.}
   \label{tab:contraste}
 \end{table}
 
 That sixth row is the whole argument for measuring instead of trusting: \texttt{\#DE4D2B} is the
-colour the brand had always used, it looks strong on white, and white on it is 4.04:1 — under the
-floor. The fix was not to abandon the colour but to darken the surface where white text sits; the
+color the brand had always used, it looks strong on white, and white on it is 4.04:1 — under the
+floor. The fix was not to abandon the color but to darken the surface where white text sits; the
 brighter coral survives on category chips and dots, where the coral is decoration and the text is
 the page's own ink.
 
@@ -183,19 +183,19 @@ silent index, and \code{fc-num} protects a figure. A fourth, \code{fc-eyebrow}, 
 exactly one user — the administering header — and is otherwise retired.\par}
 
 The primitives have a specimen page, \code{/interno/galeria}, and that page turned out to be the
-most useful instrument in the design system. Rendering the catalogue there is what made a latent
+most useful instrument in the design system. Rendering the catalog there is what made a latent
 defect visible: \code{fc-badge} with \code{tone="warning" variant="solid"} measured 3.22:1, and
 \code{tone="warning"} in its default soft variant 4.24:1 — both under AA, and both invisible in
 review because no delivered screen used either combination. The tones were reachable in the API
 and wrong in the palette, which is exactly the class of defect a component library exists to
 prevent. The soft pair was fixed by adding a darker amber (\texttt{-{}-gold-700},
 \texttt{\#8A5800}) for text on the marigold tint, and the solid pair by cementing the background to
-the 600 step; the same measurement, run again, reports the full catalogue between 4.73:1 and
+the 600 step; the same measurement, run again, reports the full catalog between 4.73:1 and
 9.68:1.
 
 Because that page paints every tone in one place, it now runs inside the accessibility barrier.
 Before it joined, the barrier only measured the tones a screen happened to use, so a tone nobody
-had painted yet could not fail. The catalogue is a promise that any tone may be used; the promise
+had painted yet could not fail. The catalog is a promise that any tone may be used; the promise
 is now checked on every run, which is the difference between a palette and a palette that is known
 to be valid.
 
@@ -253,7 +253,7 @@ once, exactly as the simulator service computed it.
 
 Accessibility here means two numbers and one traversal. The numbers are the AA thresholds — 4.5:1
 for normal text, 3:1 for text at least 24 px or bold at least 19 px — measured on the computed
-colour of the text and its real background, not on the hex written in a token file. The traversal
+color of the text and its real background, not on the hex written in a token file. The traversal
 is the keyboard: every focusable control on a screen must be reachable and must show an indicator
 at the instant it receives focus. Both live in \fcpath{frontend/e2e/support/a11y.ts}, which
 deliberately does not use \code{axe}, because the technical context forbids adding dependencies;
@@ -275,7 +275,7 @@ the component also declared \code{transition: all}, which animated the shadow in
 so at the instant of focus the ring did not exist. A person would have called that a slow
 animation; the barrier called it a control with no focus indicator, which is what it is at the
 moment it matters. \code{fc-checkbox} had already recorded the same lesson in a comment; the fix
-was to transition background, border and colour explicitly and leave the ring out of the
+was to transition background, border and color explicitly and leave the ring out of the
 transition.
 
 {\setlength{\emergencystretch}{3em}%
@@ -292,7 +292,7 @@ work, a second direction was built end to end: the same screens with a single de
 (\texttt{\#14477A}) on a cooler paper, one radius step, no gradient, and the decorative classes
 retired. It passed everything a token layer can pass — it was measurably calmer, its contrasts
 were higher, and its screens were structurally simpler. It was rejected on judgement, and the
-judgement is defensible in one sentence: it stopped being this product. The category colours, the
+judgement is defensible in one sentence: it stopped being this product. The category colors, the
 marigold highlight and the warm substrate are how a reader tells a budgeting article from a credit
 one at a glance, and the blue version had replaced them with one accent doing every job at once.
 

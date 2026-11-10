@@ -124,13 +124,15 @@ in Table~\ref{tab:e2e}.
   \label{tab:e2e}
 \end{table}
 
-The locator style is the point of the suite, not an incidental detail. One hundred and ten of the
-112 locator assertions select by role and by accessible name — \verb|getByRole| and
-\verb|getByLabel| — rather than by CSS class or DOM position. That is what lets the same assertions
-survive a wholesale redesign of the presentation layer, and it is what would make a failure loud:
-a test that no longer finds a button by its announced name is reporting an accessibility break, not
-a styling change. The two assertions that do not follow the convention are the geometry checks that
-only make sense against computed layout, such as the horizontal-overflow probe.
+The locator style is the point of the suite, not an incidental detail. The nineteen spec files
+contain 454 locator expressions, and 311 of them select by role or by accessible name — 142 of
+\verb|getByRole| and 169 of \verb|getByLabel|. Seventy-nine more select by visible text
+(\verb|getByText|), which is still what a reader sees; the remaining 64 use a CSS selector, almost
+always to narrow the page to a region before selecting inside it, or because the assertion is about
+geometry and only computed layout can answer it. That distribution is what lets the same assertions
+survive a wholesale redesign of the presentation layer, and it is what makes a failure loud: a test
+that no longer finds a button by its announced name is reporting an accessibility break, not a
+styling change.
 
 \subsection{Load testing}
 

@@ -5,8 +5,299 @@
 %  is written in ENGLISH and translated to Spanish later.
 % ===========================================================================
 
+% STATUS: the machine-measured half of this chapter reports numbers that were run. The
+% human half is written as a protocol with its tables ready and a \todo for each cell that
+% only a participant can fill; nothing in this chapter is estimated.
+
+% EVIDENCE INVENTORY (every number maps to an artifact):
+% EVIDENCE: 311 unit tests in 44 spec files, coverage 80.79 / 65.01 / 74.55 / 80.69 →
+%   frontend `npm test` (Karma), 2026-11-10; tables tab:unit-coverage and tab:e2e of chapter 11.
+% EVIDENCE: 59 Playwright specs (58 passed, 1 conditionally skipped) at five widths →
+%   chapter 11, section "End-to-end tests".
+% EVIDENCE: seed regression suite as a recalculating oracle, 28 test functions →
+%   services/simulator/tests/seed_regression.rs.
+% EVIDENCE: 200 VUs, 64,268 requests, 0.00 % HTTP failures, read p95 115 ms, action p95 763 ms →
+%   chapter 11, tab:load; deploy/loadtest/k6-scenarios.js and deploy/loadtest/README.md.
+% EVIDENCE: Lighthouse deltas CLS 0.383→0.011, JavaScript 77,328→23,022 B gz, font 488,026 B TTF
+%   →66,544 B woff2, icons 314,600→240,100 B → chapter 11, tab:lighthouse.
+% EVIDENCE: accessibility barrier walks 23 screen states, checks keyboard reachability, an
+%   announceable name per form control, and computed AA contrast → frontend/e2e/a11y.spec.ts;
+%   frontend/e2e/support/a11y.ts.
+% EVIDENCE: style debt 0 inline styles (baseline 94) and 0 artisanal-class screens (baseline 19)
+%   over 29 scanned templates, styles.scss eliminated → `node frontend/scripts/design-debt.mjs
+%   --check`, exit 0; runs in CI at .github/workflows/barriers.yml:44.
+% EVIDENCE: injection surface guarded in lint (innerHTML, outerHTML, insertAdjacentHTML,
+%   bypassSecurityTrust*) → frontend/scripts/security-barrier.mjs, invoked by `npm run lint`.
+% EVIDENCE: acceptance roll-up 20 measured, 1 partial, 3 pending participants, 1 unverifiable as
+%   written, 2 not claimed → chapter 11, tab:acceptance (SC-013…SC-039).
+% EVIDENCE: five observed tasks with card data, ten-item SUS, 16-item perception survey, 5–8
+%   moderated sessions, ≥ 15 responses (target 20) → docs/informe/04-instrumentos-validacion.md:
+%   361-470 (tasks), 307-334 (SUS), 159-235 (survey map), 278-291 (sample).
+% EVIDENCE: the 30-day purge and the deleted-account state are declared unimplemented →
+%   specs/002-calculator-builder-content-admin/tasks.md (phase dropped); chapter 08.
+% EVIDENCE: SUS scoring rule and interpretive bands → \cite{brooke1996sus}, \cite{bangor2008empirical};
+%   usability defined → \cite{iso2018usability}.
+
 \section{Evaluación del sistema}
 
-% TODO: System evaluation (English source text).
-Document the evaluation evidence: Lighthouse across breakpoints, k6 load
-testing, usability sessions and the System Usability Scale (SUS).
+An evaluation is worth the name only if it can come out against the thing being
+evaluated. This chapter therefore does not summarise the previous eleven in a
+favorable light; it separates what was measured from what was designed to be
+measured, and it says which of its own claims the evidence does not reach. The
+platform it evaluates is the one deployed behind the edge described in
+chapter~12, and every number quoted here was produced by an instrument a reader
+can run.
+
+\subsection{Four instruments, four different powers}
+
+Four kinds of instrument were used, and they are not interchangeable. A machine
+instrument — a unit test, an end-to-end spec, a barrier script — says whether a
+property holds for the inputs it was given, and says nothing about whether those
+inputs resemble a person. A load instrument says what the system does when many
+clients arrive at once, and says nothing about whether any of them understood the
+screen. An instrumented browser says what the rendered page measures — contrast,
+layout shift, bytes on the wire — and says nothing about intent. A person says
+whether a task made sense, whether the figure was trusted, and whether the next
+action was obvious, and says it in a sample too small to generalise from. Each
+rung can fail, and a pass at one rung never stands in for a pass at the next.
+
+Table~\ref{tab:evaluation-instruments} records, per property, which instrument
+answers it and where its result lives. The right-hand column is the point: it
+names the artifact, so that the verdict can be re-derived rather than believed.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Provenance of every evaluated property: instrument, result, and where the
+  evidence lives.}
+  \label{tab:evaluation-instruments}
+  \begin{tabular}{@{}p{3.1cm}p{4.3cm}p{3.5cm}p{4.0cm}@{}}
+    \hline
+    Property & Instrument & Result & Evidence \\
+    \hline
+    Behavior matches specification & Karma unit suite; 59 Playwright specs & 311 of 311; 58
+    passing, 1 data-dependent skip & Tables~\ref{tab:unit-coverage} and~\ref{tab:e2e} \\
+    Formula exactness after reseeding & Seed regression against the retired native code & 28
+    test functions, no divergence & \fcpath{seed_regression.rs} \\
+    Response under load & k6, 200 virtual users, real edge & 0.00~\% failures; p95 115 ms read,
+    763 ms action & Table~\ref{tab:load} \\
+    Rendering cost & Lighthouse at 360 px and 1280 px & CLS 0.011; 23,022 B gz JavaScript & Table~\ref{tab:lighthouse} \\
+    Accessibility & Keyboard, name, and computed-contrast barrier & AA met on every visited state &
+    \fcpath{frontend/e2e/support/a11y.ts} \\
+    Style debt & Design-debt script over 29 templates & 0 inline styles, 0 artisanal screens &
+    \fcpath{design-debt.mjs --check} \\
+    Injection surface & Lint barrier over the source & No \code{innerHTML} or trust bypass &
+    \fcpath{security-barrier.mjs} \\
+    Task completion, usability, trust & Moderated sessions, SUS, survey & \todo{run and record} &
+    \fcpath{04-instrumentos-validacion.md} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{What the machine measured}
+
+The behavioural evidence is the ordinary kind and needs only one remark: it is
+large enough to be a regression net rather than a demonstration. Three hundred and
+eleven unit tests across forty-four spec files, with coverage at 80.79~\% of
+statements and 65.01~\% of branches, plus fifty-nine end-to-end specs that drive a
+real stack — gateway, services, mail — rather than a frontend-only server. The one
+spec that does not pass is not red: it skips itself when the fixture article
+carries no quiz, and the chapter~11 table declares it rather than counting it as
+green.
+
+Two instruments deserve more than a row, because they measure a property that the
+test suites were designed to make impossible. The first is the seed regression
+suite: when the five hand-written calculators of the first generation became ten
+parameterised seed definitions of the second, the old native code was kept as a
+recalculating oracle and the new engine was required to reproduce it, value for
+value, in \code{rust_decimal}. Twenty-eight test functions compare the two paths.
+The second is the formula engine's bound: a definition admits at most twenty
+inputs and ten outputs, and a formula at most sixty-four nodes and depth sixteen,
+checked by the parser before persistence, so that evaluation is bounded by
+construction rather than by a watchdog that could be forgotten.
+
+The load instrument has a clean result and an honest ceiling. Two hundred virtual
+users through the real public edge, each with its own pre-seeded account because
+the edge rate-limits per IP and per authenticated user, produced 64,268 requests in
+four minutes and eight seconds with zero HTTP failures, zero unexpected status
+codes, a read p95 of 115~ms and an action p95 of 763~ms against thresholds of
+1,000 and 2,000. The ceiling is that the host was a development machine and not
+the deployment: the number is evidence that the system does not collapse under
+concurrency, not a capacity figure for the institutional server, and it is never
+reported as the latter. The same discipline applies to the rendering
+measurements: the Largest Contentful Paint of 7.4 seconds that the mobile catalog
+showed before the payload work, and the four deltas that followed it, are
+before-and-after observations on one route at two widths, not a performance
+guarantee under a mobile network the study did not control.
+
+\subsection{What the browser measured, and what it caught}
+
+Two gates run inside the browser, and their value is that they measure the page the
+user receives rather than the token a developer wrote. The accessibility barrier
+walks twenty-three screen states with the keyboard, requires an announceable name
+on every form control, and computes WCAG AA contrast on the resolved colors; the
+style-debt script counts what the design-system feature was supposed to remove.
+
+That combination found defects the behavioural suites could not, and the way it
+found them is worth recording, because it is the argument for keeping a measuring
+instrument beside a passing suite. The first was a contrast regression introduced
+by the token layer itself: a muted text token that reached 3.77:1 on the inset
+surface, and an accent-tint token at 4.38:1, both under the 4.5:1 that AA requires
+at body size — invisible to a test that asserts elements are present. The second
+was a palette defect found by extending the reference gallery until every badge tone
+and every banner tone rendered on one page and could be measured: the warning tone
+sat at 4.24:1 on its soft tint and 3.22:1 in its solid variant, on five screens
+where a warning is legitimate. Both were fixed at the token level — a darker
+amber step for text on amber tints, a darker background under white for the solid
+variant — and the gallery was added to the barrier so that every tone is measured
+on every run. The third was subtler: a chip declared a focus ring but also
+animated its box-shadow, so the ring arrived after the moment focus was measured.
+The same defect had already been commented in the checkbox primitive; the tag had
+not learned the lesson, and now the comment lives in both files.
+
+The style-debt script is the only instrument in this report whose result is a
+number that went down. Run against the delivered tree it scans twenty-nine
+templates and finds zero inline styles, against a baseline of ninety-four, zero
+screens carrying a hand-written class, against nineteen, and a retired stylesheet
+with no replacement. Its completion criterion — zero of zero — is the one the
+design feature defined before the work began, which is what makes it a measurement
+rather than a victory lap.
+
+\subsection{The acceptance criteria, counted}
+
+The evaluation resolves into the acceptance criteria, and the criteria do not all
+resolve. Of the twenty-seven criteria that features 002 and 003 introduced
+(\code{SC-013} through \code{SC-039}), twenty are measured, one is measured in
+part, three await participants, one cannot be verified as written because its
+universal quantifier has no enumerated extension, and two are not claimed at all
+because the phase that would have satisfied them was deliberately dropped. Among
+the twelve criteria of feature 001, the performance and retention ones share
+instruments with the later generations and are folded into the same buckets.
+
+The two \enquote{not claimed} rows are the most credible part of the table. A
+thirty-day purge with a reserved e-mail and a grace state was specified,
+planned, and then left out; the schema still constrains the account status to
+\code{active} and \code{anonymized}, and the report says so in chapter~8 rather
+than marking a criterion passed. The unverifiable row is a different failure of
+authorship: a criterion written over \enquote{every data-dependent screen} cannot
+be closed by any test, because the set is not enumerated, so it is reported as a
+criterion that the specification, not the implementation, got wrong.
+
+\subsection{The evaluation with people: protocol, and the empty tables}
+
+The human half of the evaluation is designed and not yet administered. Its
+instruments are closed and dated: an informed-consent page, a sixteen-item
+perception survey, a ten-item System Usability Scale administered at the end of
+each session (\cite{brooke1996sus}, scored by its own rule and read against the
+bands of \cite{bangor2008empirical}), and five observed tasks with fixed card
+data, each failure judged against the definition of usability in
+\cite{iso2018usability}. The tasks are the
+five things the platform exists to make possible, and each one has a success
+criterion written as an observation rather than as a feeling:
+
+\begin{table}[htbp]
+  \centering
+  \caption{The five observed tasks, their card data, and the observation that counts as
+  success.}
+  \label{tab:eval-tasks}
+  \begin{tabular}{@{}p{0.7cm}p{5.1cm}p{3.2cm}p{5.2cm}@{}}
+    \hline
+    \# & Task as read to the participant & Data on the card & Success observed \\
+    \hline
+    T1 & Enter the platform with the account on the card & Test credentials & Reaches the catalog
+    and sees the article list \\
+    T2 & Find an article on saving, read it to the end, and state one idea that was new & --- &
+    Names a concrete idea taken from the text \\
+    T3 & Run a savings simulation and explain the result: how much was put in, how much came
+    from interest & \fcnum{$1.000.000} initial, \fcnum{$200.000} monthly, 9~\% annual, 24 months &
+    Distinguishes final amount, total contributed, and interest earned \\
+    T4 & Run a credit simulation and say what would be paid in total and how much of it is
+    interest & \fcnum{$10.000.000}, 18~\% annual, 36 instalments & Reports the monthly payment
+    and the total paid \\
+    T5 & Find the saving simulation just run, repeat the final amount, then show progress &
+    --- & Finds the record with the figure and reaches progress \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The rules that govern the empty tables are the same rules that govern the code.
+No cell is estimated, imputed, or rounded to look better; a cell without a datum
+is declared empty. A monetary figure is transcribed as an exact decimal string,
+never as a floating-point number, so that the analysis cannot reintroduce through
+the back door the error the platform exists to forbid. And no average replaces a
+distribution: a mean SUS score with half the participants in disagreement is not a
+result, it is an average that hides the disagreement, so both the distribution and
+the individual responses are reported.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Human evaluation: the table this chapter will carry once the sessions are
+  administered. Every cell is declared empty, not estimated.}
+  \label{tab:eval-human}
+  \begin{tabular}{@{}p{4.6cm}p{3.0cm}p{3.2cm}p{3.4cm}@{}}
+    \hline
+    Measure & Instrument & Target & Result \\
+    \hline
+    Moderated sessions completed & Observation sheet per session & 5 to 8 & \todo{record n} \\
+    Responses to the perception survey & Survey form & at least 15 (target 20) & \todo{record n} \\
+    SUS score & Ten-item scale, Brooke's rule & Interpretive band & \todo{record distribution} \\
+    Task completion without help & Five tasks, help graded & all five, unaided & \todo{record per
+    task} \\
+    Errors per task & Observation sheet & diagnostic, no threshold & \todo{record} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Until those cells hold data, the honest statement is the one the instruments
+document already makes: the protocol can establish whether a student completes
+real tasks unaided and whether the interface is trusted with money, and it cannot
+establish that anyone learned more than they would have without the platform.
+Preference is not learning, and a usability score is not a pedagogical outcome.
+
+\subsection{Threats to validity}
+
+Four threats are named here rather than left to a reader to discover.
+
+\textbf{Construct.} The machine instruments measure conformance and rendering,
+and neither is usability. A green suite can sit behind an interface that confuses
+everyone, which is why the browser barriers exist and why the human protocol is not
+optional. The SUS is itself a threat in this class: it measures perceived
+usability in the abstract, so a participant who finds the platform pleasant but
+cannot complete T3 will produce a score that argues the opposite of the
+observation.
+
+\textbf{Internal.} One author wrote both the code and the tests that judge the
+code, which is a confirmation risk no suite can remove. What limits it is that the
+tests were written to select by role and accessible name, that the barriers are
+independent of the author's intent, and that they in fact caught three defects the
+author had not seen — the two contrast regressions and the animated focus ring.
+The instrument that failed to catch something is more informative than the one that
+passed, and this chapter has preferred to report the failures.
+
+\textbf{External.} The load run was a development host; the rendering measurements
+were one route at two widths; the human evaluation, when administered, will draw
+from the community of one public university in Bucaramanga, in Colombian Spanish,
+on the devices those participants own. The platform's claims travel no further than
+that population and that topology, and the report does not pretend otherwise.
+
+\textbf{Conclusion.} Five to eight sessions and fifteen responses are enough to
+find task-blocking defects and enough to say that a specific participant hesitated
+at a specific control. They are not enough for a population estimate, an effect
+size, or a comparison against a control group, and no such claim is made.
+
+\subsection{What the evaluation licenses}
+
+The evidence licenses a narrow and checkable set of claims: the platform exists as
+deployed; each of the thirty-nine acceptance criteria resolves into reproducible
+evidence or into a declaration that it is not claimed; formulas stay exact after a
+wholesale change of engine; two hundred concurrent clients produce no failures at
+the edge; the rendered interface meets AA contrast on every state the barrier
+visits, as measured on the computed color; and the design layer's debt is zero by
+the criterion written before the work began. It licenses none of the following: a
+learning gain, a usability verdict, a capacity figure for the institutional server,
+or a claim that the specification is complete. Those are the open items the next
+chapter takes up, and the reason this one ends with a table of empty cells.
+
+% DONE: instrument ladder; consolidated provenance table; machine results with their
+% ceilings; the three defects the browser gates caught; the acceptance roll-up (20/1/3/1/2);
+% the human protocol with five tasks and an explicitly empty results table; four threats to
+% validity; and the two lists of what the evaluation does and does not license.
