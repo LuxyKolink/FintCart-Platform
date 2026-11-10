@@ -13,7 +13,13 @@
   cursor: pointer;
   text-decoration: none;
   line-height: 1.6;
-  transition: all var(--dur-fast);
+  /* NO `transition: all`: animaba también el `box-shadow`, así que el anillo de foco
+     entraba desvaneciéndose y el instante del foco no tenía indicador. Misma lección
+     que `fc-checkbox`; la encontró la galería al entrar en la barrera (FR-094, SC-030). */
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
 }
 
 .fc-tag:focus-visible {

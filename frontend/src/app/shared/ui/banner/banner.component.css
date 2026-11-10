@@ -29,6 +29,6 @@
 
 .fc-banner[data-tone='warning'] {
   background: var(--warning-soft);
-  color: var(--gold-600);
+  color: var(--gold-700);
   border: 1px solid var(--gold-100);
 }

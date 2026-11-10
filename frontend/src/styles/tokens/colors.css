@@ -39,6 +39,7 @@
   --gold-400: #EE9B00;
   --gold-500: #C97F00;
   --gold-600: #9A6200;
+  --gold-700: #8A5800; /* solo para texto sobre tintes ámbar: 5.02:1 sobre gold-100 (AA) */
 
   /* Portal purple — interactive, links, focus (the retro-portal signature) */
   --purple-50:  #F2EBFB;

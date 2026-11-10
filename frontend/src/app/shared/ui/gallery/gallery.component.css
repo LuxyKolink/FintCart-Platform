@@ -24,6 +24,13 @@
   margin-bottom: var(--space-3);
 }
 
+/* Los banners ocupan la línea entera: en fila se repartirían el ancho y el texto
+   se cortaría, que es justo lo que el componente no debe hacer con un aviso. */
+.fc-gallery__row--stack {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .fc-gallery__grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

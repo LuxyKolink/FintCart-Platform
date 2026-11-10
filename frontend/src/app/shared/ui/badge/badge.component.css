@@ -23,10 +23,10 @@
 .fc-badge[data-tone='accent'][data-variant='solid'] { background: var(--brand-accent); color: var(--warm-900); }
 
 .fc-badge[data-tone='success'][data-variant='soft'] { background: var(--success-soft); color: var(--green-500); }
-.fc-badge[data-tone='success'][data-variant='solid'] { background: var(--success); color: #fff; }
+.fc-badge[data-tone='success'][data-variant='solid'] { background: var(--green-500); color: #fff; }
 
-.fc-badge[data-tone='warning'][data-variant='soft'] { background: var(--warning-soft); color: var(--gold-600); }
-.fc-badge[data-tone='warning'][data-variant='solid'] { background: var(--warning); color: #fff; }
+.fc-badge[data-tone='warning'][data-variant='soft'] { background: var(--warning-soft); color: var(--gold-700); }
+.fc-badge[data-tone='warning'][data-variant='solid'] { background: var(--gold-600); color: #fff; }
 
 .fc-badge[data-tone='danger'][data-variant='soft'] { background: var(--danger-soft); color: var(--red-500); }
 .fc-badge[data-tone='danger'][data-variant='solid'] { background: var(--danger); color: #fff; }

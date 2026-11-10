@@ -272,3 +272,22 @@ test('la administración es recorrible por teclado y legible (FR-093…FR-096)',
     await expectScreenIsAccessible(page, ['Cargar vigencia']);
   });
 });
+
+/**
+ * La galería de primitivas entra en la barrera desde el 2026-11-10.
+ *
+ * POR QUÉ: es la única pantalla que pinta TODOS los tonos del sistema en un solo lugar
+ * —catorce combinaciones de `fc-badge` (siete tonos × dos variantes) y los cuatro
+ * `fc-banner`—. Hasta que se añadió, la barrera solo medía los tonos que una pantalla
+ * usaba de verdad, y un par sin pintar se quedaba sin medir: `fc-badge tone="warning"
+ * variant="solid"` daba 3.22:1 con el texto blanco sobre `--gold-500`, y nadie lo vio
+ * porque esa combinación no existía en ninguna pantalla. Un catálogo de tonos es una
+ * promesa de que cualquiera de ellos se puede usar; la promesa se comprueba aquí.
+ */
+test('la galería de primitivas es recorrible por teclado y legible', { tag: '@a11y' }, async ({ page }) => {
+  await registerAndSignIn(page, 'e2e-a11y-galeria');
+
+  await page.goto('/interno/galeria');
+  await expect(page.getByRole('heading', { name: 'Iconos' })).toBeVisible();
+  await expectScreenIsAccessible(page, []);
+});

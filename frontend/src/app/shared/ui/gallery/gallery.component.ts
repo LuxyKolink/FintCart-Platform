@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 import { AvatarComponent } from '../avatar/avatar.component';
 import { BadgeComponent } from '../badge/badge.component';
+import { BannerComponent } from '../banner/banner.component';
 import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
 import { ButtonComponent } from '../button/button.component';
 import { CardComponent } from '../card/card.component';
@@ -66,6 +67,7 @@ const DEMO_TABS: TabItem[] = [
   imports: [
     AvatarComponent,
     BadgeComponent,
+    BannerComponent,
     BrandLogoComponent,
     ButtonComponent,
     CardComponent,

@@ -58,11 +58,41 @@
     <div class="fc-gallery__row">
       <fc-avatar name="Ana María" />
       <fc-avatar name="Carlos Ruiz" size="lg" tone="brand" />
-      <fc-badge tone="brand">Publicado</fc-badge>
-      <fc-badge tone="warning">Borrador</fc-badge>
-      <fc-badge tone="success" variant="solid">Aprobado</fc-badge>
       <fc-tag category="ahorro" [active]="true">Ahorro</fc-tag>
       <fc-tag category="inversion">Inversión</fc-tag>
+    </div>
+
+    <!--
+      LA PALETA COMPLETA, NO SOLO LOS TRES TONOS QUE HOY SE USAN. Un tono que nadie
+      ha pintado todavía es un par de contraste sin medir: `warning` sobre `gold-100`
+      daba 4.24:1 y lo desmintió esta misma fila al añadirse (se corrigió con
+      `--gold-700`). Por eso las catorce combinaciones badge (siete tonos × dos
+      variantes) y los cuatro banners viven aquí: es la página donde la paleta se
+      puede medir en el navegador, con el color computado, no con el token escrito.
+    -->
+    <div class="fc-gallery__row">
+      <fc-badge tone="neutral">Neutral</fc-badge>
+      <fc-badge tone="brand">Marca</fc-badge>
+      <fc-badge tone="accent">Acento</fc-badge>
+      <fc-badge tone="success">Éxito</fc-badge>
+      <fc-badge tone="warning">Aviso</fc-badge>
+      <fc-badge tone="danger">Error</fc-badge>
+      <fc-badge tone="info">Info</fc-badge>
+    </div>
+    <div class="fc-gallery__row">
+      <fc-badge tone="neutral" variant="solid">Neutral</fc-badge>
+      <fc-badge tone="brand" variant="solid">Marca</fc-badge>
+      <fc-badge tone="accent" variant="solid">Acento</fc-badge>
+      <fc-badge tone="success" variant="solid">Éxito</fc-badge>
+      <fc-badge tone="warning" variant="solid">Aviso</fc-badge>
+      <fc-badge tone="danger" variant="solid">Error</fc-badge>
+      <fc-badge tone="info" variant="solid">Info</fc-badge>
+    </div>
+    <div class="fc-gallery__row fc-gallery__row--stack">
+      <fc-banner tone="error">No pudimos guardar el borrador. Revisa la conexión.</fc-banner>
+      <fc-banner tone="warning">Tu correo aún no está verificado.</fc-banner>
+      <fc-banner tone="success">Guardado.</fc-banner>
+      <fc-banner tone="info">Las cifras se muestran en pesos colombianos (COP).</fc-banner>
     </div>
     <div class="fc-gallery__row">
       <fc-progress-bar [value]="65" label="Progreso del módulo" [showValue]="true" />
