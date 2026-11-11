@@ -15,7 +15,7 @@
 % EVIDENCE: OE3 → eight services and one SPA over gRPC, formula engine (lexer → parser → AST in
 %   JSONB → bounded evaluator in rust_decimal), closed block vocabulary validated server-side,
 %   ten seed definitions → services/simulator/src/domain/seeds/mod.rs:144-155; chapter 10.
-% EVIDENCE: OE4 → 311 unit tests in 44 spec files, 59 Playwright specs (58 passing, 1 conditional
+% EVIDENCE: OE4 → 326 unit tests in 45 spec files, 61 Playwright specs (all passing, a conditional
 %   skip), k6 at 200 VUs with 0.00 % failures, Lighthouse at five widths, CI barriers →
 %   chapter 11.
 % EVIDENCE: OE5 → four deployment verbs, multi-stage image, TLS-terminating edge, one deployment
@@ -56,7 +56,7 @@ deliberately leaves undone.
     \code{JSONB} and evaluated in \code{rust_decimal}; ten seed definitions & Chapter~10;
     28-function seed regression against the retired native code & Met \\
     OE4 & Unit and end-to-end suites, four barrier scripts, a 200-user load profile, Lighthouse at
-    five widths & Chapter~11; 311 of 311 unit tests, 58 of 59 e2e specs, zero HTTP failures under
+    five widths & Chapter~11; 326 of 326 unit tests, 61 of 61 e2e specs, zero HTTP failures under
     load & Met, with each number's ceiling stated \\
     OE5 & Four deployment verbs, one operated deployment, a closed evaluation protocol & Chapter~12
     for the operation; chapter~13 for the protocol & Half met: the platform runs; the sessions
@@ -203,7 +203,8 @@ The thread that runs through the twelve preceding chapters is a refusal to let a
 number mean more than it measured. A decimal that keeps its last digit, a contrast
 ratio computed from the resolved color rather than read off a token, a criterion
 that is declared not claimed instead of quietly marked passed, a test suite that
-reports one conditional skip rather than fifty-nine passes, an interface whose
+reports the one condition under which a spec would skip rather than a wall of green
+ticks, an interface whose
 money never becomes an ellipsis: the same rule applied in five places. The
 platform that results is small — eight services, one deployment, ten calculators,
 nineteen primitives — and it is honest about its size. What it demonstrates is not

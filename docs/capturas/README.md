@@ -1,15 +1,21 @@
 # Capturas de la interfaz
 
-Archivo de pantallas del estado actual del producto: **el diseño original**, restaurado en el
-commit que revierte el rediseño. Son capturas de la aplicación corriendo de verdad contra la pila
-completa (`dev/up`: Gateway, ocho servicios, bases de datos), no maquetas ni reconstrucciones.
+Archivo de pantallas del estado entregado del producto: la aplicación corriendo de verdad contra la
+pila completa (`dev/up`: Gateway, ocho servicios, bases de datos), no maquetas ni reconstrucciones.
 
-## Por qué estas y no otras
+## Qué documenta
 
-El rediseño se revirtió porque no estaba a la altura. Lo que se conserva aquí es el aspecto que
-tiene hoy el producto, y hay una prueba de que es exactamente el desplegado: la compilación de
-producción de este árbol produce `main-PFA4HJWB.js` (72 465 B), el mismo bundle que sirve
-`fintcart.bucaramanga.upb.edu.co`. Si el hash coincide, la interfaz coincide.
+El árbol de trabajo al cierre del feature de diseño: la identidad cálida con un solo acento, la capa
+de tokens, y las pantallas ya reparadas por la vuelta de trece observaciones —navegación agrupada con
+estado activo, catálogo en filas con miniatura 2:1, constructor de calculadoras en dos columnas con
+panel de resumen, cuestionario de una pregunta por paso, perfil en cuatro bloques y marco editorial
+de una sola superficie de escritura.
+
+No documenta el despliegue. La compilación de producción de este árbol es
+`main-GKIAFM3R.js` (77 468 B); el sitio `fintcart.bucaramanga.upb.edu.co` sirve todavía el bundle
+anterior, porque no se ha vuelto a desplegar desde la vuelta de diseño. Comparar la aplicación
+desplegada con estas capturas es trabajo del capítulo de despliegue, y hasta entonces la diferencia
+es un dato, no un defecto de este archivo.
 
 ## Qué hay
 
@@ -44,6 +50,18 @@ cd frontend && npm run e2e
 # deja las imágenes en frontend/test-results/visual/ y de ahí se copian a anchos/
 ```
 
+Dos trampas del arnés, ambas ya resueltas en `capturar.mjs` y ambas capaces de mentir:
+
+- **La página completa y `position: sticky` no se llevan.** El cosido pinta la capa pegajosa una sola
+  vez y sigue desplazando el documento debajo, así que el panel lateral del constructor salía
+  cortado arriba y abajo. Medido en el navegador, el panel estaba entero: 749 px de alto, todos sus
+  hijos dentro. El defecto era del instrumento. Antes de cada captura el script neutraliza
+  `position: sticky` y `position: fixed` con una clase temporal, que es lo único del archivo que no
+  es la aplicación.
+- **Cada corrida de Playwright vacía `test-results/`.** Si se ejecuta un solo spec después de la
+  suite completa, las 115 imágenes de la rejilla se pierden: hay que correr la suite entera y copiar
+  inmediatamente.
+
 ## Cuentas
 
 Las de los arneses de prueba, que viven en `frontend/e2e/`:
@@ -57,11 +75,18 @@ Las de los arneses de prueba, que viven en `frontend/e2e/`:
 
 La contraseña está en el spec y en los propios tests: es una credencial de desarrollo.
 
-## Dos cosas que conviene saber al mirarlas
+## Cuatro cosas que conviene saber al mirarlas
 
 - **Los campos de fecha muestran `mm/dd/yyyy`.** Eso lo dibuja el control nativo del navegador que
   captura, no la aplicación: el navegador va con `locale: es-CO`, pero el aspecto interno del
   `<input type="date">` lo decide el sistema, no la página.
-- **El catálogo enseña seis artículos**, los de la semilla. La suite e2e crea artículos con nombre
-  `Artículo E2E <marca de tiempo>` y los deja en la base; se borraron antes de capturar para que la
-  carpeta no enseñe basura de pruebas.
+- **El catálogo enseña los siete artículos de la semilla.** La suite e2e crea artículos con nombre
+  `Artículo …` y los deja en la base; se borraron antes de capturar para que la carpeta no enseñe
+  basura de pruebas.
+- **Ningún artículo sembrado tiene portada**, así que las miniaturas 2:1 de las filas son la
+  invención de categoría —tinte más inicial—, que es justamente el caso que el diseño tenía que
+  resolver sin parecer una imagen rota. La única captura con portada real es la del editor, cuando
+  se sube una.
+- **El cuestionario sirve una pregunta por paso**, con la posición anunciada y un repaso antes de
+  enviar; el progreso es una barra y no una lista de preguntas, así que la captura de una sola
+  pantalla no deja ver el total. El total sí está escrito: «Pregunta 1 de 3».

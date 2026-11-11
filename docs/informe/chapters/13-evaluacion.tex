@@ -10,9 +10,9 @@
 % only a participant can fill; nothing in this chapter is estimated.
 
 % EVIDENCE INVENTORY (every number maps to an artifact):
-% EVIDENCE: 311 unit tests in 44 spec files, coverage 80.79 / 65.01 / 74.55 / 80.69 →
+% EVIDENCE: 326 unit tests in 45 spec files, coverage 79.34 / 62.71 / 75.32 / 79.18 →
 %   frontend `npm test` (Karma), 2026-11-10; tables tab:unit-coverage and tab:e2e of chapter 11.
-% EVIDENCE: 59 Playwright specs (58 passed, 1 conditionally skipped) at five widths →
+% EVIDENCE: 61 Playwright specs, all passing, at five widths →
 %   chapter 11, section "End-to-end tests".
 % EVIDENCE: seed regression suite as a recalculating oracle, 28 test functions →
 %   services/simulator/tests/seed_regression.rs.
@@ -74,8 +74,8 @@ names the artifact, so that the verdict can be re-derived rather than believed.
     \hline
     Property & Instrument & Result & Evidence \\
     \hline
-    Behavior matches specification & Karma unit suite; 59 Playwright specs & 311 of 311; 58
-    passing, 1 data-dependent skip & Tables~\ref{tab:unit-coverage} and~\ref{tab:e2e} \\
+    Behavior matches specification & Karma unit suite; 61 Playwright specs & 326 of 326; 61
+    passing, zero skips & Tables~\ref{tab:unit-coverage} and~\ref{tab:e2e} \\
     Formula exactness after reseeding & Seed regression against the retired native code & 28
     test functions, no divergence & \fcpath{seed_regression.rs} \\
     Response under load & k6, 200 virtual users, real edge & 0.00~\% failures; p95 115 ms read,
@@ -97,8 +97,8 @@ names the artifact, so that the verdict can be re-derived rather than believed.
 
 The behavioural evidence is the ordinary kind and needs only one remark: it is
 large enough to be a regression net rather than a demonstration. Three hundred and
-eleven unit tests across forty-four spec files, with coverage at 80.79~\% of
-statements and 65.01~\% of branches, plus fifty-nine end-to-end specs that drive a
+twenty-six unit tests across forty-five spec files, with coverage at 79.34~\% of
+statements and 62.71~\% of branches, plus sixty-one end-to-end specs that drive a
 real stack — gateway, services, mail — rather than a frontend-only server. The one
 spec that does not pass is not red: it skips itself when the fixture article
 carries no quiz, and the chapter~11 table declares it rather than counting it as

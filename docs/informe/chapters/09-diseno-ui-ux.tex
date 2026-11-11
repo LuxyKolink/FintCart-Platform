@@ -8,7 +8,8 @@
 % EVIDENCE INVENTORY (every claim in the prose maps to a real artifact):
 % EVIDENCE: warm paper neutrals, coral/gold/purple ramps, five --cat-* tokens → frontend/src/styles/tokens/colors.css:1-140.
 % EVIDENCE: brand panel is coral-500 with a coral-700 → purple-700 gradient; the comment states coral-500 rather than coral-400 because white on coral-400 is 4.04:1 → frontend/src/app/shared/ui/brand-panel/brand-panel.component.css:1-40.
-% EVIDENCE: measured pairs, computed with the WCAG formula on the token hexes: body 13.73:1 on paper, muted 5.55:1 on paper and 5.88:1 on card, faint 4.88:1 on card, link 8.13:1, white on coral-500 5.11:1, white on purple-700 13.53:1.
+% EVIDENCE: measured pairs, computed with the WCAG formula on the token hexes: body 13.73:1 on paper, muted 5.55:1 on paper and 5.88:1 on card, faint 5.26:1 on card and 4.59:1 on the sunken band, link 8.13:1, white on coral-500 5.11:1, white on purple-700 13.53:1.
+% EVIDENCE: --warm-550 was moved from #7F6F55 to #796A51 when the admin screens put --text-faint on --surface-sunken: 4.26:1 there, below AA, while it was 4.88:1 on white — a tone complies per surface, not per palette → frontend/src/styles/tokens/colors.css (--warm-550 block).
 % EVIDENCE: the whole tone catalogue was measured in the browser on /interno/galeria: 14 badge pairs (7 tones × 2 variants) + 4 banners, all >= 4.5:1, lowest 4.73:1 → frontend/e2e/a11y.spec.ts (gallery screen, added 2026-11-10).
 % EVIDENCE: 3, 2 and 1 failures found by that measurement: warning/soft 4.24:1, warning/solid 3.22:1, fc-tag focus ring animated in → colors.css --gold-700, badge.component.css:28-29, tag.component.css:16-22.
 % EVIDENCE: typography roles — Noto Sans JP headings, Roboto body with metric-matched 'Roboto Fallback', IBM Plex Mono for figures; scale --fs-2xs 11 px to --fs-6xl 60 px; base 15 px, line-height 1.45 → frontend/src/styles/tokens/typography.css:1-40, base.css:1-30.
@@ -17,10 +18,14 @@
 % EVIDENCE: .fc-num used in 22 templates, .fc-eyebrow in 1, .fc-module and .fc-linklist in tokens/base.css → grep over frontend/src.
 % EVIDENCE: four breakpoint tokens 480/768/1024/1280, 1280 declared as a deliberate no-op; 31 @media in frontend/src; three zones → two (1023.98 px) → one (767.98 px) on /catalogo → tokens/breakpoints.css, features/learning/catalog/catalog.component.css:12-20,347-377.
 % EVIDENCE: minmax(0, 1fr) rather than 1fr so an unbroken word cannot widen a column (FR-127) → catalog.component.css:16-18.
+% EVIDENCE: the frame measures were consumed during the redesign round: --page-gutter in app.component.css (the shell), --rail-left/--rail-right in the two simulator screens (form and selector), --reading-max ten times (editor, profile, selector), --content-max twice → grep 'var(--' over frontend/src.
+% EVIDENCE: the redesign round (13 observations, 14 work packages): the nav regrouped its links and gained aria-current; the builder became two columns with a sticky summary panel; the catalog rows became 2:1 thumbnails with a tinted category fallback; the quiz serves one question per step; the profile became four blocks; the editorial frame has one writing surface → frontend/src/app (fig-constructor-1280, fig-cuestionario-1280).
+% EVIDENCE: eighteen full-page captures of pages with position: sticky painted a panel clipped by top and bottom, because the stitcher paints a sticky layer once; the harness now neutralises stickiness for the shot → docs/capturas/capturar.mjs.
+% EVIDENCE: figures are cut from the capture archive by a script, so a figure of the report and a capture of the archive cannot disagree → docs/informe/scripts/figuras-desde-capturas.sh.
 % EVIDENCE: --page-gutter, --rail-left/right and --reading-max are declared and NOT used by any screen (0 references); only --content-max has one consumer (the gallery).
 % EVIDENCE: money is formatted from canonical strings with decimal.js and never converted to Number → frontend/src/app/shared/format-money.ts; the figure is whole in Figure fig-resultado-1280 ($6.664.427,62).
 % EVIDENCE: the accessibility barrier measures computed colour contrast (4.5:1 normal, 3:1 large) and keyboard traversal without axe, because no new dependency may be added → frontend/e2e/support/a11y.ts:1-30,160-200.
-% EVIDENCE: 6 a11y specs after the gallery joined (access, portal, editorial, admin, gallery); 311 getByRole/getByLabel locators across 19 e2e specs; 311 unit tests in 44 spec files, coverage 80.79 % statements / 65.01 % branches / 74.55 % functions / 80.69 % lines.
+% EVIDENCE: 6 a11y specs after the gallery joined (access, portal, editorial, admin, gallery, register-and-verify); 334 getByRole/getByLabel locators across 20 e2e spec files; 326 unit tests in 45 spec files, coverage 79.34 % statements / 62.71 % branches / 75.32 % functions / 79.18 % lines.
 % EVIDENCE: the five-width visual suite asserts scrollWidth - clientWidth <= 0 instead of comparing images → frontend/e2e/visual/*.spec.ts.
 % EVIDENCE: an alternative palette (institutional blue, one accent) was built, measured and rejected; the frontend was reverted to the delivered design in commit 51c2c52 → docs/avances/avance-2-cambios.tex §3, docs/capturas/.
 % EVIDENCE: the style-debt gate exists and passes: 29 templates scanned, 0 inline styles (baseline 94), 0 artisanal-class screens (baseline 19), styles.scss reported as eliminated, exit 0 → `node scripts/design-debt.mjs --check` from frontend/ (frontend/scripts/design-debt.mjs); it runs in CI in .github/workflows/barriers.yml:44.
@@ -45,14 +50,16 @@ by space; color is reserved for two jobs that carry meaning — \emph{category} 
 topics an article belongs to, repeated as a dot on a filter and as a chip on a row) and
 \emph{state} (published, in review, saved, expired). Figure~\ref{fig:catalogo-1280} shows the
 consequence: the catalog has no boxes drawn with colored borders to look modern, and the
-per-category colors appear only where a reader needs to know what they are looking at.
+per-category colors appear only where a reader needs to know what they are looking at — the filter
+dots, the row chips, and the 2:1 tile that stands in for a cover the article does not have, which
+repeats the category tint and its initial rather than showing an empty frame.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.86\linewidth]{fig-catalogo-1280}
   \caption{The catalog at 1280 px. Three zones — category index, reading column, progress rail —
-  separated by hairline rules rather than by boxes; the category colors appear on the filter dots
-  and the row chips, nowhere else.}
+  separated by hairline rules rather than by boxes; the category colors appear on the filter dots,
+  the row chips and the tiles of the articles that have no cover yet, nowhere else.}
   \label{fig:catalogo-1280}
 \end{figure}
 
@@ -102,7 +109,7 @@ it is used. That is not a rhetorical point here: the palette was measured pair b
 table below records the pairs that appear on real screens, computed with the WCAG formula from the
 token hexes and then re-measured in the browser on the rendered computed color.
 Table~\ref{tab:contraste} shows the result: every pair that carries text clears 4.5:1, the binding
-case being the faint grey on a white card at 4.88:1 and the marigold chip at 4.73:1.
+case being the faint grey on the sunken band at 4.59:1 and the marigold chip at 4.73:1.
 
 \begin{table}[htbp]
   \centering
@@ -113,7 +120,8 @@ case being the faint grey on a white card at 4.88:1 and the marigold chip at 4.7
     \hline
     body \texttt{\#2E2822} on paper \texttt{\#FBF8F2} & 13.73:1 & running text, article body \\
     muted \texttt{\#6E6353} on card white & 5.88:1 & metadata, dates, captions \\
-    faint \texttt{\#7F6F55} on card white & 4.88:1 & the lightest grey used for text \\
+    faint \texttt{\#796A51} on card white & 5.26:1 & the lightest grey used for text \\
+    faint \texttt{\#796A51} on the sunken band & 4.59:1 & help text inside a tinted module \\
     link \texttt{\#6A1FB0} on paper & 8.13:1 & links inside prose \\
     white on brand \texttt{\#C53F20} & 5.11:1 & primary button, brand panel \\
     white on coral \texttt{\#DE4D2B} & 4.04:1 & \emph{rejected} for text, below AA \\
@@ -121,14 +129,14 @@ case being the faint grey on a white card at 4.88:1 and the marigold chip at 4.7
     banner, four tones on their tint & 5.60--9.25:1 & editorial, admin and profile notices \\
     \hline
   \end{tabular}
-  \caption{Measured contrast of the pairs that carry text. The sixth row is the one that was not
-  used: white on the brighter coral measures 4.04:1, so the brand surface takes the darker
+  \caption{Measured contrast of the pairs that carry text. The rejected row is the one that was
+  not used: white on the brighter coral measures 4.04:1, so the brand surface takes the darker
   \texttt{\#C53F20} instead. The last two rows are the tone catalog, measured on
   \texttt{/interno/galeria} with the computed values.}
   \label{tab:contraste}
 \end{table}
 
-That sixth row is the whole argument for measuring instead of trusting: \texttt{\#DE4D2B} is the
+That rejected row is the whole argument for measuring instead of trusting: \texttt{\#DE4D2B} is the
 color the brand had always used, it looks strong on white, and white on it is 4.04:1 — under the
 floor. The fix was not to abandon the color but to darken the surface where white text sits; the
 brighter coral survives on category chips and dots, where the coral is decoration and the text is
@@ -220,11 +228,15 @@ suite visits five widths on each captured flow, asserting that \code{scrollWidth
 whereas a pixel diff would fail on a refreshed seed database and teach nobody anything.
 
 {\setlength{\emergencystretch}{3em}%
-The honest gap in this layer is ownership. The layout tokens for the frame — \texttt{-{}-page-gutter},
-\texttt{-{}-rail-left}, \texttt{-{}-rail-right}, \texttt{-{}-reading-max} — are declared and, today, unused:
-the screens still declare their own column widths (200 px, 280 px, 260 px). The scale exists and
-the breakpoints are honoured, but the frame measures are not yet pulled from the token layer, and
-that is recorded here rather than presented as done.\par}
+The ownership gap this layer used to have is closed, and closing it is worth recording because it
+was a claim, not a bug: in the first version of this layer the frame measures —
+\texttt{-{}-page-gutter}, \texttt{-{}-rail-left}, \texttt{-{}-rail-right}, \texttt{-{}-reading-max} — were
+declared and unused, with each screen still declaring its own 200, 280 and 260 px columns. On the
+delivered tree they are consumed: \texttt{-{}-page-gutter} in the shell, so header and content share
+one gutter instead of two, the rails in the two simulator screens that own one, and
+\texttt{-{}-reading-max} in the ten places that cap a line of prose. The lesson generalises: a token
+layer is not delivered when the tokens exist, but when a screen cannot get its number anywhere
+else, and the honest measurement is a count of consumers, not a list of declarations.\par}
 
 \subsection{A monetary figure is never truncated}
 
@@ -279,11 +291,11 @@ was to transition background, border and color explicitly and leave the ring out
 transition.
 
 {\setlength{\emergencystretch}{3em}%
-The suite that guards the rest of the interface selects controls by role and accessible name — 311
-\code{getByRole}/\code{getByLabel} locators across 19 spec files — which is why it survives a
+The suite that guards the rest of the interface selects controls by role and accessible name — 334
+\code{getByRole}/\code{getByLabel} locators across 20 spec files — which is why it survives a
 redesign and fails the moment a redesign breaks the accessibility it selects by. Unit tests stand
-at 311 in 44 spec files with coverage of 80.79~\% of statements, 65.01~\% of branches, 74.55~\% of
-functions and 80.69~\% of lines, measured, not estimated.\par}
+at 326 in 45 spec files with coverage of 79.34~\% of statements, 62.71~\% of branches, 75.32~\% of
+functions and 79.18~\% of lines, measured, not estimated.\par}
 
 \subsection{An alternative was built, measured and rejected}
 
@@ -305,11 +317,90 @@ inspected rather than taken on trust. A thesis that reports a design as a decisi
 the alternative it beat, and owes it the reason: not \enquote{it looked worse} but \enquote{it
 looked like a different product}.
 
+\subsection{Thirteen observations, fourteen repairs}
+
+A design is not finished when its palette is. The screens delivered by this feature were reviewed
+against the running stack and came back with thirteen observations — a navigation bar that read as
+a list, a calculator builder that was the most valuable screen in the product and the worst looking
+one, an article editor with two writing surfaces, a quiz that asked every question at once, a
+profile that was three boxes of key--value pairs, and an editorial board that spoke in paragraphs.
+None of them was a palette problem, and none was repaired by changing a color. They became fourteen
+work packages executed against the dev stack, and the rule for each was the same: the complaint is
+the evidence, the fix is judged in the browser, and the end-to-end suite is what says whether the
+screen still works.
+
+The navigation is the clearest example of a complaint that was really a grammar. It had eight links
+of equal weight, no group, no active state, and the current section was invisible: whatever the
+page said, the bar said nothing. It now carries six destinations in three groups, an
+\code{aria-current} driven by the router's own active link, and an underline that is the same
+token as every other accent in the product. The icon for the account section did not exist; rather
+than draw one, it was added to the generator that builds the sprite, so the new glyph obeys the
+same stroke grid as the others.
+
+The builder is the screen the product earns its keep on, and it was the worst-looking screen in the
+application: a seven-field auto-fit row that put name, key, label, type, unit, minimum and maximum
+on one ragged line, a validation that ran on a 400 ms debounce and never told anyone what it found,
+and a required flag that was painted by nothing. It now reads as two columns — the definition
+being written on the left, a sticky panel on the right that states what the definition does in one
+sentence (how many inputs, what they are, how many results, how many rules), lists the validation
+state with the path of the offending field, and offers the keys, the functions and the indicator
+tokens as insertable chips. Figure~\ref{fig:constructor-1280} is that screen. The important detail
+is not the layout but the consequence: a form that cannot say why it is invalid is a form that
+teaches nothing, and the panel exists to make the language of \code{pot} and \code{potd} learnable
+at the moment it is needed.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\linewidth]{fig-constructor-1280}
+  \caption{The calculator builder at 1280 px. The definition on the left, and on the right a
+  summary of what it asks for and returns, its validation state, and the keys and functions the
+  formula language accepts — the three things a person needs while writing a formula, in the place
+  where the formula is written.}
+  \label{fig:constructor-1280}
+\end{figure}
+
+The quiz moved from every question on one page to one question per step, with a progress count, a
+review list before submitting, and no in-the-moment correction: the answer is not revealed per
+question, because the score, not the conversation, is the record this screen produces. The shape
+was decided by the accessibility traversal rather than by taste — one fieldset per step, focus
+moved to the prompt when the step changes, and a live region that announces the position for a
+screen reader, which a page of nine fieldsets could not do at all.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\linewidth]{fig-cuestionario-1280}
+  \caption{The questionnaire at 1280 px, one question per step: position and progress above,
+  lettered options that are native radio buttons underneath, and a next step that exists because
+  there is a previous one. The options are served shuffled per session, so no two sittings of the
+  same quiz read the same.}
+  \label{fig:cuestionario-1280}
+\end{figure}
+
+The catalog gained what a reading list needs and did not have: a 2:1 thumbnail per row, the date,
+the author and the reading time, and a tile tinted by category for the articles whose cover does
+not exist yet. That last detail came out of looking at a capture rather than at the code: the
+featured article with no cover was painted as a solid saturated block with a book glyph, and it
+read as an image that had failed to load. The fix was not to remove the block but to make it say
+the same thing the rows say — a category tint and an initial — so the empty state stops looking
+like an error.
+
+That finding belongs with a second one about the instrument. The full-page capture of the builder
+showed the sticky panel clipped at the top and at the bottom, and the first reading of it was a
+layout bug. Measuring the element in the browser said otherwise: the panel was 749 px tall, its
+children fit inside it, and its last child ended 36 px above the fold. The defect was in the
+stitcher, which paints a sticky layer once and then scrolls the page under it. The harness now
+neutralises \code{position: sticky} before every capture, and the temporary class it uses for that
+is the only thing in the archive that is not the application. A screenshot is an instrument like
+any other: when it contradicts the browser's own measurement, the instrument is wrong, and the fix
+belongs in the instrument.
+
 \subsection{What this chapter does not claim}
 
 Three statements in this chapter are deliberately narrower than they could be, and one boundary is
-declared rather than crossed. First, the frame tokens (\texttt{-{}-page-gutter} and the rails) are
-declared but the screens still own their widths, as recorded above. Second, dates are the one place
+declared rather than crossed. First, the shared frame measures are consumed by the frames that own
+them — the shell, the two simulator rails, the reading column — not by every screen: a screen that
+declares a local width and cites no token is still a screen this chapter cannot defend, and the
+debt gate does not catch an invented \code{px} number either. Second, dates are the one place
 where formatting is not pinned: numbers are formatted in Colombian convention, while a timestamp
 taken from a \code{Date} follows the browser locale and can render as \code{11/10/26} on a machine
 configured for US English. Pinning \texttt{LOCALE\_ID} is the fix, and it is pending because it is
@@ -323,7 +414,7 @@ Figure~\ref{fig:editorial-1280} shows the two layers coexisting: the frame is th
 chrome, and the surface it surrounds is the block editor delivered by 002, with its formatting
 toolbar, its calculator insertion and its quiz settings.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.86\linewidth]{fig-editorial-1280}
   \caption{The editorial surface at 1280 px. The surrounding frame belongs to this feature; the
@@ -333,8 +424,10 @@ toolbar, its calculator insertion and its quiz settings.
 \end{figure}
 
 % DONE: the delivered warm identity and the rule that colour only carries category or state; the
-% measurable token layer with the contrast table; three type voices and the font payload
-% measurement; 19 primitives, the three portal classes and the gallery as a measured specimen; the
-% single responsive scale with its ownership gap; the never-truncated monetary figure;
-% accessibility as a computed property, with the two defects the barrier found; the rejected
-% alternative; and the four claims this chapter does not make.
+% measurable token layer with the contrast table and the per-surface lesson behind #796A51; three
+% type voices and the font payload measurement; 19 primitives, the three portal classes and the
+% gallery as a measured specimen; the single responsive scale, with the frame measures now consumed;
+% the never-truncated monetary figure; accessibility as a computed property, with the two defects
+% the barrier found; the rejected alternative; the thirteen observations that became fourteen
+% repairs, with the builder and the questionnaire as figures; and the capture that was wrong about a
+% sticky panel. Four claims this chapter does not make.

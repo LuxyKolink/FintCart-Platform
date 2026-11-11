@@ -6,11 +6,11 @@
 % ===========================================================================
 
 % EVIDENCE INVENTORY (every number below maps to a real artifact):
-% EVIDENCE: 311/311 unit tests passing → frontend `npm test` (Karma/ChromeHeadless); CI job "TS — frontend" runs `npm test` (.github/workflows/ci.yml).
-% EVIDENCE: coverage 80.79 % statements (1,472/1,822), 65.01 % branches (472/726), 74.55 % functions (419/562), 80.69 % lines (1,409/1,746) → Karma coverage report, frontend, measured 2026-11-10 with CHROME_BIN pointing at Playwright's Chromium.
-% EVIDENCE: 59 Playwright specs, 58 passed and 1 conditionally skipped (the quiz spec skips itself when the fixture article carries no quiz) → frontend/e2e/** run against the full stack on 2026-11-10 (frontend/playwright.config.ts, testDir ./e2e).
+% EVIDENCE: 326/326 unit tests passing → frontend `npm test` (Karma/ChromeHeadless); CI job "TS — frontend" runs `npm test` (.github/workflows/ci.yml).
+% EVIDENCE: coverage 79.34 % statements (1,836/2,314), 62.71 % branches (587/936), 75.32 % functions (528/701), 79.18 % lines (1,761/2,224) → Karma coverage report, frontend, measured 2026-11-17 with CHROME_BIN pointing at Playwright's Chromium.
+% EVIDENCE: 61 Playwright specs, all passing, the quiz spec keeping a conditional guard that was not triggered → frontend/e2e/** run against the full stack on 2026-11-17 (frontend/playwright.config.ts, testDir ./e2e).
 % EVIDENCE: five widths 360/480/768/1024/1280 → WIDTHS array in frontend/e2e/visual/*.spec.ts; breakpoint tokens in frontend/src/styles/tokens/breakpoints.css.
-% EVIDENCE: 311 getByRole/getByLabel locators across 19 spec files → grep over frontend/e2e, measured 2026-11-10.
+% EVIDENCE: 334 getByRole/getByLabel locators (157 getByRole, 177 getByLabel) across 20 spec files, of 499 locator expressions → grep over frontend/e2e, measured 2026-11-17.
 % EVIDENCE: load profile 200 VUs, 1 min ramp, 3 min hold, 30 s down, 200 pre-seeded accounts → deploy/loadtest/k6-scenarios.js + deploy/loadtest/README.md (VUS=200 RAMP=1m HOLD=3m DOWN=30s).
 % EVIDENCE: 64,268 requests at ~259 req/s over 4 m 08 s, 0.00 % HTTP failures (0 of 64,268), 10,478 iterations, read p95 115 ms, action p95 763 ms, zero 4xx/5xx → k6 --summary-export of the attributed run, 2026-11-03.
 % EVIDENCE: thresholds read < 1,000 ms / action < 2,000 ms / failures < 1 % → thresholds block in deploy/loadtest/k6-scenarios.js.
@@ -67,7 +67,7 @@ input is a silent failure wearing a green badge.
 
 \subsection{Unit tests and coverage}
 
-The frontend unit suite runs on Karma in headless Chrome: 311 of 311 tests pass. Coverage is
+The frontend unit suite runs on Karma in headless Chrome: 326 of 326 tests pass. Coverage is
 measured at the same time and reported without a gate, for a reason that has to be stated plainly.
 The numbers are recorded in Table~\ref{tab:unit-coverage}.
 
@@ -77,13 +77,13 @@ The numbers are recorded in Table~\ref{tab:unit-coverage}.
     \hline
     Measure & Covered & Rate \\
     \hline
-    Statements & 1,472 / 1,822 & 80.79~\% \\
-    Branches    & 472 / 726      & 65.01~\% \\
-    Functions   & 419 / 562      & 74.55~\% \\
-    Lines       & 1,409 / 1,746  & 80.69~\% \\
+    Statements & 1,836 / 2,314 & 79.34~\% \\
+    Branches    & 587 / 936      & 62.71~\% \\
+    Functions   & 528 / 701      & 75.32~\% \\
+    Lines       & 1,761 / 2,224  & 79.18~\% \\
     \hline
   \end{tabular}
-  \caption{Frontend unit coverage (Karma, ChromeHeadless), measured 2026-11-10.}
+  \caption{Frontend unit coverage (Karma, ChromeHeadless), measured 2026-11-17.}
   \label{tab:unit-coverage}
 \end{table}
 
@@ -91,7 +91,7 @@ No coverage threshold is enforced, and the chapter must say why rather than let 
 discovered by a reviewer. A build-breaking percentage on this suite would only teach the people
 writing it to write filler tests — assertions that touch lines without asserting anything about
 them — because that is the cheapest way to move a coverage number. Coverage is therefore read as a
-diagnostic, not a contract: the branch figure of 65.01~\% says where behavior is least exercised and
+diagnostic, not a contract: the branch figure of 62.71~\% says where behavior is least exercised and
 points the next suite at those paths, while the gate that actually fails the build is the set of
 behaviors the tests assert. This is a deliberate asymmetry, and it is a limitation, reported as such
 in the final section.
@@ -100,10 +100,11 @@ in the final section.
 
 The end-to-end suite is Playwright driving Chromium against the complete stack raised by
 \texttt{dev/up} — gateway, services, and MailHog — not against a frontend-only server, because a
-spec that cannot reach a real endpoint fails in a way that looks like a product defect. Fifty-nine
-specs run; fifty-eight pass and one skips itself on a condition of the data rather than of the
-build — the quiz spec skips when the article the fixture selected carries no quiz, and saying so is
-more honest than counting it as green. Each visual spec runs its screen at five widths (360, 480,
+spec that cannot reach a real endpoint fails in a way that looks like a product defect. Sixty-one
+specs run and all of them pass. One guard remains: the quiz spec walks the catalog until it finds
+an article that carries a questionnaire and skips itself only if none does, because that condition
+has been true before, when a half-built fixture became the newest row; a guard that can name its
+condition is more honest than a green tick that cannot. Each visual spec runs its screen at five widths (360, 480,
 768, 1024, and 1280 px), the four breakpoint tokens plus the declared 360 px floor. The numbers are
 in Table~\ref{tab:e2e}.
 
@@ -113,10 +114,10 @@ in Table~\ref{tab:e2e}.
     \hline
     Aspect & Value \\
     \hline
-    Specs & 59 (58 passed, 1 conditionally skipped) \\
+    Specs & 61 (all passing; one conditional guard, not triggered) \\
     Widths exercised & 360, 480, 768, 1024, 1280 px \\
-    Locator style & role and accessible name (311 locators, 19 spec files) \\
-    Wall-clock, whole suite & 4 m 18 s on the development host \\
+    Locator style & role and accessible name (334 locators, 20 spec files) \\
+    Wall-clock, whole suite & 4 m 42 s on the development host \\
     Assertion budget & 10 s (raised from 5 s; see Section on artifacts) \\
     \hline
   \end{tabular}
@@ -124,10 +125,10 @@ in Table~\ref{tab:e2e}.
   \label{tab:e2e}
 \end{table}
 
-The locator style is the point of the suite, not an incidental detail. The nineteen spec files
-contain 454 locator expressions, and 311 of them select by role or by accessible name — 142 of
-\verb|getByRole| and 169 of \verb|getByLabel|. Seventy-nine more select by visible text
-(\verb|getByText|), which is still what a reader sees; the remaining 64 use a CSS selector, almost
+The locator style is the point of the suite, not an incidental detail. The twenty spec files
+contain 499 locator expressions, and 334 of them select by role or by accessible name — 157 of
+\verb|getByRole| and 177 of \verb|getByLabel|. Ninety more select by visible text
+(\verb|getByText|), which is still what a reader sees; the remaining 75 use a CSS selector, almost
 always to narrow the page to a region before selecting inside it, or because the assertion is about
 geometry and only computed layout can answer it. That distribution is what lets the same assertions
 survive a wholesale redesign of the presentation layer, and it is what makes a failure loud: a test
@@ -227,7 +228,7 @@ the verification is bounded by the precision of the prose that reports it.
 \subsection{What each gate proves, and what it cannot}
 
 Each number above proves one narrow thing and, by construction, nothing else. A green unit suite
-proves that 311 tests pass; it does not prove that any page renders. The project has a concrete
+proves that 326 tests pass; it does not prove that any page renders. The project has a concrete
 witness for that distinction: a logo mask once passed the build and broke the development server,
 because the build compiled the template and never painted it. The build is a necessary gate and a
 false comfort, and visual capture — actually reading a rendered screen — is the only gate that

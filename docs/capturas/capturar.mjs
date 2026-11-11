@@ -79,6 +79,22 @@ for (const toma of spec.shots) {
         await página.waitForTimeout(400);
       }
       await página.waitForTimeout(900);
+      // Un elemento `position: sticky` (el panel lateral del constructor, la barra de acciones
+      // del simulador) se pinta UNA vez, en su posición pegada, cuando el navegador cose la
+      // página completa para la captura. El resultado es una imagen que parece rota: el panel
+      // aparece recortado por arriba y por abajo aunque en pantalla se vea entero. Se anula la
+      // pegajosidad solo para el disparo, así que la captura miente menos que el recorte: es la
+      // página completa en su flujo normal, sin el desplazamiento que introduce el pegamento.
+      await página.addStyleTag({
+        content: '.sticky-anulado { position: static !important; }',
+      });
+      await página.evaluate(() => {
+        for (const el of Array.from(document.querySelectorAll('*'))) {
+          const posicion = getComputedStyle(el).position;
+          if (posicion === 'sticky' || posicion === 'fixed') el.classList.add('sticky-anulado');
+        }
+      });
+      await página.waitForTimeout(150);
       const archivo = `${destino}/${toma.name}-${pantalla.name}.png`;
       await página.screenshot({ path: archivo, fullPage: pantalla.full !== false });
       console.log(`ok ${archivo}`);

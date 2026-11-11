@@ -48,9 +48,13 @@
 
 % --- 6. Lists of tables and figures (only if non-empty) ---
 \ifprintlists
+  % Los dos listados van en un cuerpo menor: con 36 tablas y 12 figuras, el tamaño normal
+  % deja la última entrada sola en una página propia. El menor tamaño entra en una sola.
+  \begingroup\small
   \listoftables
   \clearpage
   \listoffigures
+  \endgroup
   \clearpage
 \fi
 
