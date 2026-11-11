@@ -174,3 +174,36 @@ func TestListaNoNula(t *testing.T) {
 		t.Fatalf("la lista con contenido cambió: %#v", got)
 	}
 }
+
+// La portada del artículo en las respuestas de VERSIÓN (FR-067, contrato del editor).
+//
+// Es un atributo del ARTÍCULO —el mismo valor que `Article.CoverImageID`— que viaja en la
+// vista del editor: `Article` es la proyección PUBLICADA, y un borrador no la tiene. El
+// borde no decide nada aquí, solo la copia; lo que se fija es que la copie en los dos
+// sentidos (con portada y sin ella).
+func TestVersionToDTOIncluyeLaPortada(t *testing.T) {
+	const portada = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678abcdef0123456789abcdef01"
+
+	t.Run("con portada, el DTO la lleva", func(t *testing.T) {
+		dto := versionToDTO(&learningv1.ArticleVersion{VersionId: "v-1", CoverImageId: portada})
+		if dto.CoverImageID != portada {
+			t.Fatalf("la versión perdió la portada: %q", dto.CoverImageID)
+		}
+	})
+
+	t.Run("sin portada, el campo no aparece en el JSON", func(t *testing.T) {
+		// `omitempty`: el campo ausente y `""` significan lo mismo en REST, y no se
+		// inventa una cadena vacía en cada versión que no tiene miniatura.
+		out, err := json.Marshal(versionToDTO(&learningv1.ArticleVersion{VersionId: "v-1"}))
+		if err != nil {
+			t.Fatalf("serializar: %v", err)
+		}
+		var decoded map[string]any
+		if err := json.Unmarshal(out, &decoded); err != nil {
+			t.Fatalf("deserializar: %v", err)
+		}
+		if _, present := decoded["cover_image_id"]; present {
+			t.Fatalf("`cover_image_id` no debería aparecer sin portada: %s", out)
+		}
+	})
+}

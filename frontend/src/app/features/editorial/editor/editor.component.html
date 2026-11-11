@@ -1,21 +1,34 @@
 <!--
   Editor de artículos y cuestionarios (T131, FR-007/FR-009, y pantalla de la migración de 003).
 
-  Todo lo que se ve aquí son componentes de `shared/ui`: no queda ni una clase artesanal de
-  `styles.scss` ni un estilo en línea. El motivo no es la estética: mientras esta pantalla
-  usara `.fc-input`, `.fc-btn` y `.fc-banner` escritos a mano, esas reglas tenían que seguir
-  existiendo en la hoja global, y esa hoja es la capa que el rediseño retira (nota N-12). El
-  rediseño termina cuando desaparece, y desaparece cuando la última pantalla deja de
-  necesitarla.
+  UNA superficie de redacción, no dos cajas. Antes el formulario de datos («Datos del
+  artículo») y el cuerpo eran dos recuadros separados, y el mismo editor se dibujaba una vez
+  por rama de la plantilla: en creación había que copiar el documento de un formulario al
+  otro. Ahora la cabecera dice qué artículo se está escribiendo, el título y la categoría
+  viven ENCIMA del lienzo —como el título de un artículo, no como un formulario aparte— y hay
+  un único editor que es el mismo en creación y en edición.
 
-  Se conservan EXACTAMENTE las etiquetas visibles («Título», «Umbral de aprobación (0–100)»,
-  «Opción A»…) y los nombres accesibles: son lo que usan las pruebas de extremo a extremo para
-  hablar con esta pantalla, y cambiarlos para que encajen mejor con el diseño habría sido
-  romper la única garantía que ata el aspecto al comportamiento.
+  Todo lo que se ve aquí son componentes de `shared/ui` y piezas propias de la pantalla: no
+  queda ni una clase artesanal de `styles.scss` ni un estilo en línea. Las etiquetas visibles
+  («Título», «Categoría», «Cuerpo», «Crear borrador», «Guardar cambios»…) y los nombres
+  accesibles se conservan EXACTAMENTE: son lo que usan las pruebas de extremo a extremo para
+  hablar con esta pantalla, y cambiarlos para que encajen mejor con el diseño habría roto la
+  única garantía que ata el aspecto al comportamiento.
 -->
 <section class="fc-editor">
   <header class="fc-editor__head">
-    <h1 class="fc-editor__title">{{ version() === null ? 'Nuevo artículo' : 'Editar borrador' }}</h1>
+    <div class="fc-editor__heading">
+      <p class="fc-editor__eyebrow">Redacción editorial</p>
+      <h1 class="fc-editor__title">{{ tituloPantalla() }}</h1>
+      <div class="fc-editor__insignias">
+        <fc-badge [tone]="insignia().tono">{{ insignia().etiqueta }}</fc-badge>
+        @if (version() !== null) {
+          <span class="fc-editor__estado">
+            Estado actual: <strong>{{ version()?.state }}</strong>
+          </span>
+        }
+      </div>
+    </div>
     <fc-link-button variant="secondary" to="/editorial/borradores">Mis borradores</fc-link-button>
   </header>
 
@@ -31,209 +44,456 @@
         <fc-banner tone="error">{{ errorMessage() }}</fc-banner>
       }
 
-      @if (version() === null) {
-        <!-- Modo crear (FR-007) -->
-        <fc-module-box title="Datos del artículo">
-          <form [formGroup]="articleForm" (ngSubmit)="onCreateArticle()">
-            <fc-input
-              label="Título"
-              formControlName="title"
-              [error]="
-                articleForm.controls.title.invalid && articleForm.controls.title.touched
-                  ? 'El título necesita al menos 3 caracteres.'
-                  : ''
-              "
-            ></fc-input>
-
-            <fc-select
-              label="Categoría"
-              formControlName="category_id"
-              [options]="categoryOptions()"
-              [error]="
-                articleForm.controls.category_id.invalid && articleForm.controls.category_id.touched
-                  ? 'Elige una categoría del catálogo.'
-                  : ''
-              "
-            ></fc-select>
-
+      <!--
+        El mismo formulario en los dos modos. En creación pide título y categoría; en edición
+        esos dos campos ya no se muestran porque el borde no admite cambiarlos en una versión,
+        pero el cuerpo —el control `body_doc`— es el mismo de siempre.
+      -->
+      <form
+        class="fc-editor__layout"
+        [formGroup]="articleForm"
+        (ngSubmit)="guardar()"
+      >
+        <div class="fc-editor__main">
+          <div
+            class="fc-editor__paper"
+            [class.fc-editor__paper--invalid]="
+              articleForm.controls.body_doc.invalid && articleForm.controls.body_doc.touched
+            "
+          >
             <!--
-              El editor en modo crear: el artículo todavía no existe, así que no se pueden
-              subir imágenes (una imagen pertenece a un artículo). El propio editor lo dice
-              en su barra en vez de dejar un botón que falle.
+              Portada del artículo (FR-067). Va al principio de la hoja porque es lo primero
+              que se ve del artículo en el catálogo: la miniatura identifica la pieza antes de
+              que nadie lea el título. 2:1 es la proporción de la rejilla del portal, y la
+              miniatura se declara con `width`/`height` para que el hueco tenga su tamaño final
+              antes de que la imagen viaje.
+
+              No es parte de `articleForm`: la portada se guarda con su propio `PUT` contra el
+              ARTÍCULO y no con el cuerpo de la versión, así que un guardado del texto no
+              puede deshacerla ni al revés.
             -->
-            <div class="fc-editor__field">
+            <section class="fc-editor__portada" aria-labelledby="portada-titulo">
+              <div class="fc-editor__portada-cabecera">
+                <h2 class="fc-editor__portada-titulo" id="portada-titulo">Portada</h2>
+                <p class="fc-editor__portada-ayuda">
+                  La imagen que representa el artículo en el catálogo. PNG, JPEG o WebP de
+                  hasta 2 MB, en formato horizontal 2:1.
+                </p>
+              </div>
+
+              <div class="fc-editor__portada-cuerpo">
+                @if (portadaUrl(); as url) {
+                  <figure class="fc-editor__portada-marco">
+                    <img
+                      class="fc-editor__portada-img"
+                      [src]="url"
+                      width="640"
+                      height="320"
+                      alt="Portada actual del artículo"
+                      (error)="onPortadaRota()"
+                    />
+                  </figure>
+                } @else {
+                  <!-- Hueco con su frase, no un icono suelto: dice qué habrá aquí y qué se ve
+                       mientras no haya nada. -->
+                  <div class="fc-editor__portada-hueco">
+                    <span>Sin portada todavía. Mientras no elijas una imagen, el catálogo
+                      muestra la inicial de la categoría en su lugar.</span>
+                  </div>
+                }
+
+                <div class="fc-editor__portada-acciones">
+                  @if (articleId() === null) {
+                    <p class="fc-editor__portada-nota">
+                      La portada se elige después de crear el borrador: la imagen pertenece al
+                      artículo, y el artículo todavía no existe.
+                    </p>
+                  } @else {
+                    <!--
+                      El archivo se elige en un `<input type="file">` de verdad —es el
+                      diálogo del sistema, con arrastrar y cámara en el móvil— oculto a la
+                      vista pero no a la accesibilidad: la etiqueta que lo activa ES su nombre
+                      accesible, y el foco del teclado se dibuja en ella (ver la hoja).
+                    -->
+                    <input
+                      class="fc-editor__portada-archivo"
+                      id="fc-editor-portada-archivo"
+                      type="file"
+                      [accept]="tiposDeImagen"
+                      [disabled]="portadaSubiendo()"
+                      (change)="onPortadaElegida($event)"
+                    />
+                    <label class="fc-editor__portada-boton" for="fc-editor-portada-archivo">
+                      {{ portadaEtiqueta() }}
+                    </label>
+
+                    @if (portadaId() !== null) {
+                      <fc-button variant="ghost" [disabled]="portadaSubiendo()" (pressed)="quitarPortada()">
+                        Quitar portada
+                      </fc-button>
+                    }
+
+                    @if (portadaSubiendo()) {
+                      <span class="fc-editor__portada-estado" role="status">Guardando la portada…</span>
+                    }
+                  }
+                </div>
+              </div>
+
+              <!-- El error se queda pegado al bloque, no en un aviso global: lo que falló es
+                   esta imagen, no el artículo. -->
+              @if (portadaError()) {
+                <fc-banner tone="error">{{ portadaError() }}</fc-banner>
+              }
+            </section>
+
+            @if (version() === null) {
+              <div class="fc-editor__meta">
+                <fc-input
+                  label="Título"
+                  formControlName="title"
+                  [error]="
+                    articleForm.controls.title.invalid && articleForm.controls.title.touched
+                      ? 'El título necesita al menos 3 caracteres.'
+                      : ''
+                  "
+                ></fc-input>
+
+                <fc-select
+                  label="Categoría"
+                  formControlName="category_id"
+                  [options]="categoryOptions()"
+                  [error]="
+                    articleForm.controls.category_id.invalid && articleForm.controls.category_id.touched
+                      ? 'Elige una categoría del catálogo.'
+                      : ''
+                  "
+                ></fc-select>
+              </div>
+            }
+
+            <!-- El cuerpo: la etiqueta visible es el nombre accesible del área de escritura. -->
+            <div class="fc-editor__body">
               <span class="fc-editor__label" id="body-etiqueta">Cuerpo</span>
               <fc-tiptap-editor
                 [articleId]="articleId()"
-                [invalid]="articleForm.controls.body_doc.invalid && articleForm.controls.body_doc.touched"
+                [invalid]="
+                  articleForm.controls.body_doc.invalid && articleForm.controls.body_doc.touched
+                "
                 labelledBy="body-etiqueta"
                 formControlName="body_doc"
               ></fc-tiptap-editor>
               @if (articleForm.controls.body_doc.invalid && articleForm.controls.body_doc.touched) {
-                <span class="fc-editor__help" data-invalid>Escribe el cuerpo del artículo antes de crearlo.</span>
+                <span class="fc-editor__help" data-invalid>
+                  @if (version() === null) {
+                    Escribe el cuerpo del artículo antes de crearlo.
+                  } @else {
+                    El cuerpo no puede quedar vacío.
+                  }
+                </span>
               }
             </div>
+          </div>
 
-            <fc-button variant="primary" type="submit" [disabled]="articleSaveState() === 'saving'">
-              {{ articleSaveState() === 'saving' ? 'Creando…' : 'Crear borrador' }}
-            </fc-button>
-          </form>
-        </fc-module-box>
-      } @else {
-        <p class="fc-editor__state">
-          Estado actual: <strong>{{ version()?.state }}</strong>
-        </p>
+          <!--
+            La barra de guardado: pegada al borde inferior de la ventana mientras se escribe.
+            Guardar no es un viaje al final del documento; el estado —«cambios sin guardar» o
+            «guardado»— y el recuento de palabras están donde se mira.
+          -->
+          <div class="fc-editor__barra">
+            <div class="fc-editor__barra-estado">
+              @if (version() === null) {
+                <span class="fc-editor__indicador" role="status">
+                  {{ articleSaveState() === 'saving' ? 'Creando el borrador…' : 'Borrador sin crear' }}
+                </span>
+              } @else if (articleSaveState() === 'saving') {
+                <span class="fc-editor__indicador" role="status">Guardando…</span>
+              } @else if (sinGuardar()) {
+                <span class="fc-editor__indicador" data-pendiente role="status">
+                  <span class="fc-editor__punto" aria-hidden="true"></span>
+                  Cambios sin guardar
+                </span>
+              } @else if (articleSaveState() === 'saved') {
+                <span class="fc-editor__indicador" role="status">Guardado.</span>
+              } @else {
+                <span class="fc-editor__indicador">Sin cambios pendientes</span>
+              }
+              <span class="fc-editor__dato">
+                {{ palabras() }} {{ palabras() === 1 ? 'palabra' : 'palabras' }}
+              </span>
+            </div>
 
-        <!-- Cuerpo del borrador -->
-        <fc-module-box title="Cuerpo del artículo">
-          <form [formGroup]="bodyForm" (ngSubmit)="onSaveBody()">
-            <div class="fc-editor__field">
-              <span class="fc-editor__label" id="body2-etiqueta">Cuerpo</span>
-              <fc-tiptap-editor
-                [articleId]="articleId()"
-                [invalid]="bodyForm.controls.body_doc.invalid && bodyForm.controls.body_doc.touched"
-                labelledBy="body2-etiqueta"
-                formControlName="body_doc"
-              ></fc-tiptap-editor>
-              @if (bodyForm.controls.body_doc.invalid && bodyForm.controls.body_doc.touched) {
-                <span class="fc-editor__help" data-invalid>El cuerpo no puede quedar vacío.</span>
+            <div class="fc-editor__barra-acciones">
+              @if (version() === null) {
+                <fc-button
+                  variant="primary"
+                  type="submit"
+                  [disabled]="articleSaveState() === 'saving'"
+                >
+                  {{ articleSaveState() === 'saving' ? 'Creando…' : 'Crear borrador' }}
+                </fc-button>
+              } @else {
+                <fc-button
+                  variant="primary"
+                  type="submit"
+                  [disabled]="articleSaveState() === 'saving'"
+                >
+                  {{ articleSaveState() === 'saving' ? 'Guardando…' : 'Guardar cambios' }}
+                </fc-button>
               }
             </div>
-            <div class="fc-editor__actions">
-              <fc-button variant="secondary" type="submit" [disabled]="articleSaveState() === 'saving'">
-                {{ articleSaveState() === 'saving' ? 'Guardando…' : 'Guardar cambios' }}
-              </fc-button>
-              @if (articleSaveState() === 'saved') {
-                <!-- `role="status"` para que se anuncie sin interrumpir: es una confirmación. -->
-                <span class="fc-editor__help" role="status">Guardado.</span>
-              }
-            </div>
-          </form>
-        </fc-module-box>
+          </div>
+        </div>
 
-        <!-- Cuestionario (FR-009, T162) -->
-        <fc-module-box title="Cuestionario">
-          @if (quizErrorMessage()) {
-            <fc-banner tone="error">{{ quizErrorMessage() }}</fc-banner>
+        <!--
+          El contorno: los encabezados del documento, con su nivel, para saltar dentro de un
+          texto largo. Solo se muestra en pantallas anchas —es una ayuda de navegación, no
+          contenido— y cuando no hay encabezados lo dice, en vez de dibujar un panel vacío.
+        -->
+        <aside class="fc-editor__aside" aria-labelledby="contorno-titulo">
+          <h2 class="fc-editor__aside-titulo" id="contorno-titulo">Contorno del documento</h2>
+          @if (encabezados().length === 0) {
+            <p class="fc-editor__aside-vacio">
+              Todavía no hay encabezados. Cuando conviertas un bloque en H2, H3 o H4 aparecerá
+              aquí para saltar a él.
+            </p>
+          } @else {
+            <ol class="fc-editor__contorno">
+              @for (encabezado of encabezados(); track $index) {
+                <li class="fc-editor__contorno-item" [attr.data-nivel]="encabezado.nivel">
+                  <button
+                    type="button"
+                    class="fc-editor__contorno-boton"
+                    (click)="irAEncabezado($index)"
+                  >
+                    <span class="fc-editor__contorno-nivel" aria-hidden="true">
+                      H{{ encabezado.nivel }}
+                    </span>
+                    <span class="fc-editor__contorno-texto">{{ encabezado.texto }}</span>
+                  </button>
+                </li>
+              }
+            </ol>
           }
-          <form [formGroup]="quizForm" (ngSubmit)="onSaveQuiz()">
-            <fc-input label="Título del cuestionario" formControlName="title"></fc-input>
-            <fc-input
-              label="Umbral de aprobación (0–100)"
-              formControlName="passThreshold"
-              hint="Porcentaje sobre 100 que hay que alcanzar para aprobar."
-            ></fc-input>
-            <fc-input
-              label="Preguntas a mostrar por intento"
-              inputMode="numeric"
-              formControlName="questionsToServe"
-              hint="De todo el banco se sortean estas en cada intento, con las opciones barajadas. Si el banco tiene menos, se sirven todas."
-            ></fc-input>
+        </aside>
+      </form>
 
-            @for (question of questions.controls; track $index; let i = $index) {
-              <fieldset class="fc-editor__question" [formGroup]="question">
-                <legend class="fc-editor__legend">Pregunta {{ i + 1 }}</legend>
+      @if (version() !== null) {
+        <!-- Cuestionario (FR-009, T162). Fuera del formulario del artículo: un formulario
+             dentro de otro no es HTML válido, y el cuestionario se guarda aparte. -->
+        <!--
+          Cuestionario (FR-009, T162), rediseñado como un juego de preguntas bien hecho: UNA
+          pregunta a la vez, con su progreso y su navegación, en vez de una columna con el
+          banco entero. Fuera del formulario del artículo —un formulario dentro de otro no es
+          HTML válido— y con los metadatos separados del paso de preguntas: el título y el
+          umbral describen el cuestionario, no la pregunta que se está escribiendo.
 
-                <fc-input label="Enunciado" formControlName="prompt"></fc-input>
+          Aquí SÍ se marca la respuesta correcta: es autoría. El aprendiz no la ve, porque su
+          pantalla recibe el cuestionario por `StartQuizSession`, que no la incluye.
+        -->
+        <div class="fc-editor__quiz">
+          <fc-module-box title="Cuestionario">
+            @if (quizErrorMessage()) {
+              <fc-banner tone="error">{{ quizErrorMessage() }}</fc-banner>
+            }
+            <form class="fc-quiz" [formGroup]="quizForm" (ngSubmit)="onSaveQuiz()">
+              <!-- Metadatos: lo que el contrato pide del cuestionario, no de una pregunta. -->
+              <fieldset class="fc-quiz__datos">
+                <legend class="fc-quiz__datos-titulo">Datos del cuestionario</legend>
+                <fc-input
+                  label="Título del cuestionario"
+                  formControlName="title"
+                  [error]="errorDeTituloCuestionario()"
+                ></fc-input>
+                <fc-input
+                  label="Umbral de aprobación (0–100)"
+                  formControlName="passThreshold"
+                  hint="Porcentaje sobre 100 que hay que alcanzar para aprobar."
+                ></fc-input>
+                <fc-input
+                  label="Preguntas a mostrar por intento"
+                  inputMode="numeric"
+                  formControlName="questionsToServe"
+                  hint="De todo el banco se sortean estas en cada intento, con las opciones barajadas. Si el banco tiene menos, se sirven todas."
+                ></fc-input>
+              </fieldset>
 
-                <!--
-                  La opción correcta se elige con un botón de radio y no con un desplegable:
-                  con cuatro opciones a la vista, un radio por fila deja claro cuál es la
-                  correcta sin abrir nada, y el nombre accesible de cada radio dice qué
-                  opción marca («Opción B correcta»), no solo «radio».
-
-                  Cada opción lleva ETIQUETA y no solo un `placeholder`: un texto de ejemplo
-                  desaparece en cuanto se escribe y no sirve para volver a saber qué campo es
-                  cuál, ni como nombre para quien usa un lector de pantalla.
-                -->
-                <div class="fc-editor__options">
-                  <input
-                    type="radio"
-                    id="correcta-a-{{ i }}"
-                    formControlName="correctKey"
-                    value="a"
-                    [attr.aria-label]="'Opción A correcta'"
-                  />
-                  <label class="fc-editor__option-label" for="correcta-a-{{ i }}">Correcta</label>
-                  <fc-input label="Opción A" formControlName="optionA"></fc-input>
-
-                  <input
-                    type="radio"
-                    id="correcta-b-{{ i }}"
-                    formControlName="correctKey"
-                    value="b"
-                    [attr.aria-label]="'Opción B correcta'"
-                  />
-                  <label class="fc-editor__option-label" for="correcta-b-{{ i }}">Correcta</label>
-                  <fc-input label="Opción B" formControlName="optionB"></fc-input>
-
-                  <input
-                    type="radio"
-                    id="correcta-c-{{ i }}"
-                    formControlName="correctKey"
-                    value="c"
-                    [attr.aria-label]="'Opción C correcta'"
-                  />
-                  <label class="fc-editor__option-label" for="correcta-c-{{ i }}">Correcta</label>
-                  <fc-input label="Opción C (opcional)" formControlName="optionC"></fc-input>
-
-                  <input
-                    type="radio"
-                    id="correcta-d-{{ i }}"
-                    formControlName="correctKey"
-                    value="d"
-                    [attr.aria-label]="'Opción D correcta'"
-                  />
-                  <label class="fc-editor__option-label" for="correcta-d-{{ i }}">Correcta</label>
-                  <fc-input label="Opción D (opcional)" formControlName="optionD"></fc-input>
+              <!--
+                El paso: una pregunta. El progreso se anuncia (`role="status"`) porque al
+                avanzar cambia el contenido entero de la región y, sin el aviso, quien usa un
+                lector de pantalla no sabría que está en otra pregunta.
+              -->
+              <div class="fc-quiz__paso" formArrayName="questions">
+                <div class="fc-quiz__paso-cabecera">
+                  <p class="fc-quiz__progreso" role="status">
+                    Pregunta {{ paso() + 1 }} de {{ questions.length }}
+                  </p>
+                  <fc-progress-bar
+                    class="fc-quiz__progreso-barra"
+                    [value]="paso() + 1"
+                    [max]="questions.length"
+                    size="sm"
+                  ></fc-progress-bar>
                 </div>
 
-                <fc-input
-                  label="Peso"
-                  formControlName="weight"
-                  hint="Cuánto aporta esta pregunta a la nota del intento. Decimal, p. ej. 1 o 0.5."
-                ></fc-input>
+                <fieldset class="fc-editor__question" [formGroupName]="paso()">
+                  <legend class="fc-editor__legend">Pregunta {{ paso() + 1 }}</legend>
 
-                @if (questions.length > 1) {
-                  <fc-button variant="ghost" (pressed)="removeQuestion(i)">Quitar pregunta</fc-button>
+                  <!-- La pregunta es el título del paso: el enunciado se escribe en el campo
+                       más grande de la tarjeta y las opciones son el cuerpo. -->
+                  <fc-input
+                    label="Enunciado"
+                    size="lg"
+                    formControlName="prompt"
+                    [error]="errorDeEnunciado()"
+                  ></fc-input>
+
+                  <div class="fc-editor__options" role="group" aria-labelledby="fc-quiz-opciones">
+                    <p class="fc-quiz__opciones-titulo" id="fc-quiz-opciones">
+                      Opciones · marca la correcta
+                    </p>
+
+                    @if (faltanOpciones()) {
+                      <p class="fc-editor__help" data-invalid role="alert">
+                        Una pregunta necesita al menos dos opciones.
+                      </p>
+                    }
+
+                    <!--
+                      Una fila por opción: marcador de correcta · texto ancho · quitar. El
+                      marcador es un control de selección ÚNICA (el contrato tiene una sola
+                      `correct_key`), y la palabra «Correcta» está a la vista además del
+                      control: el color solo no basta para decir cuál es.
+                    -->
+                    @for (opcion of opciones.controls; track $index; let i = $index) {
+                      <div class="fc-editor__option">
+                        <input
+                          class="fc-editor__option-radio"
+                          type="radio"
+                          [id]="idDeCorrecta(i)"
+                          [name]="'fc-quiz-correcta-' + paso()"
+                          [checked]="esCorrecta(i)"
+                          [attr.aria-label]="nombreDeCorrecta(i)"
+                          (change)="marcarCorrecta(i)"
+                        />
+                        <label
+                          class="fc-editor__option-label"
+                          [for]="idDeCorrecta(i)"
+                          [class.fc-editor__option-label--marcada]="esCorrecta(i)"
+                        >
+                          Correcta
+                        </label>
+                        <fc-input
+                          class="fc-editor__option-campo"
+                          [label]="'Opción ' + letra(i)"
+                          [formControl]="opcion.controls.text"
+                          [error]="errorDeOpcion(i)"
+                        ></fc-input>
+                        <fc-button
+                          variant="ghost"
+                          size="sm"
+                          [disabled]="opciones.length <= 2"
+                          (pressed)="removeOption(i)"
+                        >
+                          Quitar opción {{ letra(i) }}
+                        </fc-button>
+                      </div>
+                    }
+
+                    <div class="fc-quiz__opciones-pie">
+                      <fc-button variant="ghost" size="sm" (pressed)="addOption()">
+                        Añadir opción
+                      </fc-button>
+                      <span class="fc-editor__help">
+                        Una opción de más es un distractor; menos de dos no se puede corregir.
+                      </span>
+                    </div>
+                  </div>
+
+                  <fc-input
+                    label="Peso"
+                    formControlName="weight"
+                    hint="Cuánto aporta esta pregunta a la nota del intento. Decimal, p. ej. 1 o 0.5."
+                    [error]="errorDePeso()"
+                  ></fc-input>
+                </fieldset>
+
+                <div class="fc-quiz__paso-nav">
+                  <fc-button
+                    variant="secondary"
+                    [disabled]="paso() === 0"
+                    (pressed)="irAAnterior()"
+                  >
+                    Anterior
+                  </fc-button>
+                  <fc-button
+                    variant="secondary"
+                    [disabled]="paso() >= questions.length - 1"
+                    (pressed)="irASiguiente()"
+                  >
+                    Siguiente
+                  </fc-button>
+                </div>
+              </div>
+
+              <!-- Alta y baja de PREGUNTAS al pie, no en mitad del paso: quitar la pregunta
+                   que se está leyendo no debería estar al lado de sus campos. -->
+              <div class="fc-editor__actions fc-quiz__acciones">
+                <fc-button variant="ghost" (pressed)="addQuestion()">Añadir pregunta</fc-button>
+                <fc-button
+                  variant="ghost"
+                  [disabled]="questions.length <= 1"
+                  (pressed)="removeQuestion()"
+                >
+                  Quitar pregunta
+                </fc-button>
+                <fc-button variant="secondary" type="submit" [disabled]="quizSaveState() === 'saving'">
+                  {{
+                    quizSaveState() === 'saving'
+                      ? 'Guardando…'
+                      : quiz() === null
+                        ? 'Crear cuestionario'
+                        : 'Actualizar cuestionario'
+                  }}
+                </fc-button>
+                @if (quizSaveState() === 'saved') {
+                  <span class="fc-editor__help" role="status">Cuestionario guardado.</span>
                 }
-              </fieldset>
-            }
+              </div>
 
-            <div class="fc-editor__actions">
-              <fc-button variant="ghost" (pressed)="addQuestion()">Añadir pregunta</fc-button>
-              <fc-button variant="secondary" type="submit" [disabled]="quizSaveState() === 'saving'">
-                {{
-                  quizSaveState() === 'saving'
-                    ? 'Guardando…'
-                    : quiz() === null
-                      ? 'Crear cuestionario'
-                      : 'Actualizar cuestionario'
-                }}
-              </fc-button>
-              @if (quizSaveState() === 'saved') {
-                <span class="fc-editor__help" role="status">Cuestionario guardado.</span>
+              <!-- Por qué no se guardó, junto a la acción que no se ejecutó. -->
+              @if (quizValidationMessage()) {
+                <p class="fc-editor__help fc-quiz__aviso" data-invalid role="alert">
+                  {{ quizValidationMessage() }}
+                </p>
               }
-            </div>
-          </form>
-        </fc-module-box>
+            </form>
+          </fc-module-box>
+        </div>
 
         <!-- Enviar a revisión (FR-008) -->
-        @if (version()?.state === 'borrador') {
-          <div class="fc-editor__actions">
-            <fc-button
-              variant="primary"
-              [disabled]="submitState() === 'saving'"
-              (pressed)="onSubmitForReview()"
-            >
-              {{ submitState() === 'saving' ? 'Enviando…' : 'Enviar a revisión' }}
-            </fc-button>
-          </div>
-        } @else if (version()?.state === 'en_revision') {
-          <fc-banner tone="success">
-            Enviado a revisión. Un coordinador editorial distinto debe aprobarlo.
-          </fc-banner>
-        }
+        <div class="fc-editor__revision">
+          @if (version()?.state === 'borrador') {
+            <div class="fc-editor__actions">
+              <fc-button
+                variant="primary"
+                [disabled]="submitState() === 'saving'"
+                (pressed)="onSubmitForReview()"
+              >
+                {{ submitState() === 'saving' ? 'Enviando…' : 'Enviar a revisión' }}
+              </fc-button>
+            </div>
+          } @else if (version()?.state === 'en_revision') {
+            <fc-banner tone="success">
+              Enviado a revisión. Un coordinador editorial distinto debe aprobarlo.
+            </fc-banner>
+          }
+        </div>
+      } @else {
+        <p class="fc-editor__nota">
+          El cuestionario se habilita después de crear el borrador: un cuestionario cuelga del
+          artículo, y el artículo todavía no existe.
+        </p>
       }
     }
   }

@@ -77,11 +77,13 @@ test.describe('captura visual — portal de aprendizaje', () => {
 
     // El cuestionario solo se captura si el artículo elegido trae uno; el escenario 2 de
     // spec.md exige que EXISTA el camino, no que ese artículo en particular lo tenga.
+    // El marcador es el progreso y no «Enviar respuestas»: la pantalla abre en la primera
+    // pregunta y el envío vive en el último paso, así que no está en la captura.
     await page.goto(articlePath);
     const quizLink = page.getByRole('link', { name: 'Iniciar cuestionario' });
     if ((await quizLink.count()) > 0) {
       const quizPath = (await quizLink.getAttribute('href')) ?? '';
-      screens = [...screens, { name: 'cuestionario', path: quizPath, marker: 'Enviar respuestas' }];
+      screens = [...screens, { name: 'cuestionario', path: quizPath, marker: 'Pregunta 1 de' }];
     }
   });
 
@@ -114,7 +116,10 @@ test.describe('captura visual — portal de aprendizaje', () => {
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
-        expect(overflow, `${screen.name} desplaza en horizontal a ${String(width)}px`).toBeLessThanOrEqual(0);
+        expect(
+          overflow,
+          `${screen.name} desplaza en horizontal a ${String(width)}px`,
+        ).toBeLessThanOrEqual(0);
 
         await page.screenshot({
           path: `test-results/visual/learner/${screen.name}-${String(width)}.png`,

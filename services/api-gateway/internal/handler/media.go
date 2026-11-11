@@ -112,6 +112,35 @@ func (h *Handler) UploadArticleImage(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, imageToDTO(resp))
 }
 
+// SetArticleCover ≡ `PUT /editorial/articles/{articleId}/cover`.
+//
+// Fija la miniatura del catálogo — o la quita, con `image_id` vacío. El Gateway no comprueba
+// ni que la imagen exista ni que sea de ese artículo: eso es del dominio, que tiene el
+// artículo y la imagen delante y puede decir «esa imagen no es de este artículo». Aquí solo
+// se transporta el cuerpo y se exige el rol (`routes.go`), como en la subida.
+//
+// La respuesta es el `OpResult` de siempre (`{success, code, message}`) y no el artículo: la
+// portada se fija sobre artículos que pueden seguir en borrador, y la representación del
+// artículo en el borde es la del catálogo PUBLICADO (`GET /catalog/articles/{id}`).
+func (h *Handler) SetArticleCover(w http.ResponseWriter, r *http.Request) {
+	var body SetArticleCoverRequest
+	if err := decodeJSON(w, r, &body); err != nil {
+		h.writeGRPCError(w, r, err)
+		return
+	}
+
+	resp, err := h.clients.Learning.SetArticleCover(r.Context(), &learningv1.SetArticleCoverRequest{
+		ArticleId: chi.URLParam(r, "articleId"),
+		ImageId:   body.ImageID,
+	})
+	if err != nil {
+		h.writeGRPCError(w, r, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, opToDTO(resp))
+}
+
 // GetArticleImage ≡ `GET /media/images/{imageId}` (FR-067, T130).
 //
 // ES PÚBLICA, y conviene dejar escrito por qué, porque es una decisión y no un descuido: el

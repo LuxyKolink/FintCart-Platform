@@ -39,6 +39,18 @@ export interface VersionRow {
   readonly approvedBy: string;
   readonly createdAt: string;
   readonly publishedAt: string;
+  /**
+   * Portada del ARTÍCULO, no de esta versión: `articles.cover_image_id` (SHA-256 del
+   * contenido), la misma que viaja en `Article`. Cadena VACÍA si el artículo no tiene
+   * portada, que es el estado por defecto.
+   *
+   * Vive en `articles`, pero se arrastra en cada lectura de versión porque las respuestas
+   * del editor (`CreateDraft`, `UpdateDraft`, `ListVersions`) son las que abren un
+   * borrador, y `Article` solo existe para lo publicado. La alternativa —que el cliente
+   * pidiera el artículo aparte— serían dos viajes y una ventana en la que la portada y el
+   * cuerpo no son la misma foto del artículo.
+   */
+  readonly coverImageId: string;
 }
 
 /** Página de resultados con su total. */
@@ -75,9 +87,57 @@ interface RawRow {
   readonly approved_by: string | null;
   readonly created_at: Date;
   readonly published_at: Date | null;
+  /** `NULL` en la base = «sin portada»; el dominio lo expresa con cadena vacía. */
+  readonly cover_image_id: string | null;
 }
 
+/**
+ * Lo único que se lee de la versión bloqueada antes de publicarla: su estado y su autor
+ * (la regla `approved_by ≠ created_by`, FR-008).
+ *
+ * No es un `RawRow` porque la portada NO hace falta aquí —esta fila no sale al contrato,
+ * solo decide si la publicación puede seguir— y pedirla obligaría a arrastrar el JOIN en
+ * una lectura que además bloquea la fila.
+ */
+interface LockedVersion {
+  readonly state: string;
+  readonly created_by: string;
+}
+
+/** Columnas PROPIAS de `article_versions`, tal cual, para los `RETURNING` de las
+ * escrituras: ahí no se puede unir nada, así que la portada del artículo se añade
+ * envolviendo la escritura en un CTE (ver `withArticleCover`). */
 const COLUMNS = `id, article_id, version_no, body_doc, state, created_by, approved_by, created_at, published_at`;
+
+/** Versión + portada del artículo, con `v` aliasando la tabla de versiones. */
+const VERSION_PROJECTION = `v.id, v.article_id, v.version_no, v.body_doc, v.state, v.created_by,
+       v.approved_by, v.created_at, v.published_at, a.cover_image_id`;
+
+/**
+ * Envuelve una escritura de `article_versions` (que ya trae su `RETURNING`) para que
+ * devuelva la fila CON la portada de su artículo, en UNA SOLA sentencia.
+ *
+ * Por qué un CTE y no un JOIN en el `RETURNING`: `RETURNING` no acepta un JOIN, y la
+ * alternativa —una segunda consulta por cada escritura— convertiría cada respuesta del
+ * editor en dos viajes a la base. Y por qué no un `SELECT` aparte del artículo con su
+ * `id` ya conocido: además de ser otro viaje, la portada se leería DESPUÉS de escribir,
+ * con lo que dos peticiones simultáneas podrían devolver portadas de instantes distintos
+ * para el mismo cuerpo. Aquí la fila y su portada salen de la misma foto.
+ *
+ * El JOIN es interno y no `LEFT`: `article_versions.article_id` es `NOT NULL` con clave
+ * ajena a `articles`, así que la fila de artículo existe siempre. Un `LEFT` solo serviría
+ * para que una inconsistencia imposible se tradujera en «sin portada» en lugar de en un
+ * error visible.
+ */
+function withArticleCover(write: string): string {
+  return `WITH version_rows AS (
+${write}
+  RETURNING ${COLUMNS}
+)
+SELECT ${VERSION_PROJECTION}
+  FROM version_rows v
+  JOIN articles a ON a.id = v.article_id`;
+}
 
 // `id` sale de `gen_random_uuid()` EXPLÍCITO en el `VALUES` y no del `DEFAULT` de la
 // columna: el `DEFAULT` es correcto en PostgreSQL real, pero pg-mem (usado en las
@@ -87,10 +147,9 @@ const COLUMNS = `id, article_id, version_no, body_doc, state, created_by, approv
 const INSERT_ARTICLE_SQL = `
 INSERT INTO articles (id, title, category_id, author_id) VALUES (gen_random_uuid(), $1, $2, $3) RETURNING id`;
 
-const INSERT_FIRST_VERSION_SQL = `
-INSERT INTO article_versions (id, article_id, version_no, body_doc, created_by)
-VALUES (gen_random_uuid(), $1, 1, $2, $3)
-RETURNING ${COLUMNS}`;
+const INSERT_FIRST_VERSION_SQL = withArticleCover(`
+  INSERT INTO article_versions (id, article_id, version_no, body_doc, created_by)
+  VALUES (gen_random_uuid(), $1, 1, $2, $3)`);
 
 /**
  * Bloquea el ARTÍCULO (no una fila de `article_versions`, que aún no existe) para que
@@ -103,30 +162,27 @@ const LOCK_ARTICLE_SQL = `SELECT id FROM articles WHERE id = $1 FOR UPDATE`;
 const NEXT_VERSION_NO_SQL = `
 SELECT COALESCE(MAX(version_no), 0) + 1 AS next_no FROM article_versions WHERE article_id = $1`;
 
-const INSERT_NEW_VERSION_SQL = `
-INSERT INTO article_versions (id, article_id, version_no, body_doc, created_by)
-VALUES (gen_random_uuid(), $1, $2, $3, $4)
-RETURNING ${COLUMNS}`;
+const INSERT_NEW_VERSION_SQL = withArticleCover(`
+  INSERT INTO article_versions (id, article_id, version_no, body_doc, created_by)
+  VALUES (gen_random_uuid(), $1, $2, $3, $4)`);
 
-const FIND_VERSION_FOR_UPDATE_SQL = `SELECT ${COLUMNS} FROM article_versions WHERE id = $1 FOR UPDATE`;
+/** Bloquea la versión y devuelve solo lo que decide la publicación (ver `LockedVersion`). */
+const FIND_VERSION_FOR_UPDATE_SQL = `SELECT state, created_by FROM article_versions WHERE id = $1 FOR UPDATE`;
 
-const UPDATE_DRAFT_BODY_SQL = `
-UPDATE article_versions
-   SET body_doc = $3
- WHERE id = $1 AND created_by = $2 AND state = 'borrador'
-RETURNING ${COLUMNS}`;
+const UPDATE_DRAFT_BODY_SQL = withArticleCover(`
+  UPDATE article_versions
+     SET body_doc = $3
+   WHERE id = $1 AND created_by = $2 AND state = 'borrador'`);
 
-const SUBMIT_FOR_REVIEW_SQL = `
-UPDATE article_versions
-   SET state = 'en_revision'
- WHERE id = $1 AND created_by = $2 AND state = 'borrador'
-RETURNING ${COLUMNS}`;
+const SUBMIT_FOR_REVIEW_SQL = withArticleCover(`
+  UPDATE article_versions
+     SET state = 'en_revision'
+   WHERE id = $1 AND created_by = $2 AND state = 'borrador'`);
 
-const PUBLISH_VERSION_SQL = `
-UPDATE article_versions
-   SET state = 'publicado', approved_by = $2, published_at = now()
- WHERE id = $1 AND state = 'en_revision'
-RETURNING ${COLUMNS}`;
+const PUBLISH_VERSION_SQL = withArticleCover(`
+  UPDATE article_versions
+     SET state = 'publicado', approved_by = $2, published_at = now()
+   WHERE id = $1 AND state = 'en_revision'`);
 
 const SET_CURRENT_VERSION_SQL = `
 UPDATE articles SET current_version_id = $2 WHERE id = $1
@@ -135,11 +191,10 @@ RETURNING title, category_id`;
 /** El nombre visible de la categoría vive en `categories`, no en `articles` (FR-034). */
 const CATEGORY_NAME_SQL = `SELECT name FROM categories WHERE id = $1`;
 
-const ARCHIVE_VERSION_SQL = `
-UPDATE article_versions
-   SET state = 'archivado'
- WHERE id = $1 AND state = 'publicado'
-RETURNING ${COLUMNS}`;
+const ARCHIVE_VERSION_SQL = withArticleCover(`
+  UPDATE article_versions
+     SET state = 'archivado'
+   WHERE id = $1 AND state = 'publicado'`);
 
 /**
  * `$1::uuid IS NULL` / `$3::uuid IS NULL` para los filtros de identificador y
@@ -148,12 +203,13 @@ RETURNING ${COLUMNS}`;
  * (una cadena vacía no es un UUID válido para el cast), el de texto como `''`.
  */
 const LIST_VERSIONS_SQL = `
-SELECT ${COLUMNS}
-  FROM article_versions
- WHERE ($1::uuid IS NULL OR article_id = $1::uuid)
-   AND ($2 = '' OR state = $2)
-   AND ($3::uuid IS NULL OR created_by = $3::uuid)
- ORDER BY created_at DESC, id DESC
+SELECT ${VERSION_PROJECTION}
+  FROM article_versions v
+  JOIN articles a ON a.id = v.article_id
+ WHERE ($1::uuid IS NULL OR v.article_id = $1::uuid)
+   AND ($2 = '' OR v.state = $2)
+   AND ($3::uuid IS NULL OR v.created_by = $3::uuid)
+ ORDER BY v.created_at DESC, v.id DESC
  LIMIT $4 OFFSET $5`;
 
 const COUNT_VERSIONS_SQL = `
@@ -303,7 +359,7 @@ export class PublishingRepository {
   public async approveAndPublish(versionId: string, coordinatorId: string): Promise<PublishedVersion> {
     try {
       return await execTx(this.pool, async (client: PoolClient) => {
-        const found = await client.query<RawRow>(FIND_VERSION_FOR_UPDATE_SQL, [versionId]);
+        const found = await client.query<LockedVersion>(FIND_VERSION_FOR_UPDATE_SQL, [versionId]);
         const current = found.rows[0];
         if (current === undefined) {
           throw notFound(`no existe la versión ${versionId}`);
@@ -410,5 +466,8 @@ function toVersion(row: RawRow): VersionRow {
     approvedBy: row.approved_by ?? '',
     createdAt: row.created_at.toISOString(),
     publishedAt: row.published_at === null ? '' : row.published_at.toISOString(),
+    // `NULL` en la base (el artículo no tiene portada) es cadena vacía en el contrato: el
+    // proto no tiene nulos y la traducción ocurre en una sola frontera, aquí.
+    coverImageId: row.cover_image_id ?? '',
   };
 }

@@ -1,10 +1,59 @@
 /*
- * Resultado de una simulación (T046/T049, FR-108).
+ * Resultado de una simulación (T046/T049, FR-108; jerarquía de 003).
  *
  * La tipografía de datos la pone `.fc-num` (primitiva de `tokens/base.css`): monoespaciada
  * con cifras tabulares, para que las cifras se alineen entre filas y se distingan de un
- * vistazo del texto corrido. Aquí solo se dispone y se da jerarquía.
+ * vistazo del texto corrido. Aquí solo se dispone y se da jerarquía:
+ *
+ *   1. La fila PRINCIPAL se dibuja como un titular: rótulo en versalitas y cifra en
+ *      cuerpo de titular, sobre una regla gruesa que la separa de lo secundario.
+ *   2. Las filas secundarias son una rejilla de dos columnas —`minmax(0, 1fr) auto`—:
+ *      la etiqueta ocupa lo que sobre y la cifra toma exactamente su ancho de contenido,
+ *      pegada al borde derecho. Como todas las filas acaban en el mismo borde, las cifras
+ *      quedan en columna sin necesidad de anchos fijos.
+ *
+ * NINGUNA CIFRA SE RECORTA (nota N-15, T049): no hay `text-overflow`, ni `line-clamp`, ni
+ * `overflow: hidden`, ni anchos fijos sobre un valor. La columna `auto` de la rejilla se
+ * dimensiona por contenido, así que una cifra larga empuja la etiqueta —que sí puede
+ * partirse— en vez de encogerse; y si no cupiera, la fila desbordaría a la vista, que es
+ * feo pero honesto: un importe cortado es otro importe.
  */
+
+:host {
+  display: block;
+  /*
+   * El formulario desplaza hasta aquí cuando el resultado nace fuera de la pantalla
+   * (`revealIfOffscreen`). Este margen evita que el titular quede pegado al borde
+   * superior del viewport al hacerlo.
+   */
+  scroll-margin-top: var(--space-6);
+}
+
+/*
+ * Aparición del resultado: un desplazamiento mínimo, solo cuando el usuario no ha pedido
+ * menos movimiento. Va en `prefers-reduced-motion: no-preference` y no al revés, para que
+ * quien no evalúe la consulta —o la tenga en «reduce»— reciba la tarjeta ya quieta.
+ *
+ * ANIMA LA POSICIÓN, NO LA OPACIDAD, y eso es deliberado: con un fundido, la captura de
+ * referencia (`e2e/visual/simulators.spec.ts`) fotografía el resultado a medio aparecer y
+ * deja la cifra protagonista lavada justo en la imagen que existe para juzgarla. Un
+ * desplazamiento no cambia el color ni el contraste de nada.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    animation: fc-result-in var(--dur-base) var(--ease-out) both;
+  }
+}
+
+@keyframes fc-result-in {
+  from {
+    transform: translateY(var(--space-1));
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
 
 .fc-result {
   margin: 0;
@@ -13,17 +62,10 @@
   gap: var(--space-1);
 }
 
-/*
- * `flex-wrap` es la garantía de N-15: si una cifra no cabe junto a su etiqueta, la fila
- * envuelve y la cifra pasa a su propia línea **completa**, en lugar de encogerse,
- * recortarse o abreviarse. No hay `text-overflow` ni `line-clamp` en ninguna regla de
- * dinero, y no debe haberlos: un importe cortado es un importe distinto.
- */
 .fc-result__row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-1) var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: var(--border-hairline) dotted var(--border-default);
@@ -33,19 +75,27 @@
   border-bottom: 0;
 }
 
+/* ── la cifra protagonista ─────────────────────────────────────────────────── */
+
 .fc-result__row--primary {
-  padding-bottom: var(--space-3);
-  border-bottom: var(--border-hairline) solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: 0 0 var(--space-4);
+  border-bottom: var(--border-thick) solid var(--border-default);
 }
 
 .fc-result__label {
   min-width: 0;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .fc-result__row--primary .fc-result__label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-caps);
   text-transform: uppercase;
@@ -53,27 +103,50 @@
 }
 
 .fc-result__value {
-  margin: 0 0 0 auto;
+  margin: 0;
+  /* La cifra se mide por su contenido y se pega al borde derecho de la fila. */
+  justify-self: end;
+  text-align: right;
   font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
   color: var(--text-strong);
-  text-align: right;
-  /* Nunca parte una cifra por la mitad; si no cabe, la fila entera la baja de línea. */
+  /* Nunca parte una cifra por la mitad: si no cabe, se cambia la disposición. */
   white-space: nowrap;
 }
 
 .fc-result__row--primary .fc-result__value {
-  font-size: var(--fs-2xl);
+  justify-self: start;
+  text-align: left;
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-snug);
+  /* Red de seguridad para una cifra absurda (un importe de veinte dígitos tecleado a
+     mano): si no cabe, se parte en dos líneas. Se parte, no se recorta: truncar
+     `$1.234…` convierte el dato en falso (N-15), envolverlo lo conserva entero. Con
+     las cifras que produce la configuración no llega a activarse nunca. */
+  overflow-wrap: anywhere;
 }
 
 .fc-result__caption {
   margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline) solid var(--border-subtle);
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 
+/*
+ * En un móvil el titular baja un escalón —nunca por debajo de lo que hace falta para
+ * seguir siendo el elemento dominante— y las filas secundarias mantienen su rejilla: la
+ * cifra no se recorta, y si la etiqueta se queda sin sitio, envuelve.
+ */
 @media (max-width: 767.98px) {
   .fc-result__row--primary .fc-result__value {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-2xl);
+  }
+
+  .fc-result__row--primary {
+    padding-bottom: var(--space-3);
   }
 }

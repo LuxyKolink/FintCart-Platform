@@ -1,14 +1,7 @@
-<section class="fc-page" aria-labelledby="titulo-indicadores">
-  <header class="fc-page__head">
-    <p class="fc-eyebrow">Administración</p>
-    <h1 id="titulo-indicadores" class="fc-page__title">Indicadores financieros</h1>
-    <p class="fc-ind__intro">
-      Cada año cambian el salario mínimo, la UVT, la UVR, el IPC y la tasa de usura, y las
-      calculadoras los leen por nombre. Cargar el valor del año es lo que mantiene los
-      resultados al día: sin vigencia, una calculadora que lee <code>&#64;UVT</code> del
-      catálogo <strong>no puede calcular</strong>, y una que lo recibe escrito sigue con el
-      valor que se le dé, que la plataforma ya no puede confirmar.
-    </p>
+<section class="fc-ind" aria-labelledby="titulo-indicadores">
+  <header class="fc-ind__head">
+    <p class="fc-ind__eyebrow">Administración</p>
+    <h1 id="titulo-indicadores" class="fc-ind__title">Indicadores financieros</h1>
   </header>
 
   <!--
@@ -17,8 +10,7 @@
     comprobar cuando el barrido del Orquestador le avisa por correo.
   -->
   @if (hayEstadoDelCalendario()) {
-    <fc-module-box>
-      <h2 class="fc-page__subtitle">Estado del procedimiento</h2>
+    <fc-module-box title="Estado del procedimiento">
       <div class="fc-ind__estado">
         @if (calendar().missing_names.length > 0) {
           <fc-banner tone="warning">
@@ -26,8 +18,8 @@
             <ul class="fc-ind__estado-lista">
               @for (name of calendar().missing_names; track name) {
                 <li>
-                  <strong>{{ name }}</strong> — las calculadoras que lo referencian están
-                  dando resultados desactualizados.
+                  <strong>{{ name }}</strong> — las calculadoras que lo referencian están dando resultados
+                  desactualizados.
                 </li>
               }
             </ul>
@@ -39,8 +31,7 @@
             <ul class="fc-ind__estado-lista">
               @for (item of expiringView(); track item.name + item.validTo) {
                 <li>
-                  <strong>{{ item.name }}</strong> deja de aplicar el {{ item.validTo }}
-                  ({{ item.quedan }}).
+                  <strong>{{ item.name }}</strong> deja de aplicar el {{ item.validTo }} ({{ item.quedan }}).
                 </li>
               }
             </ul>
@@ -50,45 +41,52 @@
     </fc-module-box>
   }
 
-  @if (errorMessage()) {
-    <fc-banner tone="error">
-      <p class="fc-ind__estado-titulo">No se pudo guardar</p>
-      <p>{{ errorMessage() }}</p>
-      @if (solapadas().length > 0) {
-        <ul class="fc-ind__estado-lista">
-          @for (indicador of solapadas(); track indicador.indicator_id) {
-            <li>
-              {{ indicador.name }}: <span class="fc-num">{{ readValue(indicador) }}</span> del
-              {{ indicador.valid_from }} al {{ describeValidTo(indicador.valid_to) }}
-            </li>
+  @if (errorMessage() !== null || successMessage() !== null) {
+    <div class="fc-ind__avisos">
+      @if (errorMessage()) {
+        <fc-banner tone="error">
+          <p class="fc-ind__estado-titulo">No se pudo guardar</p>
+          <p class="fc-ind__texto">{{ errorMessage() }}</p>
+          @if (solapadas().length > 0) {
+            <ul class="fc-ind__estado-lista">
+              @for (indicador of solapadas(); track indicador.indicator_id) {
+                <li>
+                  {{ indicador.name }}: <span class="fc-num">{{ readValue(indicador) }}</span> del
+                  {{ indicador.valid_from }} al {{ describeValidTo(indicador.valid_to) }}
+                </li>
+              }
+            </ul>
           }
-        </ul>
+        </fc-banner>
       }
-    </fc-banner>
+
+      @if (successMessage()) {
+        <fc-banner tone="success">{{ successMessage() }}</fc-banner>
+      }
+    </div>
   }
 
-  @if (successMessage()) {
-    <fc-banner tone="success">{{ successMessage() }}</fc-banner>
-  }
+  <fc-module-box [title]="editingId() === null ? 'Cargar una vigencia' : 'Corregir la vigencia'">
+    <!--
+      El aviso del bloque es CORTO y va aquí, dentro de la sección a la que sirve: la
+      cabecera de la pantalla no necesita un ensayo, y lo que explica el formulario se
+      lee donde se rellena.
 
-  <fc-module-box>
-    <h2 class="fc-page__subtitle">
-      {{ editingId() === null ? 'Cargar una vigencia' : 'Corregir la vigencia' }}
-    </h2>
-
-    @if (editingId() === null) {
-      <p class="fc-helper">
-        Una vigencia cubre desde el primer día indicado <strong>hasta el día anterior</strong>
-        al segundo: poner el fin en 1 de enero no deja ese día descubierto, porque desde ahí
-        aplica la vigencia siguiente.
-      </p>
-    } @else {
-      <p class="fc-helper">
-        Se está corrigiendo una vigencia existente: el nombre no cambia —es el vínculo con
-        las fórmulas que lo referencian— y las simulaciones ya ejecutadas conservan el valor
-        con el que calcularon.
-      </p>
-    }
+      No es un `fc-banner` del tono `info`: la barrera de extremo a extremo selecciona
+      `.fc-banner[data-tone="info"]` para el panel de vencimientos y un segundo banner
+      del mismo tono convertiría ese localizador en ambiguo (modo estricto de
+      Playwright), rompiendo una prueba por una decisión de estilo. Se pinta con los
+      mismos tokens del tono informativo, sin el componente.
+    -->
+    <p class="fc-ind__aviso">
+      @if (editingId() === null) {
+        Cada calculadora lee estos valores por nombre: una que cita <code>&#64;UVT</code>
+        <strong>no puede calcular</strong> sin una vigencia que cubra hoy.
+      } @else {
+        Corriges una vigencia existente: el nombre no cambia y las simulaciones ya ejecutadas conservan el valor con el
+        que calcularon.
+      }
+    </p>
 
     <form class="fc-ind__form" [formGroup]="form" (ngSubmit)="onCreate()" novalidate>
       <!--
@@ -99,7 +97,7 @@
       -->
       @if (editingId() === null && knownNames().length > 0) {
         <div class="fc-ind__atajos">
-          <span class="fc-helper" id="atajos-indicadores">Indicadores ya registrados:</span>
+          <span class="fc-ind__etiqueta" id="atajos-indicadores">Indicadores ya registrados:</span>
           <div class="fc-ind__acciones" role="group" aria-labelledby="atajos-indicadores">
             @for (name of knownNames(); track name) {
               <fc-button size="sm" variant="ghost" (pressed)="pickName(name)">{{ name }}</fc-button>
@@ -139,7 +137,7 @@
       </div>
 
       @if (validityError()) {
-        <p class="fc-field__help" data-invalid="true">{{ validityError() }}</p>
+        <p class="fc-ind__error">{{ validityError() }}</p>
       }
 
       <div class="fc-ind__acciones">
@@ -148,11 +146,7 @@
             {{ busy() === 'create' ? 'Cargando…' : 'Cargar vigencia' }}
           </fc-button>
         } @else {
-          <fc-button
-            type="button"
-            [disabled]="busy() !== null"
-            (pressed)="onSaveEdit(editingIndicator())"
-          >
+          <fc-button type="button" [disabled]="busy() !== null" (pressed)="onSaveEdit(editingIndicator())">
             {{ busy() === 'update' ? 'Guardando…' : 'Guardar corrección' }}
           </fc-button>
           <fc-button type="button" variant="ghost" (pressed)="cancelEdit()">Cancelar</fc-button>
@@ -161,13 +155,13 @@
     </form>
   </fc-module-box>
 
-  <fc-module-box>
-    <h2 class="fc-page__subtitle">Vigencias registradas</h2>
-
+  <fc-module-box title="Vigencias registradas">
     @switch (state()) {
       @case ('loading') {
-        <fc-skeleton height="2rem"></fc-skeleton>
-        <fc-skeleton height="2rem"></fc-skeleton>
+        <div class="fc-ind__cargando">
+          <fc-skeleton height="2rem"></fc-skeleton>
+          <fc-skeleton height="2rem"></fc-skeleton>
+        </div>
       }
       @case ('error') {
         <fc-error-state
@@ -195,29 +189,30 @@
               <div class="fc-ind__lista">
                 @for (indicador of grupo.vigencias; track indicador.indicator_id) {
                   <div class="fc-ind__vigencia">
-                    <div class="fc-ind__vigencia-datos">
-                      <!--
-                        La cifra va en `.fc-num`: es un valor monetario y nunca se
-                        trunca (N-15). El espacio que sobra lo absorbe el contenedor de
-                        al lado, no la cifra.
-                      -->
-                      <span class="fc-ind__vigencia-valor fc-num">{{ readValue(indicador) }}</span>
-                      <div class="fc-ind__vigencia-fechas">
-                        del {{ indicador.valid_from }} al {{ describeValidTo(indicador.valid_to) }}
-                      </div>
+                    <!--
+                      La cifra va en `.fc-num`: es un valor monetario y nunca se trunca
+                      (N-15). El espacio que sobra lo absorbe la columna de al lado, no
+                      la cifra: ni `text-overflow` ni `line-clamp` sobre este nodo.
+                    -->
+                    <p class="fc-ind__vigencia-valor fc-num">{{ readValue(indicador) }}</p>
+
+                    <p class="fc-ind__vigencia-detalle">
+                      <span class="fc-ind__etiqueta">Vigencia</span>
+                      <span class="fc-ind__vigencia-fechas fc-num">
+                        {{ indicador.valid_from }}
+                        <span class="fc-ind__flecha" aria-hidden="true">→</span>
+                        {{ describeValidTo(indicador.valid_to) }}
+                      </span>
+                    </p>
+
+                    <div class="fc-ind__vigencia-estado">
+                      @if (enCurso(indicador)) {
+                        <fc-badge tone="success">En curso</fc-badge>
+                      }
                     </div>
 
-                    @if (enCurso(indicador)) {
-                      <fc-badge tone="success">En curso</fc-badge>
-                    }
-
-                    <div class="fc-ind__acciones">
-                      <fc-button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        (pressed)="startEdit(indicador)"
-                      >
+                    <div class="fc-ind__vigencia-acciones">
+                      <fc-button type="button" variant="ghost" size="sm" (pressed)="startEdit(indicador)">
                         Corregir
                       </fc-button>
                     </div>

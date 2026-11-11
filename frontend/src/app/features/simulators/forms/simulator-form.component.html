@@ -61,55 +61,93 @@
                 </fc-banner>
               }
 
-              <div class="fc-sim__fields">
-                @for (field of m.fields; track field.key) {
-                  @if (field.kind === 'select') {
-                    <fc-select
-                      [label]="field.label"
-                      [options]="field.options ?? []"
-                      [hint]="field.help"
-                      [error]="fieldError(field.key) ?? undefined"
-                      [formControlName]="field.key"
-                    />
-                  } @else {
-                    <!--
-                      `inputMode` decide el teclado del móvil: un monto o una tasa se
-                      capturan con teclado decimal y un número de cuotas con el numérico.
-                      Sin declararlo, un dato que no puede tener letras abría un teclado
-                      alfabético.
-                    -->
-                    <fc-input
-                      [label]="field.label"
-                      [hint]="field.help"
-                      [error]="fieldError(field.key) ?? undefined"
-                      [inputMode]="field.kind === 'periods' ? 'numeric' : 'decimal'"
-                      placeholder="0.00"
-                      [formControlName]="field.key"
-                    />
+              <!--
+                Los campos van AGRUPADOS POR SENTIDO (importe y plazo primero, tasa después)
+                y no en el orden en que la definición los declara. El orden dentro de cada
+                grupo sí es el de la configuración: agrupar reordena bloques, no reescribe
+                ni reordena etiquetas dentro de su definición. Un modo con una sola clase
+                de campo no dibuja títulos de grupo, porque un título que no separa nada es
+                ruido.
+              -->
+              @for (group of groups(); track group.title) {
+                <div class="fc-sim__group">
+                  @if (group.title) {
+                    <h2 class="fc-sim__group-title">{{ group.title }}</h2>
                   }
-                }
-              </div>
 
-              <fc-button
-                variant="primary"
-                size="lg"
-                type="submit"
-                [block]="true"
-                [disabled]="submitState() === 'submitting'"
-              >
-                {{
-                  submitState() === 'submitting'
-                    ? 'Calculando…'
-                    : result()
-                      ? 'Actualizar resultado'
-                      : 'Calcular'
-                }}
-              </fc-button>
+                  <div class="fc-sim__fields">
+                    @for (field of group.fields; track field.key) {
+                      @if (field.kind === 'select') {
+                        <fc-select
+                          [label]="field.label"
+                          [options]="field.options ?? []"
+                          [hint]="field.help"
+                          [error]="fieldError(field.key) ?? undefined"
+                          [formControlName]="field.key"
+                        />
+                      } @else {
+                        <!--
+                          `inputMode` decide el teclado del móvil: un monto o una tasa se
+                          capturan con teclado decimal y un número de cuotas con el numérico.
+                          Sin declararlo, un dato que no puede tener letras abría un teclado
+                          alfabético.
+
+                          El `$` de prefijo dice en qué se escribe un monto sin gastar una
+                          línea de ayuda; las tasas van sin sufijo a propósito, porque el
+                          campo espera la fracción (0,12) y un `%` pegado invitaría a
+                          escribir 12.
+                        -->
+                        <fc-input
+                          [label]="field.label"
+                          [prefix]="field.kind === 'money' ? '$' : undefined"
+                          [hint]="field.help"
+                          [error]="fieldError(field.key) ?? undefined"
+                          [inputMode]="field.kind === 'periods' ? 'numeric' : 'decimal'"
+                          placeholder="0.00"
+                          [formControlName]="field.key"
+                        />
+                      }
+                    }
+                  </div>
+                </div>
+              }
+
+              <!--
+                La acción vive en una banda pegada al borde inferior del formulario
+                (`position: sticky`): mientras se rellenan los campos del final, «Calcular»
+                sigue a la vista sin tener que buscar el scroll. No hay JavaScript que la
+                mueva ni una copia flotante: es la misma y única acción del formulario.
+              -->
+              <div class="fc-sim__submit">
+                <fc-button
+                  variant="primary"
+                  size="lg"
+                  type="submit"
+                  [block]="true"
+                  [disabled]="submitState() === 'submitting'"
+                >
+                  {{
+                    submitState() === 'submitting'
+                      ? 'Calculando…'
+                      : result()
+                        ? 'Actualizar resultado'
+                        : 'Calcular'
+                  }}
+                </fc-button>
+              </div>
             </form>
 
             @if (result(); as r) {
               <fc-simulation-result [fields]="m.resultFields" [result]="r.result" />
             }
+
+            <!--
+              Anuncio para lectores de pantalla (FR-119): la región existe SIEMPRE —vacía
+              mientras no hay cifras— y solo cambia su texto, que es lo que hace que un
+              lector la anuncie al llegar el resultado. No se le pone el foco encima: el
+              foco se queda donde el usuario estaba escribiendo.
+            -->
+            <p class="fc-sim__sr" role="status" aria-live="polite">{{ announcement() }}</p>
           }
 
           <div class="fc-sim__foot">
@@ -136,31 +174,37 @@
               }
               @case ('ready') {
                 @if (recent().length === 0) {
-                  <div class="fc-sim__pad">
-                    <p class="fc-sim__note">
-                      Todavía no has guardado ninguna simulación. La primera que ejecutes aparecerá
-                      aquí.
-                    </p>
-                  </div>
+                  <!-- El hueco se dice con el primitivo de estado vacío, no se deja en blanco. -->
+                  <fc-empty-state
+                    icon="clock"
+                    title="Sin simulaciones todavía"
+                    message="Todavía no has guardado ninguna simulación: la primera que ejecutes aparecerá aquí."
+                  />
                 } @else {
                   <ul class="fc-sim__recent">
                     @for (entry of recent(); track entry.simulation_id) {
                       <li class="fc-sim__recent-item">
                         <span class="fc-sim__recent-label">{{ labelOf(entry) }}</span>
+                        <time class="fc-sim__recent-time" [attr.datetime]="entry.created_at">
+                          {{ entry.created_at | date: 'short' }}
+                        </time>
                         <!--
                           Un `<span>` con `.fc-num`, no un `<dd>`: `us2` busca el primer
                           `dd.fc-num` de la pantalla y ese tiene que ser el del resultado.
                         -->
                         <span class="fc-num fc-sim__recent-value">{{ primaryOf(entry).value }}</span>
-                        <time class="fc-sim__recent-time" [attr.datetime]="entry.created_at">
-                          {{ entry.created_at | date: 'short' }}
-                        </time>
                       </li>
                     }
                   </ul>
                 }
               }
             }
+
+            <div class="fc-sim__aside-foot">
+              <a class="fc-sim__aside-link" routerLink="/simuladores/historial">
+                Ver el historial completo
+              </a>
+            </div>
           </fc-module-box>
         </aside>
       </div>

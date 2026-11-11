@@ -34,6 +34,7 @@ import { execFileSync } from 'node:child_process';
 export const TEST_ARTICLE_PREFIXES = [
   'Artículo con calculadora',
   'Artículo con imagen',
+  'Artículo con portada',
   'Artículo con documento inválido',
   'Artículo de barrera',
   'Artículo editorial',

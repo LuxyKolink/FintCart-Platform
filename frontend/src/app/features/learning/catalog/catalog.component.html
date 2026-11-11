@@ -85,9 +85,7 @@
   <div class="fc-portal__center">
     <div class="fc-portal__head">
       <h1 class="fc-portal__title">Catálogo de aprendizaje</h1>
-      <p class="fc-portal__subtitle">
-        Contenido organizado por categoría. Cada artículo puede traer un cuestionario.
-      </p>
+      <p class="fc-portal__subtitle">Contenido organizado por categoría. Cada artículo puede traer un cuestionario.</p>
     </div>
 
     @switch (state()) {
@@ -106,8 +104,41 @@
       @case ('ready') {
         @if (featured(); as hero) {
           <a class="fc-portal__hero" [routerLink]="['/articulos', hero.article_id]">
-            <span class="fc-portal__hero-band" aria-hidden="true">
-              <fc-icon name="book-open" [size]="34" />
+            <!--
+              La banda del destacado lleva la portada REAL cuando existe y, cuando no, el
+              mismo respaldo tintado que las filas de abajo. El coral de marca se queda
+              debajo de la imagen como respaldo de un fallo de carga.
+
+              `width`/`height` en el elemento y `aspect-ratio` en la hoja: el hueco existe
+              antes de que la imagen llegue, así que cargarla no empuja el texto (CLS).
+            -->
+            <span
+              class="fc-portal__hero-band"
+              [class.fc-portal__hero-band--tintada]="!coverOf(hero)"
+              [attr.data-cat]="slugOf(hero)"
+              aria-hidden="true"
+            >
+              @if (coverOf(hero); as heroCover) {
+                <img
+                  class="fc-portal__hero-img"
+                  [src]="heroCover"
+                  alt=""
+                  width="240"
+                  height="120"
+                  decoding="async"
+                  (error)="onCoverError(hero)"
+                />
+              } @else {
+                <!--
+                  Sin portada, el destacado usa el MISMO respaldo que las filas de abajo:
+                  bloque tintado por categoría con su inicial. Una banda coral sólida de
+                  240x120 es el elemento más saturado de la página y no dice nada —se lee
+                  como una imagen que no cargó— mientras que el tinte repite el idioma de la
+                  lista y dice de qué va el artículo. El coral se queda detrás de la portada
+                  como respaldo de un fallo de carga, que es su papel.
+                -->
+                <span class="fc-portal__hero-inicial">{{ initialOf(hero) }}</span>
+              }
             </span>
             <span class="fc-portal__hero-body">
               <fc-badge tone="accent" variant="solid">Destacado de hoy</fc-badge>
@@ -141,32 +172,68 @@
               "
             >
               @if (activeCategoryId() !== null) {
-                <fc-button variant="secondary" (pressed)="selectCategory(null)">
-                  Ver todas las categorías
-                </fc-button>
+                <fc-button variant="secondary" (pressed)="selectCategory(null)"> Ver todas las categorías </fc-button>
               }
             </fc-empty-state>
           } @else {
             <ul class="fc-portal__list">
               @for (article of articles(); track article.article_id) {
-                <li>
+                <li class="fc-portal__item">
                   <a class="fc-portal__row" [routerLink]="['/articulos', article.article_id]">
-                    <fc-badge [tone]="toneOf(article)">{{ nameOf(article) }}</fc-badge>
                     <!--
-                      El título es un `<h3>` de verdad, no un `<span>` con aspecto de
-                      título: `us4-editorial.spec.ts` afirma que el artículo publicado
-                      aparece en el catálogo con `getByRole('heading', { level: 3 })`, y
-                      un titular que no es encabezado no existe para un lector de
-                      pantalla tampoco. El destacado sí va en `<h2>` para que no lo
-                      encuentre esa aserción: el artículo destacado también está en la
-                      lista, y dos encabezados del mismo nivel con el mismo texto la
-                      harían fallar por ambigüedad.
+                      Miniatura 2:1. La portada es DECORATIVA aquí: el título está al lado y
+                      ya identifica el artículo, así que `alt=""` —un texto alternativo que
+                      repitiera el título solo añadiría ruido al nombre accesible del enlace,
+                      que es el que localizan las pruebas de extremo a extremo—.
 
-                      FR-120: el título completo va en un `title` y el texto NO se
-                      recorta en el DOM —solo se acota visualmente—, así que un título
-                      largo se lee entero con lector de pantalla y al pasar el puntero.
+                      Sin portada no hay hueco ni imagen de relleno: hay un bloque tintado por
+                      categoría con su inicial (`aria-hidden`, porque la categoría ya está en
+                      la insignia de al lado y leerla dos veces no informa de nada).
                     -->
-                    <h3 class="fc-portal__row-title" [attr.title]="article.title">{{ article.title }}</h3>
+                    <span class="fc-portal__thumb">
+                      @if (coverOf(article); as cover) {
+                        <img
+                          class="fc-portal__thumb-img"
+                          [src]="cover"
+                          alt=""
+                          width="160"
+                          height="80"
+                          loading="lazy"
+                          decoding="async"
+                          (error)="onCoverError(article)"
+                        />
+                      } @else {
+                        <span class="fc-portal__thumb-fallback" [attr.data-cat]="slugOf(article)" aria-hidden="true">
+                          {{ initialOf(article) }}
+                        </span>
+                      }
+                    </span>
+
+                    <div class="fc-portal__row-body">
+                      <!-- Solo si hay categoría: una insignia vacía es una píldora con nada
+                           dentro, que es peor que no pintarla. -->
+                      @if (nameOf(article)) {
+                        <fc-badge [tone]="toneOf(article)">{{ nameOf(article) }}</fc-badge>
+                      }
+                      <!--
+                        El título es un `<h3>` de verdad, no un `<span>` con aspecto de
+                        título: `us4-editorial.spec.ts` afirma que el artículo publicado
+                        aparece en el catálogo con `getByRole('heading', { level: 3 })`, y
+                        un titular que no es encabezado no existe para un lector de
+                        pantalla tampoco. El destacado sí va en `<h2>` para que no lo
+                        encuentre esa aserción: el artículo destacado también está en la
+                        lista, y dos encabezados del mismo nivel con el mismo texto la
+                        harían fallar por ambigüedad.
+
+                        FR-120: el título completo va en un `title` y el texto NO se
+                        recorta en el DOM —solo se acota visualmente—, así que un título
+                        largo se lee entero con lector de pantalla y al pasar el puntero.
+                      -->
+                      <h3 class="fc-portal__row-title" [attr.title]="article.title">
+                        {{ article.title }}
+                      </h3>
+                    </div>
+
                     <fc-icon class="fc-portal__row-go" name="chevron-right" [size]="18" />
                   </a>
                 </li>
@@ -238,9 +305,7 @@
               }
             </ul>
             @if (unreadCount() > 0) {
-              <p class="fc-portal__pad fc-portal__note">
-                {{ unreadCount() }} sin leer en tu bandeja.
-              </p>
+              <p class="fc-portal__pad fc-portal__note">{{ unreadCount() }} sin leer en tu bandeja.</p>
             }
           }
         }

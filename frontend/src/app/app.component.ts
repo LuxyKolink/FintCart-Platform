@@ -1,8 +1,8 @@
 import { Component, signal, inject } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from './core/auth/auth.service';
-import { BrandLogoComponent, ButtonComponent } from './shared/ui';
+import { BrandLogoComponent, ButtonComponent, IconComponent } from './shared/ui';
 
 /**
  * Armazón de la aplicación — barra superior, navegación por rol y cierre de sesión.
@@ -11,7 +11,7 @@ import { BrandLogoComponent, ButtonComponent } from './shared/ui';
  * que su estética no puede quedarse atrás mientras se migran las 19 pantallas: un
  * marco viejo alrededor de contenido nuevo se nota en todas.
  *
- * TRES DECISIONES QUE NO SON EVIDENTES:
+ * SEIS DECISIONES QUE NO SON EVIDENTES:
  *
  * 1. La navegación se sigue derivando del ROL (`auth.hasRole(...)`), nunca de una
  *    comprobación de autorización hecha en la vista. La vista decide qué enlaces
@@ -24,11 +24,41 @@ import { BrandLogoComponent, ButtonComponent } from './shared/ui';
  *    botón, y esos atributos escritos sobre `<fc-button>` acaban en el elemento
  *    anfitrión, no en el `<button>` interior: un lector de pantalla los ignoraría.
  *    La accesibilidad manda sobre la uniformidad estética.
+ * 4. Los enlaces se agrupan en tres bloques —principal, trabajo por rol y cuenta—,
+ *    NO se recortan. Un menú que esconde la mitad de las páginas «para que quepa»
+ *    cambia un problema de jerarquía por un problema de navegabilidad, y aquí el
+ *    criterio de éxito es que no se pierda ninguna página a ningún ancho (FR-124).
+ *    «Mis calculadoras» va con «Calculadoras» y no con el bloque de trabajo: no está
+ *    detrás de ningún rol —la ve cualquier usuario— y el catálogo publicado y el
+ *    taller propio son la misma familia. El bloque de trabajo queda entonces para lo
+ *    que sí depende de un rol, y así no aparece vacío nunca.
+ * 5. El estado activo lo decide `RouterLinkActive` y no una comparación a mano contra
+ *    `router.url`: la directiva escucha las navegaciones, contempla las redirecciones
+ *    y expone `aria-current` (`ariaCurrentWhenActive`), y una comparación propia se
+ *    quedaría obsoleta en el primer `redirectTo`. `routerLinkActiveOptions` se usa
+ *    SOLO donde un enlace es prefijo de otro (`/calculadoras` de `/calculadoras/mis`,
+ *    `/editorial` de `/editorial/revision`): sin `exact`, al entrar en la hija se
+ *    encendían los dos enlaces y el indicador dejaba de decir dónde estás.
+ * 6. El bloque de cuenta NO finge saber quién eres. `AuthService` no expone nombre ni
+ *    correo —el access token solo lleva `sub`, `roles` y `scopes`, ver
+ *    `services/auth-server/internal/token/claims.go`—, así que unas iniciales
+ *    calculadas a partir de `sub` serían basura con forma de dato: dos letras de un
+ *    UUID presentadas como si identificaran a alguien. Se descartó ese camino y el
+ *    hueco lo ocupa el icono neutro `user`, decorativo, con «Tu perfil» al lado
+ *    diciendo lo que hay detrás. Cero peticiones nuevas y cero identificadores
+ *    derivados.
  */
 @Component({
   selector: 'fc-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, BrandLogoComponent, ButtonComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    BrandLogoComponent,
+    ButtonComponent,
+    IconComponent,
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -36,7 +66,7 @@ export class AppComponent {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  /** Solo tiene efecto por debajo de `--bp-md`; encima, el menú es siempre horizontal. */
+  /** Solo tiene efecto por debajo de `--bp-xl`; encima, el menú es siempre horizontal. */
   protected readonly menuOpen = signal(false);
 
   protected toggleMenu(): void {

@@ -37,6 +37,7 @@ import type {
   QuizRef,
   Quiz as QuizPb,
   QuizSession as QuizSessionPb,
+  SetArticleCoverRequest,
   StartQuizSessionRequest,
   UpdateDraftRequest,
   UpsertQuizRequest,
@@ -224,6 +225,28 @@ export class LearningController {
         ),
       ),
     );
+  }
+
+  /**
+   * Fija la portada del artículo; `image_id` vacío la quita.
+   *
+   * Vive en el controlador editorial y no en el de imágenes porque la portada es un
+   * atributo del ARTÍCULO: quien la cambia está editando el artículo, y la respuesta no
+   * lleva bytes de imagen. El rol lo impone el Gateway (editor o coordinador editorial,
+   * el mismo que `UploadArticleImage`), igual que en el resto de `/editorial/*`.
+   *
+   * La respuesta es `OpResult` y no `Article` a propósito: la portada se puede fijar sobre
+   * un artículo cuya versión vigente NO está publicada —de hecho, es lo normal: la miniatura
+   * se prepara antes de publicar— y `Article` es la proyección PÚBLICA (la que sirve
+   * `GetArticle`). Devolverla obligaría a elegir entre un 404 en una operación que acaba de
+   * ir bien o exponer un borrador por la puerta de atrás.
+   */
+  @GrpcMethod(SERVICE, 'SetArticleCover')
+  public async setArticleCover(request: SetArticleCoverRequest): Promise<OpResultPb> {
+    return this.guard('SetArticleCover', async () => {
+      await this.articles.setCover(request.article_id ?? '', request.image_id ?? '');
+      return okResult();
+    });
   }
 
   /** Reemplazo completo de un cuestionario (FR-009, T162). */

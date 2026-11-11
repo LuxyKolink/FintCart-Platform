@@ -1,19 +1,15 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import {
-  FormArray,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import {
   BadgeComponent,
+  BadgeTone,
   BannerComponent,
   ButtonComponent,
+  CheckboxComponent,
   ErrorStateComponent,
   InputComponent,
   LinkButtonComponent,
@@ -24,6 +20,7 @@ import {
 import { CalculatorError, CalculatorsApiService } from '../calculators-api.service';
 import {
   Calculator,
+  CalculatorInputType,
   DefinitionIssue,
   calculatorStateHelp,
   calculatorStateLabel,
@@ -34,7 +31,6 @@ import {
   CalculatorDraft,
   INPUT_TYPE_OPTIONS,
   UNIT_SUGGESTIONS,
-  describeIssue,
   draftFrom,
   emptyDraft,
   emptyInput,
@@ -49,6 +45,64 @@ type SaveState = 'idle' | 'saving' | 'saved';
 
 /** Cuánto se espera tras la última tecla antes de preguntarle al servidor (FR-046). */
 const LIVE_VALIDATION_MS = 400;
+
+/**
+ * Cómo se nombra un tipo de dato en el resumen del panel, en singular y en plural.
+ *
+ * El vocabulario del contrato (`monto`, `tasa`, `entero`) no se enseña nunca tal cual al autor:
+ * lo que lee es «2 montos y 1 tasa», que es lo que le diría un colega.
+ */
+const TIPO_EN_PROSA: Record<CalculatorInputType, [string, string]> = {
+  monto: ['monto', 'montos'],
+  tasa: ['tasa', 'tasas'],
+  entero: ['entero', 'enteros'],
+};
+
+/**
+ * El resumen en castellano de lo que la calculadora es: «Pide 3 datos — 2 montos y 1 tasa.
+ * Devuelve 2 resultados.»
+ *
+ * Se cuenta lo que tiene CLAVE, no lo que tiene fila: el constructor nace con una fila de cada
+ * lista para que haya dónde escribir, y contarla daría un «pide 1 dato» que nadie ha pedido. Y se
+ * cuenta por tipo porque dos montos y una tasa describen una calculadora y tres datos no.
+ */
+function resumirDefinicion(draft: CalculatorDraft): string {
+  const datos = draft.inputs.filter((fila) => fila.key.trim() !== '');
+  const salidas = draft.outputs.filter((fila) => fila.key.trim() !== '');
+  const reglas = draft.validations.filter((fila) => fila.expression.trim() !== '');
+
+  const partes: string[] = [];
+
+  if (datos.length === 0) {
+    partes.push('Todavía no pide ningún dato.');
+  } else {
+    const cuenta = new Map<CalculatorInputType, number>();
+    for (const fila of datos) {
+      cuenta.set(fila.type, (cuenta.get(fila.type) ?? 0) + 1);
+    }
+    const porTipo = [...cuenta.entries()].map(([tipo, total]) => {
+      const [singular, plural] = TIPO_EN_PROSA[tipo];
+      return `${total} ${total === 1 ? singular : plural}`;
+    });
+    const detalle =
+      porTipo.length === 1
+        ? porTipo[0]
+        : `${porTipo.slice(0, -1).join(', ')} y ${porTipo[porTipo.length - 1]}`;
+    partes.push(`Pide ${datos.length} ${datos.length === 1 ? 'dato' : 'datos'} — ${detalle}.`);
+  }
+
+  partes.push(
+    salidas.length === 0
+      ? 'Todavía no devuelve ningún resultado.'
+      : `Devuelve ${salidas.length} ${salidas.length === 1 ? 'resultado' : 'resultados'}.`,
+  );
+
+  if (reglas.length > 0) {
+    partes.push(`Impone ${reglas.length} ${reglas.length === 1 ? 'regla' : 'reglas'}.`);
+  }
+
+  return partes.join(' ');
+}
 
 /**
  * Constructor visual de calculadoras (T097, FR-043…FR-046).
@@ -90,81 +144,320 @@ const LIVE_VALIDATION_MS = 400;
     ModuleBoxComponent,
     SelectComponent,
     SkeletonComponent,
+    CheckboxComponent,
   ],
   templateUrl: './builder.component.html',
   styles: `
     :host {
       display: block;
     }
-    .fc-build__intro {
-      max-width: 68ch;
-      color: var(--text-body);
+
+    /* Dos zonas: la definición a la izquierda y el panel que la acompaña a la derecha.
+       El panel NO es un adorno lateral: es donde vive lo que el autor necesita mientras
+       escribe —el resumen de lo que está definiendo, el veredicto del servidor y las
+       claves que puede insertar—, así que se queda pegado al scroll en vez de quedarse
+       al final de una pantalla larga, que es donde ya no se lee. */
+    .fc-build__marco {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+      align-items: start;
+      gap: var(--space-4);
+      max-width: var(--content-max);
     }
+
+    .fc-build__definicion {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      min-width: 0;
+    }
+
+    .fc-build__lateral {
+      position: sticky;
+      top: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      align-self: start;
+      min-width: 0;
+    }
+
+    /* --bp-lg (1024px): una sola columna. El panel deja de ser pegajoso y pasa a ir
+       DESPUÉS de la definición, a todo el ancho — nunca más estrecho que el formulario,
+       que es lo que lo haría ilegible en una tableta. */
+    @media (max-width: 1023.98px) {
+      .fc-build__marco {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .fc-build__lateral {
+        position: static;
+        top: auto;
+      }
+    }
+
+    /* El resumen en castellano de lo que la calculadora es. Va sobre el panel y no dentro
+       de una caja: fc-module-box se usa en las pruebas como ámbito de búsqueda por su
+       título, y un texto suelto ahí dentro cambiaría el ámbito de «Resultados». */
+    .fc-build__resumen {
+      margin: 0;
+      padding: var(--space-3);
+      border-left: var(--border-accent) solid var(--brand-accent);
+      border-radius: var(--radius-md);
+      background: var(--surface-sunken);
+      color: var(--text-body);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-normal);
+    }
+
     .fc-build__rejilla {
       display: grid;
       gap: var(--space-3);
       grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
     }
-    .fc-build__fila {
-      display: grid;
-      gap: var(--space-2);
-      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-      align-items: end;
+
+    .fc-build__lista {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    /* El alta de una fila va al pie de su lista: es donde se acaba de leer la última ficha. */
+    .fc-build__alta {
+      margin-top: var(--space-3);
+    }
+
+    /* Una fila repetida es una FICHA, no una rejilla de siete campos sueltos: se lee como
+       una entidad —un dato, una regla, un resultado— con su cabecera y sus grupos. */
+    .fc-build__ficha {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
       padding: var(--space-3);
-      border: 1px solid var(--border-subtle);
+      border: var(--border-hairline) solid var(--border-subtle);
+      border-left: var(--border-accent) solid var(--border-strong);
       border-radius: var(--radius-md);
       background: var(--surface-sunken);
     }
-    .fc-build__quitar {
-      justify-self: start;
+
+    /* La ficha donde se está escribiendo la fórmula se marca con el acento de marca: es el
+       destino de las claves que se insertan desde el panel. */
+    .fc-build__ficha--activa {
+      border-left-color: var(--brand-primary);
+      background: var(--surface-card);
     }
-    .fc-build__panel {
+
+    .fc-build__ficha-cabecera {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    .fc-build__ficha-titulo {
+      margin: 0;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-bold);
+      color: var(--text-strong);
+    }
+
+    /* La clave que hay escrita ahora mismo, en mono: es el nombre que usan las fórmulas y
+       el que aparece en el panel, así que conviene verlo en la cabecera. */
+    .fc-build__ficha-pista {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+    }
+
+    .fc-build__ficha-quitar {
+      margin-left: auto;
+    }
+
+    /* Sub-bloques semánticos dentro de la ficha: identidad del dato / rango. Las etiquetas
+       cortas de cada control siguen siendo las del formulario; esto solo dice a qué
+       pertenece el grupo, sin repetir la misma palabra siete veces. */
+    .fc-build__grupo {
+      display: grid;
+      gap: var(--space-2);
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      align-items: end;
+    }
+
+    .fc-build__grupo-titulo {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-bold);
+      letter-spacing: var(--ls-caps);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .fc-build__obligatorio {
+      align-self: end;
+    }
+
+    /* La fórmula es el objeto importante de la ficha de un resultado: ocupa la línea entera
+       y las claves se insertan justo debajo, donde está el foco. */
+    .fc-build__formula {
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
     }
-    .fc-build__problemas {
-      margin: 0;
-      padding-left: var(--space-4);
-      color: var(--text-body);
-      font-size: var(--fs-sm);
+
+    .fc-build__claves {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
     }
-    .fc-build__ubicacion {
+
+    .fc-build__claves-titulo {
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-bold);
+      letter-spacing: var(--ls-caps);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .fc-build__clave-mono {
       font-family: var(--font-mono);
     }
-    .fc-build__ayuda {
+
+    /* Lo que dice el nombre accesible y no se ve. Mismo patrón que el campo de archivo del
+       editor: el texto existe para quien usa un lector y no ocupa sitio para quien no. */
+    .fc-build__solo-lectores {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .fc-build__validacion {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+
+    .fc-build__validacion-texto {
+      color: var(--text-body);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-normal);
+    }
+
+    .fc-build__avisos {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .fc-build__aviso {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+      padding: var(--space-2);
+      border-radius: var(--radius-sm);
+      background: var(--surface-sunken);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-normal);
+      color: var(--text-body);
+    }
+
+    /* La ruta es la del contrato —outputs[0].expression— y va en mono: es lo que el autor
+       pega en un informe, y lo que el servidor señala. */
+    .fc-build__ubicacion {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      color: var(--danger);
+    }
+
+    .fc-build__panel-titulo {
+      margin: 0;
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-bold);
+      letter-spacing: var(--ls-caps);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .fc-build__claves-lista {
       display: flex;
       flex-direction: column;
       gap: var(--space-1);
-      margin-bottom: var(--space-3);
-      padding: var(--space-3);
-      border-left: 3px solid var(--border-strong);
-      background: var(--surface-sunken);
-      border-radius: var(--radius-md);
-    }
-    .fc-build__funcion {
       margin: 0;
-      font-size: var(--fs-sm);
-      color: var(--text-body);
+      padding: 0;
+      list-style: none;
     }
+
+    .fc-build__clave {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .fc-build__clave-origen {
+      color: var(--text-faint);
+      font-size: var(--fs-2xs);
+    }
+
+    .fc-build__funciones {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .fc-build__funcion {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      color: var(--text-body);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-normal);
+    }
+
     .fc-build__firma {
       font-family: var(--font-mono);
       font-weight: var(--fw-semibold);
+      color: var(--text-strong);
     }
-    .fc-build__aviso {
+
+    .fc-build__advertencia {
       color: var(--text-faint);
     }
+
+    .fc-build__nota {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-normal);
+    }
+
     .fc-build__acciones {
       display: flex;
       gap: var(--space-2);
       flex-wrap: wrap;
       align-items: center;
     }
+
     .fc-build__estado {
       display: flex;
       gap: var(--space-2);
       align-items: center;
       flex-wrap: wrap;
+    }
+
+    .fc-build__estado-nota {
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
     }
   `,
 })
@@ -172,6 +465,8 @@ export class CalculatorBuilderComponent implements OnInit {
   private readonly api = inject(CalculatorsApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
+  /** Para llevar la vista al campo que señala un problema, sin tocar su valor. */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly state = signal<LoadState>('ready');
   protected readonly save = signal<SaveState>('idle');
@@ -208,6 +503,148 @@ export class CalculatorBuilderComponent implements OnInit {
     validations: new FormArray<FormGroup>([]),
     outputs: new FormArray<FormGroup>([]),
   });
+
+  /**
+   * El latido del formulario.
+   *
+   * `computed` memoriza, y `FormGroup.getRawValue()` no es una señal: sin algo que cambie, el
+   * resumen del panel se quedaría con los datos de la primera pulsación. Este contador sube con
+   * cada emisión de `valueChanges` y es de lo único que depende lo que se calcula leyendo el
+   * formulario.
+   */
+  private readonly latido = signal(0);
+
+  /** El borrador tal como está escrito ahora mismo, como señal (ver `readDraft`). */
+  private readonly borrador = computed<CalculatorDraft>(() => {
+    this.latido();
+    return this.readDraft();
+  });
+
+  /** Lo que la calculadora es, en una frase, para el panel: se recalcula al escribir. */
+  protected readonly resumen = computed(() => resumirDefinicion(this.borrador()));
+
+  /**
+   * Las claves que una fórmula puede referenciar, con su procedencia.
+   *
+   * Salen de las dos listas del propio formulario —las claves de los datos y las de los
+   * resultados—, así que la lista no puede discrepar de lo que la definición declara: si una
+   * clave está aquí, existe.
+   */
+  protected readonly claves = computed<{ key: string; origen: string }[]>(() => {
+    const draft = this.borrador();
+    const datos = draft.inputs
+      .filter((fila) => fila.key.trim() !== '')
+      .map((fila) => ({ key: fila.key.trim(), origen: `dato · ${fila.type}` }));
+    const salidas = draft.outputs
+      .filter((fila) => fila.key.trim() !== '')
+      .map((fila) => ({ key: fila.key.trim(), origen: 'salida' }));
+    return [...datos, ...salidas];
+  });
+
+  /** Solo las claves de los datos: son las que se insertan junto al campo de la fórmula. */
+  protected readonly clavesDeDatos = computed(() =>
+    this.claves()
+      .filter((clave) => clave.origen !== 'salida')
+      .map((clave) => clave.key),
+  );
+
+  /**
+   * Los indicadores que la calculadora ya usa, sin la arroba.
+   *
+   * `indicators_used` viene con la calculadora y es lo único que el cliente sabe de indicadores
+   * sin preguntar por ellos: el catálogo de vigencias no llega al constructor por ningún endpoint.
+   * Por eso la lista se ofrece como memoria de lo ya usado y no como catálogo: inventar nombres
+   * de indicadores sería peor que decir cómo se escriben.
+   */
+  protected readonly indicadores = computed(() =>
+    (this.editing()?.indicators_used ?? []).map((nombre) => nombre.replace(/^@/, '')),
+  );
+
+  /**
+   * En qué fórmula se insertan las claves del panel.
+   *
+   * Es un control propio y NO forma parte del formulario: no viaja al servidor ni entra en la
+   * definición, es el puntero de la herramienta de inserción. Se mueve al enfocar una ficha de
+   * resultado y al elegir en el desplegable «Insertar en».
+   */
+  protected readonly insertTarget = new FormControl('0', { nonNullable: true });
+  private readonly destino = signal(0);
+
+  protected readonly opcionesDestino = computed(() => {
+    const salidas = this.borrador().outputs;
+    return salidas.map((fila, index) => ({
+      value: String(index),
+      label:
+        fila.key.trim() === ''
+          ? `Resultado ${index + 1}`
+          : `Resultado ${index + 1} — ${fila.key.trim()}`,
+    }));
+  });
+
+  /** El índice de la fórmula que recibe las claves, o `-1` si todavía no hay ninguna. */
+  protected readonly destinoActivo = computed(() => {
+    const total = this.borrador().outputs.length;
+    if (total === 0) {
+      return -1;
+    }
+    const index = this.destino();
+    return index >= 0 && index < total ? index : total - 1;
+  });
+
+  /**
+   * El estado de la comprobación, en el vocabulario del panel (FR-046).
+   *
+   * `checking` existe porque una petición tarda: sin él, la pantalla sigue afirmando el veredicto
+   * anterior mientras el servidor ya está leyendo otra definición. Solo afecta a la etiqueta del
+   * panel: el texto del veredicto NO cambia con «Comprobando», para que la región viva que lo
+   * anuncia no hable en cada pausa de la escritura.
+   */
+  protected readonly checking = signal(false);
+
+  protected readonly validationLabel = computed(() => {
+    if (this.checking()) {
+      return 'Comprobando';
+    }
+    const veredicto = this.valid();
+    if (veredicto === null) {
+      return 'Sin comprobar';
+    }
+    if (veredicto) {
+      return 'Correcta';
+    }
+    const total = this.issues().length;
+    return total === 1 ? '1 aviso' : `${total} avisos`;
+  });
+
+  protected readonly validationTone = computed<BadgeTone>(() => {
+    if (this.checking()) {
+      return 'info';
+    }
+    const veredicto = this.valid();
+    if (veredicto === null) {
+      return 'neutral';
+    }
+    return veredicto ? 'success' : 'warning';
+  });
+
+  protected readonly validationText = computed(() => {
+    const veredicto = this.valid();
+    if (veredicto === true) {
+      return 'La definición se puede analizar: los datos, las reglas y las fórmulas están bien escritos.';
+    }
+    if (veredicto === false) {
+      return 'Hay algo que corregir antes de guardar. Cada problema señala dónde está.';
+    }
+    return 'Todavía no se ha comprobado. Se comprueba sola al dejar de escribir.';
+  });
+
+  public constructor() {
+    // El desplegable y el puntero son la misma cosa vista de dos maneras: quien elige «Resultado
+    // 2» en el panel está moviendo el destino, y quien enfoca la fórmula del 2 también.
+    this.insertTarget.valueChanges.subscribe((value) => {
+      this.destino.set(parseInt(value, 10) || 0);
+    });
+  }
 
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('calculatorId');
@@ -289,9 +726,45 @@ export class CalculatorBuilderComponent implements OnInit {
     return calculatorStateHelp(state);
   }
 
-  /** El texto de un problema, con su ubicación delante. */
-  protected describe(issue: DefinitionIssue): string {
-    return describeIssue(issue);
+  /**
+   * El texto de un problema, con su ubicación delante.
+   *
+   * Se compone en la plantilla a partir de las dos mitades para poder separarlas —la ruta en
+   * mono, el mensaje en prosa—, pero el conjunto es el mismo que describía `describeIssue`.
+   */
+  protected rutaDe(issue: DefinitionIssue): string {
+    return issue.location.trim() === '' ? 'definición' : issue.location.trim();
+  }
+
+  /**
+   * Si un problema se puede señalar en un campo de esta pantalla.
+   *
+   * El servidor manda la ruta del contrato (`outputs[0].expression`); `issueControlPath` la
+   * traduce a la del `FormArray`, y solo entonces tiene sentido ofrecer «ir al campo». Un problema
+   * sin ruta traducible —o de la definición entera— no se puede resaltar en ningún sitio, y
+   * llevaría a un campo al azar, que es peor que no llevar a ninguno.
+   */
+  protected tieneCampo(issue: DefinitionIssue): boolean {
+    return issueControlPath(issue.location) !== null;
+  }
+
+  /** Lleva el foco —y la vista— al campo que el servidor señaló. */
+  protected irAlCampo(issue: DefinitionIssue): void {
+    const path = issueControlPath(issue.location);
+    if (path === null) {
+      return;
+    }
+    const [lista, index] = path.split('.');
+    const fila = this.host.nativeElement.querySelector<HTMLElement>(
+      `[data-fila="${lista}.${index}"]`,
+    );
+    if (fila === null) {
+      return;
+    }
+    fila.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // El primer control de la ficha es el que el autor quiere corregir; el foco lo pone en el
+    // campo, que es lo que hace falta para teclear. No se escribe en el DOM: se enfoca.
+    fila.querySelector<HTMLElement>('input, select')?.focus();
   }
 
   /** El error de un campo concreto, si el servidor lo señaló (FR-046). */
@@ -300,15 +773,46 @@ export class CalculatorBuilderComponent implements OnInit {
     return issue?.message;
   }
 
+  /** La clave que hay escrita en una ficha, para su cabecera (en mono). */
+  protected claveDe(lista: 'inputs' | 'outputs', index: number): string {
+    const grupo = lista === 'inputs' ? this.inputs.at(index) : this.outputs.at(index);
+    return String(grupo?.get('key')?.value ?? '').trim();
+  }
+
+  /** Marca una ficha de resultado como destino de las claves que se insertan. */
+  protected enfocarDestino(index: number): void {
+    this.destino.set(index);
+    if (this.insertTarget.value !== String(index)) {
+      this.insertTarget.setValue(String(index));
+    }
+  }
+
   /**
-   * Los problemas que no apuntan a un campo concreto.
+   * Inserta una clave al final de una fórmula.
    *
-   * Se enseñan en el panel general. Un problema sin ubicación de fila —o con una que esta pantalla
-   * no sabe traducir— no se puede resaltar en ningún sitio, y enseñarlo dos veces o inventarle un
-   * campo sería peor que enseñarlo una vez sin marca.
+   * Se escribe en el CONTROL y no en el DOM: el valor del formulario es lo que se manda al
+   * servidor y lo que dispara la comprobación en vivo, así que tocar el `<input>` a mano dejaría
+   * las dos cosas en desacuerdo. Se añade al final —y no en el cursor— porque mover el cursor
+   * exige manipular el elemento, y una fórmula es corta: lo que se inserta se ve.
    */
-  protected generalIssues(): DefinitionIssue[] {
-    return this.issues().filter((issue) => issueControlPath(issue.location) === null);
+  protected insertarClave(index: number, token: string): void {
+    const grupo = this.outputs.at(index);
+    const control = grupo?.get('expression');
+    if (!(control instanceof FormControl)) {
+      return;
+    }
+    const actual = String(control.value ?? '');
+    const separador = actual === '' || /[\s(+\-*/,]$/.test(actual) ? '' : ' ';
+    control.setValue(`${actual}${separador}${token}`);
+    control.markAsDirty();
+  }
+
+  /** Inserta en la fórmula que esté marcada como destino ahora mismo. */
+  protected insertarEnActiva(token: string): void {
+    const index = this.destinoActivo();
+    if (index >= 0) {
+      this.insertarClave(index, token);
+    }
   }
 
   /** Pregunta al servidor ahora mismo, sin esperar al retardo (FR-046). */
@@ -421,15 +925,24 @@ export class CalculatorBuilderComponent implements OnInit {
    * escuchar por campo perdería justo los cambios que más importan.
    */
   private watchForChanges(): void {
-    this.form.valueChanges.pipe(debounceTime(LIVE_VALIDATION_MS), distinctUntilChanged()).subscribe(() => {
-      this.askTheServer();
+    // El resumen y las claves del panel se leen del formulario, así que necesitan saber cuándo
+    // cambió: el latido es esa señal (ver el campo `latido`).
+    this.form.valueChanges.subscribe(() => {
+      this.latido.update((valor) => valor + 1);
     });
+    this.form.valueChanges
+      .pipe(debounceTime(LIVE_VALIDATION_MS), distinctUntilChanged())
+      .subscribe(() => {
+        this.askTheServer();
+      });
   }
 
   private askTheServer(): void {
     const body = toWriteBody(this.readDraft());
+    this.checking.set(true);
     this.api.validate(body).subscribe({
       next: (report) => {
+        this.checking.set(false);
         this.valid.set(report.valid);
         this.issues.set(report.errors);
       },
@@ -437,6 +950,7 @@ export class CalculatorBuilderComponent implements OnInit {
         // Un fallo de red no convierte la definición en inválida: se deja el último veredicto y
         // se calla. Afirmar «tiene problemas» cuando el problema es la conexión sería mentir
         // sobre el trabajo del autor, y el aviso de la conexión ya lo da el guardado.
+        this.checking.set(false);
         this.valid.set(null);
       },
     });

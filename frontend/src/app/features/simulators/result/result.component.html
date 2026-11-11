@@ -1,4 +1,11 @@
 <fc-module-box title="Resultado" accent="success">
+  <!--
+    El resultado es la pieza que el usuario vino a buscar, así que manda en la jerarquía:
+    la fila PRINCIPAL se dibuja como un titular —etiqueta en versalitas encima, cifra en
+    cuerpo de titular debajo— y las demás quedan como filas secundarias alineadas a la
+    derecha. Sigue siendo una `<dl>` de pares etiqueta/valor, que es lo que hace legible
+    una cifra: `us2-simuladores.spec.ts` afirma que el PRIMER `dd.fc-num` lleva el peso.
+  -->
   <dl class="fc-result">
     @for (row of rows(); track row.label; let first = $first) {
       <div class="fc-result__row" [class.fc-result__row--primary]="first">

@@ -161,10 +161,16 @@ test('las pantallas del portal son recorribles por teclado y legibles', { tag: '
 
     // El botón nace deshabilitado: hasta que no se responde no es alcanzable, así que
     // la comprobación se hace sobre la pantalla ya respondida, que es la que se usa.
-    const fieldsets = page.locator('fieldset');
-    const total = await fieldsets.count();
-    for (let index = 0; index < total; index += 1) {
-      await fieldsets.nth(index).locator('input[type="radio"]').first().check();
+    // Se responde un paso cada vez: la pantalla sirve una pregunta por paso y el envío
+    // solo aparece en el último, al que se llega con «Siguiente».
+    const submit = page.getByRole('button', { name: 'Enviar respuestas' });
+    const next = page.getByRole('button', { name: 'Siguiente' });
+    for (let step = 0; step < 100; step += 1) {
+      await page.locator('fieldset').first().locator('input[type="radio"]').first().check();
+      if (await submit.isVisible()) {
+        break;
+      }
+      await next.click();
     }
 
     await expectScreenIsAccessible(page, ['Enviar respuestas']);

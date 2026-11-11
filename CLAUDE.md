@@ -33,13 +33,18 @@ datos. Requisitos FR-086…FR-123, criterios SC-027…SC-037, decisiones D-26…
   el marco que la rodea. El grupo editorial se migra **el último**.
 - Migración **pantalla por pantalla agrupada por UI kit** (D-28), desplegando kit completo:
   acceso → aprendizaje → simuladores → perfil → editorial.
-- **Estado (2026-11-01, rama `development`, `staging` intacta en `104b41d`)**: tokens v2,
-  las 19 primitivas y las pantallas de acceso, aprendizaje, simuladores, perfil y
-  administración ya migradas; editorial (solo el marco, FR-123) es lo último que queda. Las
-  cifras que sostienen esto: 59/59 e2e sin omisiones, 311/311 unitarias, build limpio,
-  design-debt 0. Lección que el informe debe recoger: `npm run build` no demuestra que una
-  página se renderice —la máscara del logotipo pasaba el build y rompía el servidor de
-desarrollo—, así que el juicio visual es una prueba, no un adorno.
+- **Estado (2026-11-17, rama `development`, `staging` intacta en `104b41d`)**: tokens v2, las 19
+  primitivas y las pantallas de acceso, aprendizaje, simuladores, perfil, administración y editorial
+  ya migradas, más la vuelta de trece observaciones del autor (navegación agrupada, catálogo en
+  filas con miniatura 2:1, constructor en dos columnas con panel pegajoso, cuestionario de una
+  pregunta por paso, perfil en cuatro bloques, marco editorial de una sola superficie de escritura).
+  Las cifras que sostienen esto: 61/61 e2e sin omisiones, 326/326 unitarias, build limpio,
+  design-debt 0, cobertura 79,34 % de sentencias. La aplicación desplegada sigue sirviendo el bundle
+  anterior: la vuelta de diseño no se ha desplegado. Lección que el informe recoge ahora dos veces:
+  `npm run build` no demuestra que una página se renderice —la máscara del logotipo pasaba el build y
+  rompía el servidor de desarrollo— y una captura tampoco: el panel del constructor salía cortado por
+  el cosido de `position: sticky`, no por la página. El juicio visual es una prueba, y el instrumento
+  que mide también se mide.
 
 ## Feature en curso: Constructor de Calculadoras y Administración (`002-calculator-builder-content-admin`)
 

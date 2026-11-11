@@ -54,6 +54,16 @@ export interface ArticleImageRef {
   image_id: string;
 }
 
+/**
+ * `image_id` vacío = quitar la portada (ver `SetArticleCover`). Los dos identificadores
+ * son obligatorios en su forma: el artículo es un UUID y la imagen un SHA-256 de 64
+ * dígitos hexadecimales; un valor con otra forma es `INVALID_ARGUMENT`, no un 404.
+ */
+export interface SetArticleCoverRequest {
+  article_id: string;
+  image_id: string;
+}
+
 export interface ArticleImage {
   image_id: string;
   article_id: string;
@@ -166,6 +176,24 @@ export interface ArticleVersion {
    * un mensaje de error, un lugar donde arreglarlo.
    */
   body_doc: string;
+  /**
+   * Portada del ARTÍCULO —no de esta versión—: `articles.cover_image_id`, es decir el
+   * SHA-256 de la imagen que se sirve con `GET /media/images/{image_id}`. VACÍO ⇒ el
+   * artículo no tiene portada, que es el estado por defecto: es opcional y solo la fija
+   * el flujo editorial (`SetArticleCover`).
+   *
+   * VIVE AQUÍ, además de en `Article`, porque esta es la vista que el EDITOR consume.
+   * El editor de artículos se nutre de las respuestas de versión (`CreateDraft`,
+   * `UpdateDraft`, `ListVersions`), y `Article` es la proyección PUBLICADA, que ni
+   * siquiera se puede pedir mientras el artículo está en borrador. Sin este campo,
+   * reabrir un borrador con portada dejaría el bloque de portada vacío y el usuario
+   * leería un dato falso sobre su propio artículo.
+   *
+   * Es el MISMO valor que el campo 9 de `Article`, un atributo del artículo repetido en
+   * dos vistas, no dos atributos que puedan divergir: publicar una revisión del cuerpo no
+   * cambia la portada.
+   */
+  cover_image_id: string;
 }
 
 export interface CreateDraftRequest {
@@ -248,6 +276,17 @@ export interface Article {
    * Vacío ⇒ la versión es anterior al documento de bloques y el lector cae a `body`.
    */
   body_doc: string;
+  /**
+   * Portada opcional del catálogo: `article_images.id`, que ES el SHA-256 del contenido y
+   * por tanto se sirve tal cual con `GET /media/images/{image_id}`.
+   *
+   * VACÍO si el artículo no tiene portada — que es el estado por defecto, porque la portada
+   * es opcional y solo la fija el flujo editorial. Va al final y con número nuevo (9) para
+   * no alterar los campos existentes: un consumidor anterior a este campo lo ignora.
+   * No sustituye a las imágenes del CUERPO, que viven en los nodos `imagen` de `body_doc`
+   * y pertenecen a una versión concreta; la portada pertenece al artículo.
+   */
+  cover_image_id: string;
 }
 
 export interface Quiz {
@@ -688,6 +727,82 @@ export const ArticleImageRef: MessageFns<ArticleImageRef> = {
   },
   fromPartial<I extends Exact<DeepPartial<ArticleImageRef>, I>>(object: I): ArticleImageRef {
     const message = createBaseArticleImageRef();
+    message.image_id = object.image_id ?? "";
+    return message;
+  },
+};
+
+function createBaseSetArticleCoverRequest(): SetArticleCoverRequest {
+  return { article_id: "", image_id: "" };
+}
+
+export const SetArticleCoverRequest: MessageFns<SetArticleCoverRequest> = {
+  encode(message: SetArticleCoverRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.article_id !== "") {
+      writer.uint32(10).string(message.article_id);
+    }
+    if (message.image_id !== "") {
+      writer.uint32(18).string(message.image_id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetArticleCoverRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSetArticleCoverRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.article_id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.image_id = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SetArticleCoverRequest {
+    return {
+      article_id: isSet(object.article_id) ? globalThis.String(object.article_id) : "",
+      image_id: isSet(object.image_id) ? globalThis.String(object.image_id) : "",
+    };
+  },
+
+  toJSON(message: SetArticleCoverRequest): unknown {
+    const obj: any = {};
+    if (message.article_id !== "") {
+      obj.article_id = message.article_id;
+    }
+    if (message.image_id !== "") {
+      obj.image_id = message.image_id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetArticleCoverRequest>, I>>(base?: I): SetArticleCoverRequest {
+    return SetArticleCoverRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetArticleCoverRequest>, I>>(object: I): SetArticleCoverRequest {
+    const message = createBaseSetArticleCoverRequest();
+    message.article_id = object.article_id ?? "";
     message.image_id = object.image_id ?? "";
     return message;
   },
@@ -1637,6 +1752,7 @@ function createBaseArticleVersion(): ArticleVersion {
     published_at: "",
     body: "",
     body_doc: "",
+    cover_image_id: "",
   };
 }
 
@@ -1671,6 +1787,9 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
     }
     if (message.body_doc !== "") {
       writer.uint32(82).string(message.body_doc);
+    }
+    if (message.cover_image_id !== "") {
+      writer.uint32(90).string(message.cover_image_id);
     }
     return writer;
   },
@@ -1762,6 +1881,14 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
           message.body_doc = reader.string();
           continue;
         }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.cover_image_id = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1783,6 +1910,7 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
       published_at: isSet(object.published_at) ? globalThis.String(object.published_at) : "",
       body: isSet(object.body) ? globalThis.String(object.body) : "",
       body_doc: isSet(object.body_doc) ? globalThis.String(object.body_doc) : "",
+      cover_image_id: isSet(object.cover_image_id) ? globalThis.String(object.cover_image_id) : "",
     };
   },
 
@@ -1818,6 +1946,9 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
     if (message.body_doc !== "") {
       obj.body_doc = message.body_doc;
     }
+    if (message.cover_image_id !== "") {
+      obj.cover_image_id = message.cover_image_id;
+    }
     return obj;
   },
 
@@ -1836,6 +1967,7 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
     message.published_at = object.published_at ?? "";
     message.body = object.body ?? "";
     message.body_doc = object.body_doc ?? "";
+    message.cover_image_id = object.cover_image_id ?? "";
     return message;
   },
 };
@@ -2362,6 +2494,7 @@ function createBaseArticle(): Article {
     quiz_ids: [],
     category_id: "",
     body_doc: "",
+    cover_image_id: "",
   };
 }
 
@@ -2390,6 +2523,9 @@ export const Article: MessageFns<Article> = {
     }
     if (message.body_doc !== "") {
       writer.uint32(66).string(message.body_doc);
+    }
+    if (message.cover_image_id !== "") {
+      writer.uint32(74).string(message.cover_image_id);
     }
     return writer;
   },
@@ -2465,6 +2601,14 @@ export const Article: MessageFns<Article> = {
           message.body_doc = reader.string();
           continue;
         }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.cover_image_id = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -2484,6 +2628,7 @@ export const Article: MessageFns<Article> = {
       quiz_ids: globalThis.Array.isArray(object?.quiz_ids) ? object.quiz_ids.map((e: any) => globalThis.String(e)) : [],
       category_id: isSet(object.category_id) ? globalThis.String(object.category_id) : "",
       body_doc: isSet(object.body_doc) ? globalThis.String(object.body_doc) : "",
+      cover_image_id: isSet(object.cover_image_id) ? globalThis.String(object.cover_image_id) : "",
     };
   },
 
@@ -2513,6 +2658,9 @@ export const Article: MessageFns<Article> = {
     if (message.body_doc !== "") {
       obj.body_doc = message.body_doc;
     }
+    if (message.cover_image_id !== "") {
+      obj.cover_image_id = message.cover_image_id;
+    }
     return obj;
   },
 
@@ -2529,6 +2677,7 @@ export const Article: MessageFns<Article> = {
     message.quiz_ids = object.quiz_ids?.map((e) => e) || [];
     message.category_id = object.category_id ?? "";
     message.body_doc = object.body_doc ?? "";
+    message.cover_image_id = object.cover_image_id ?? "";
     return message;
   },
 };
@@ -4383,6 +4532,27 @@ export const LearningServiceService = {
     responseSerialize: (value: GetArticleImageResponse) => Buffer.from(GetArticleImageResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer) => GetArticleImageResponse.decode(value),
   },
+  /**
+   * Portada del artículo en el catálogo (la miniatura del listado).
+   *
+   * Es un atributo del ARTÍCULO y no de la versión: la portada identifica al artículo en
+   * una rejilla, y publicar una revisión del cuerpo no debe dejar la miniatura en blanco
+   * hasta que alguien vuelva a elegirla. `image_id` vacío QUITA la portada — es una
+   * asignación completa, no un parcheo — y la imagen debe pertenecer al artículo.
+   *
+   * La autorización es la misma que la de `UploadArticleImage` (editor o coordinador
+   * editorial) y la impone el Gateway antes de enrutar (FR-081): el servicio no conoce
+   * roles, igual que no los conoce al guardar una imagen del cuerpo.
+   */
+  setArticleCover: {
+    path: "/fintcart.learning.v1.LearningService/SetArticleCover",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: SetArticleCoverRequest) => Buffer.from(SetArticleCoverRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer) => SetArticleCoverRequest.decode(value),
+    responseSerialize: (value: OpResult) => Buffer.from(OpResult.encode(value).finish()),
+    responseDeserialize: (value: Buffer) => OpResult.decode(value),
+  },
   /** Cuestionarios (FR-009). */
   getQuiz: {
     path: "/fintcart.learning.v1.LearningService/GetQuiz",
@@ -4526,6 +4696,19 @@ export interface LearningServiceServer extends UntypedServiceImplementation {
    */
   uploadArticleImage: handleUnaryCall<UploadArticleImageRequest, ArticleImage>;
   getArticleImage: handleUnaryCall<ArticleImageRef, GetArticleImageResponse>;
+  /**
+   * Portada del artículo en el catálogo (la miniatura del listado).
+   *
+   * Es un atributo del ARTÍCULO y no de la versión: la portada identifica al artículo en
+   * una rejilla, y publicar una revisión del cuerpo no debe dejar la miniatura en blanco
+   * hasta que alguien vuelva a elegirla. `image_id` vacío QUITA la portada — es una
+   * asignación completa, no un parcheo — y la imagen debe pertenecer al artículo.
+   *
+   * La autorización es la misma que la de `UploadArticleImage` (editor o coordinador
+   * editorial) y la impone el Gateway antes de enrutar (FR-081): el servicio no conoce
+   * roles, igual que no los conoce al guardar una imagen del cuerpo.
+   */
+  setArticleCover: handleUnaryCall<SetArticleCoverRequest, OpResult>;
   /** Cuestionarios (FR-009). */
   getQuiz: handleUnaryCall<QuizRef, Quiz>;
   /**
@@ -4744,6 +4927,33 @@ export interface LearningServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetArticleImageResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Portada del artículo en el catálogo (la miniatura del listado).
+   *
+   * Es un atributo del ARTÍCULO y no de la versión: la portada identifica al artículo en
+   * una rejilla, y publicar una revisión del cuerpo no debe dejar la miniatura en blanco
+   * hasta que alguien vuelva a elegirla. `image_id` vacío QUITA la portada — es una
+   * asignación completa, no un parcheo — y la imagen debe pertenecer al artículo.
+   *
+   * La autorización es la misma que la de `UploadArticleImage` (editor o coordinador
+   * editorial) y la impone el Gateway antes de enrutar (FR-081): el servicio no conoce
+   * roles, igual que no los conoce al guardar una imagen del cuerpo.
+   */
+  setArticleCover(
+    request: SetArticleCoverRequest,
+    callback: (error: ServiceError | null, response: OpResult) => void,
+  ): ClientUnaryCall;
+  setArticleCover(
+    request: SetArticleCoverRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: OpResult) => void,
+  ): ClientUnaryCall;
+  setArticleCover(
+    request: SetArticleCoverRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: OpResult) => void,
   ): ClientUnaryCall;
   /** Cuestionarios (FR-009). */
   getQuiz(request: QuizRef, callback: (error: ServiceError | null, response: Quiz) => void): ClientUnaryCall;

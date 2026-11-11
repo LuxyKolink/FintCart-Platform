@@ -1,12 +1,28 @@
 /*
- * Formulario de una calculadora (T045/T050). Tres zonas: riel, formulario con su
- * resultado, y resumen de las últimas simulaciones. Igual que el catálogo, bajo `--bp-md`
- * el riel se vuelve horizontal (en su propia hoja) y el resumen baja.
+ * Formulario de una calculadora (T045/T050, rediseño de la jerarquía).
+ *
+ * Tres zonas: riel, bloque de captura con su resultado, y resumen de las últimas
+ * simulaciones. Igual que el catálogo, bajo `--bp-md` el riel se vuelve horizontal (en su
+ * propia hoja) y el resumen baja.
+ *
+ * LO QUE CAMBIÓ Y POR QUÉ:
+ *
+ *  - El bloque de captura va AGRUPADO (`__groups`): importes y plazo primero, tasas
+ *    después, con un título en versalitas que separa los dos bloques. Antes era una
+ *    rejilla plana de cinco campos donde la tasa —la cifra que más se equivoca— caía en
+ *    cualquier posición.
+ *  - La acción vive en una banda `position: sticky` pegada al borde inferior del
+ *    formulario, así que «Calcular» está siempre a la vista mientras se rellena, sin
+ *    desplazamientos programados ni un botón flotante duplicado.
+ *  - Los valores del resumen del historial se miden por contenido (`justify-items: start`):
+ *    una cifra nunca se recorta (nota N-15).
  */
 
 .fc-sim {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 260px;
+  /* Los dos rieles usan los tokens de rail del sistema, no anchos propios: la rejilla del
+     portal es una sola escala (`tokens/spacing.css`). */
+  grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right);
   grid-template-areas: 'rail center aside';
   gap: var(--space-4);
   align-items: start;
@@ -30,6 +46,8 @@
   min-width: 0;
 }
 
+/* ── cabecera de la calculadora ───────────────────────────────────────────── */
+
 .fc-sim__head {
   display: flex;
   flex-direction: column;
@@ -39,6 +57,7 @@
 .fc-sim__title {
   margin: 0;
   font-size: var(--fs-2xl);
+  /* FR-120: un nombre largo se parte antes que desbordar la columna. */
   overflow-wrap: anywhere;
 }
 
@@ -54,10 +73,12 @@
   gap: var(--space-2);
 }
 
+/* ── bloque de captura ─────────────────────────────────────────────────────── */
+
 .fc-sim__form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding: var(--space-4);
   background: var(--surface-card);
   border: var(--border-hairline) solid var(--border-default);
@@ -65,13 +86,70 @@
   box-shadow: var(--shadow-xs);
 }
 
+.fc-sim__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.fc-sim__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.fc-sim__group-title {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: var(--border-hairline) dotted var(--border-default);
+  font-family: var(--font-sans);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
 .fc-sim__fields {
   display: grid;
-  /* Dos columnas cuando hay ancho; una sola en un móvil. Nunca una columna más estrecha
-     que el propio campo, que es lo que haría que un monto no cupiera. */
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  /*
+   * Una sola columna de base —y por tanto en un móvil de 360 px—: el campo ocupa todo el
+   * ancho disponible y no hay una segunda columna que estreche un importe.
+   */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3) var(--space-4);
+  min-width: 0;
 }
+
+/* Dos columnas desde `--bp-md` (768 px, ver `tokens/breakpoints.css`). El literal va
+   escrito porque las propiedades personalizadas no se resuelven dentro de `@media`. */
+@media (min-width: 768px) {
+  .fc-sim__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Banda de la acción, pegada al borde inferior del formulario mientras este está en
+ * pantalla. Los márgenes negativos la sacan del relleno de la tarjeta para que nada se
+ * cuele por los lados al desplazarse, y su fondo opaco tapa lo que pasa por debajo.
+ */
+.fc-sim__submit {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-4) * -1);
+  margin-bottom: calc(var(--space-4) * -1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-card);
+  border-top: var(--border-hairline) solid var(--border-default);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+/* ── pie y estados ─────────────────────────────────────────────────────────── */
 
 .fc-sim__foot {
   display: flex;
@@ -90,6 +168,25 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * Texto solo para lectores de pantalla: la región `aria-live` del resultado. Existe
+ * siempre —vacía hasta que hay cifras— porque una región que nace con el contenido no se
+ * anuncia: el lector tiene que estar escuchándola de antes.
+ */
+.fc-sim__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── últimas simulaciones (riel derecho) ──────────────────────────────────── */
+
 .fc-sim__more {
   font-size: var(--fs-xs);
 }
@@ -100,13 +197,18 @@
   padding: 0;
 }
 
+/*
+ * Cada entrada se lee en dos líneas: nombre y hora arriba, cifra debajo. `justify-items:
+ * start` mide cada pieza por su contenido —la cifra toma exactamente su ancho, sin caja
+ * sobrante que la delimite— y la hora se pega al borde derecho.
+ */
 .fc-sim__recent-item {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: start;
   align-items: baseline;
   gap: var(--space-1) var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--fs-xs);
+  padding: var(--space-3);
 }
 
 .fc-sim__recent-item + .fc-sim__recent-item {
@@ -114,30 +216,49 @@
 }
 
 .fc-sim__recent-label {
+  font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
   color: var(--text-strong);
-}
-
-.fc-sim__recent-value {
-  color: var(--text-body);
+  overflow-wrap: anywhere;
 }
 
 .fc-sim__recent-time {
-  margin-left: auto;
+  justify-self: end;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
+  white-space: nowrap;
 }
+
+.fc-sim__recent-value {
+  grid-column: 1 / -1;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-body);
+  white-space: nowrap;
+}
+
+.fc-sim__aside-foot {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: var(--border-hairline) solid var(--border-subtle);
+}
+
+.fc-sim__aside-link {
+  font-size: var(--fs-xs);
+  color: var(--text-link);
+}
+
+/* ── degradación ──────────────────────────────────────────────────────────── */
 
 /* Bajo `--bp-lg` cae primero el resumen; bajo `--bp-md`, el riel pasa arriba y horizontal. */
 @media (max-width: 1023.98px) {
   .fc-sim {
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: var(--rail-left) minmax(0, 1fr);
+    /* El resumen baja a la columna del formulario, no a todo el ancho: alineado con la
+       tarjeta de captura se lee como su continuación; estirado de borde a borde, como un
+       pie suelto lleno de huecos. */
     grid-template-areas:
       'rail center'
-      'aside aside';
-  }
-
-  .fc-sim__aside {
-    max-width: 460px;
+      '. aside';
   }
 }
 
@@ -156,5 +277,16 @@
 
   .fc-sim__form {
     padding: var(--space-3);
+  }
+
+  /* La banda de la acción sigue al relleno del formulario en móvil. */
+  .fc-sim__submit {
+    margin-inline: calc(var(--space-3) * -1);
+    margin-bottom: calc(var(--space-3) * -1);
+    padding: var(--space-3);
+  }
+
+  .fc-sim__groups {
+    gap: var(--space-4);
   }
 }

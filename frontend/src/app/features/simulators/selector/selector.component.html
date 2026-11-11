@@ -10,6 +10,35 @@
       </p>
     </header>
 
+    <!--
+      LA LISTA ES LA PROTAGONISTA. Antes esta pantalla solo ofrecía el riel de enlaces y una
+      tarjeta de instrucciones: quien llegaba no sabía qué había disponible sin recorrer el
+      riel nombre a nombre. Aquí cada calculadora se presenta con su nombre y con lo que ya
+      dice la configuración sobre para qué sirve (`description`), sin inventar iconos ni
+      categorías que la definición no declare (research D-32, nota N-15).
+
+      NO SON ENLACES, A PROPÓSITO: el riel es la navegación y es donde cada nombre aparece
+      como enlace UNA sola vez. `us2-simuladores.spec.ts` selecciona
+      `getByRole('link', { name: 'Crédito' })`, que coincide por subcadena; una segunda
+      tarjeta enlazada con el mismo nombre resolvería a dos elementos y el recorrido
+      fallaría por ambigüedad (nota N-13).
+    -->
+    <fc-card>
+      <h2 class="fc-sims__section">Calculadoras disponibles</h2>
+
+      <ul class="fc-sims__calc-list">
+        @for (calculator of calculators; track calculator.calcType; let index = $index) {
+          <li class="fc-sims__calc">
+            <span class="fc-sims__calc-index" aria-hidden="true">{{ index + 1 }}</span>
+            <div class="fc-sims__calc-body">
+              <h3 class="fc-sims__calc-name">{{ calculator.label }}</h3>
+              <p class="fc-sims__calc-desc">{{ calculator.description }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </fc-card>
+
     <fc-card>
       <h2 class="fc-sims__section">Cómo funciona</h2>
       <ol class="fc-sims__steps">

@@ -1,123 +1,193 @@
 <!--
-  Editor de texto enriquecido (T131, T132).
+  Editor de texto enriquecido (T131, T132, 003).
 
-  La barra de herramientas es `role="toolbar"` y cada botón declara su estado con
-  `aria-pressed`, no solo con color: un botón que solo cambia de color no dice si está
-  activo a quien no ve el color, y el estado de un formato es justo lo que hay que saber.
+  La barra es `role="toolbar"`, cada grupo es un `role="group"` con nombre y cada botón
+  declara su estado con `aria-pressed`, no solo con color: un botón que solo cambia de fondo
+  no dice si está activo a quien no ve el fondo, y el estado de un formato es justo lo que
+  hay que saber. Los botones llevan `aria-label` y no solo el icono: los símbolos de la barra
+  (B, I, H2) son texto, y el nombre accesible tiene que decir qué hacen.
 
-  Los botones llevan `aria-label` y no solo el icono: los símbolos de la barra (B, I, H2)
-  son texto, y el nombre accesible tiene que decir qué hacen.
+  La barra se queda pegada arriba (`sticky`) porque el lienzo es largo: cambiar un párrafo en
+  H3 a media página no debería obligar a subir a buscarlo.
+
+  Los nombres de las acciones son los que usan las pruebas y los lectores de pantalla
+  («Negrita», «Lista con viñetas», «Insertar un enlace»…). No se cambian para que encajen
+  mejor con el diseño: cambiarlos rompería la única garantía que ata el aspecto al
+  comportamiento.
 -->
 <div class="fc-rte" [class.fc-rte--invalid]="invalid()">
   <div class="fc-rte__toolbar" role="toolbar" aria-label="Formato del texto">
-    <button
-      type="button"
-      class="fc-rte__btn"
-      [class.fc-rte__btn--on]="estaActivo('negrita')"
-      [attr.aria-pressed]="estaActivo('negrita')"
-      aria-label="Negrita"
-      (click)="alternarNegrita()"
-    >
-      <strong aria-hidden="true">B</strong>
-    </button>
-    <button
-      type="button"
-      class="fc-rte__btn"
-      [class.fc-rte__btn--on]="estaActivo('cursiva')"
-      [attr.aria-pressed]="estaActivo('cursiva')"
-      aria-label="Cursiva"
-      (click)="alternarCursiva()"
-    >
-      <em aria-hidden="true">I</em>
-    </button>
+    <!-- Estructura: el tipo de bloque actual, convertible en un solo gesto. -->
+    <div class="fc-rte__grupo" role="group" aria-label="Estructura">
+      <label class="fc-rte__etiqueta" for="fc-rte-bloque">Tipo de bloque</label>
+      <select
+        id="fc-rte-bloque"
+        class="fc-rte__bloque"
+        [value]="tipoDeBloque()"
+        (change)="cambiarTipoDeBloque($event)"
+      >
+        <option value="parrafo">Párrafo</option>
+        @for (nivel of niveles; track nivel) {
+          <option [value]="'h' + nivel">Encabezado {{ nivel }}</option>
+        }
+      </select>
 
-    @for (nivel of niveles; track nivel) {
       <button
         type="button"
         class="fc-rte__btn"
-        [class.fc-rte__btn--on]="estaActivo('h' + nivel)"
-        [attr.aria-pressed]="estaActivo('h' + nivel)"
-        [attr.aria-label]="'Encabezado de nivel ' + nivel"
-        (click)="alternarEncabezado(nivel)"
+        [class.fc-rte__btn--on]="estaActivo('parrafo')"
+        [attr.aria-pressed]="estaActivo('parrafo')"
+        aria-label="Párrafo"
+        (click)="convertirEnParrafo()"
       >
-        <span aria-hidden="true">H{{ nivel }}</span>
+        <span aria-hidden="true">¶</span>
       </button>
-    }
+      @for (nivel of niveles; track nivel) {
+        <button
+          type="button"
+          class="fc-rte__btn"
+          [class.fc-rte__btn--on]="estaActivo('h' + nivel)"
+          [attr.aria-pressed]="estaActivo('h' + nivel)"
+          [attr.aria-label]="'Encabezado de nivel ' + nivel"
+          (click)="alternarEncabezado(nivel)"
+        >
+          <span aria-hidden="true">H{{ nivel }}</span>
+        </button>
+      }
+    </div>
 
-    <button
-      type="button"
-      class="fc-rte__btn"
-      [class.fc-rte__btn--on]="estaActivo('vinietas')"
-      [attr.aria-pressed]="estaActivo('vinietas')"
-      aria-label="Lista con viñetas"
-      (click)="alternarVinietas()"
-    >
-      <span aria-hidden="true">•</span>
-    </button>
-    <button
-      type="button"
-      class="fc-rte__btn"
-      [class.fc-rte__btn--on]="estaActivo('numerada')"
-      [attr.aria-pressed]="estaActivo('numerada')"
-      aria-label="Lista numerada"
-      (click)="alternarNumerada()"
-    >
-      <span aria-hidden="true">1.</span>
-    </button>
+    <span class="fc-rte__separador" aria-hidden="true"></span>
 
-    <button
-      type="button"
-      class="fc-rte__btn"
-      [class.fc-rte__btn--on]="estaActivo('enlace')"
-      [attr.aria-pressed]="estaActivo('enlace')"
-      aria-label="Insertar un enlace"
-      (click)="abrirPanelEnlace()"
-    >
-      <span aria-hidden="true">🔗</span>
-    </button>
+    <!-- Formato de la selección. -->
+    <div class="fc-rte__grupo" role="group" aria-label="Formato">
+      <button
+        type="button"
+        class="fc-rte__btn"
+        [class.fc-rte__btn--on]="estaActivo('negrita')"
+        [attr.aria-pressed]="estaActivo('negrita')"
+        aria-label="Negrita"
+        (click)="alternarNegrita()"
+      >
+        <strong aria-hidden="true">B</strong>
+      </button>
+      <button
+        type="button"
+        class="fc-rte__btn"
+        [class.fc-rte__btn--on]="estaActivo('cursiva')"
+        [attr.aria-pressed]="estaActivo('cursiva')"
+        aria-label="Cursiva"
+        (click)="alternarCursiva()"
+      >
+        <em aria-hidden="true">I</em>
+      </button>
+    </div>
 
-    <!--
-      El archivo se elige en un campo de archivo DE VERDAD: un `<input type="file">` es el
-      diálogo del sistema, y sustituirlo por un botón que lo imite quitaría lo que el
-      navegador ya aporta (arrastrar el archivo, la cámara en el móvil, los formatos que el
-      sistema conoce).
+    <span class="fc-rte__separador" aria-hidden="true"></span>
 
-      Va oculto a la VISTA pero no a la accesibilidad, y la etiqueta que lo activa ES su
-      nombre accesible. Antes había un botón con `aria-label` que pulsaba este campo por
-      detrás, y el campo quedaba sin nombre: la barrera de accesibilidad lo detectó —«controles
-      de formulario sin nombre accesible»— y tenía razón, porque un control que se puede
-      alcanzar con el teclado tiene que poder anunciarse. Con la etiqueta hay UN solo control
-      con nombre, y el foco del teclado ilumina la etiqueta (ver la hoja de estilos).
-    -->
-    <input
-      #archivo
-      class="fc-rte__archivo"
-      id="fc-rte-archivo"
-      type="file"
-      accept="image/png,image/jpeg,image/webp"
-      [disabled]="!puedeInsertarImagen"
-      [attr.aria-describedby]="puedeInsertarImagen ? null : 'fc-rte-imagen-aviso'"
-      (change)="onArchivoElegido($event)"
-    />
-    <label class="fc-rte__btn" for="fc-rte-archivo">Insertar una imagen</label>
+    <!-- Listas. -->
+    <div class="fc-rte__grupo" role="group" aria-label="Listas">
+      <button
+        type="button"
+        class="fc-rte__btn"
+        [class.fc-rte__btn--on]="estaActivo('vinietas')"
+        [attr.aria-pressed]="estaActivo('vinietas')"
+        aria-label="Lista con viñetas"
+        (click)="alternarVinietas()"
+      >
+        <span aria-hidden="true">•</span>
+      </button>
+      <button
+        type="button"
+        class="fc-rte__btn"
+        [class.fc-rte__btn--on]="estaActivo('numerada')"
+        [attr.aria-pressed]="estaActivo('numerada')"
+        aria-label="Lista numerada"
+        (click)="alternarNumerada()"
+      >
+        <span aria-hidden="true">1.</span>
+      </button>
+    </div>
 
-    <button
-      type="button"
-      class="fc-rte__btn"
-      [class.fc-rte__btn--on]="panelCalculadoraAbierto()"
-      [attr.aria-pressed]="panelCalculadoraAbierto()"
-      aria-label="Incrustar una calculadora"
-      (click)="abrirPanelCalculadora()"
-    >
-      <span aria-hidden="true">∑</span>
-    </button>
+    <span class="fc-rte__separador" aria-hidden="true"></span>
+
+    <!-- Insertar: enlace, imagen y calculadora. -->
+    <div class="fc-rte__grupo" role="group" aria-label="Insertar">
+      <button
+        type="button"
+        class="fc-rte__btn"
+        [class.fc-rte__btn--on]="estaActivo('enlace')"
+        [attr.aria-pressed]="estaActivo('enlace')"
+        aria-label="Insertar un enlace"
+        (click)="abrirPanelEnlace()"
+      >
+        <span aria-hidden="true">🔗</span>
+      </button>
+
+      <!--
+        El archivo se elige en un campo de archivo DE VERDAD: un `<input type="file">` es el
+        diálogo del sistema, y sustituirlo por un botón que lo imite quitaría lo que el
+        navegador ya aporta (arrastrar el archivo, la cámara en el móvil, los formatos que el
+        sistema conoce).
+
+        Va oculto a la VISTA pero no a la accesibilidad, y la etiqueta que lo activa ES su
+        nombre accesible. Antes había un botón con `aria-label` que pulsaba este campo por
+        detrás, y el campo quedaba sin nombre: la barrera de accesibilidad lo detectó —«controles
+        de formulario sin nombre accesible»— y tenía razón, porque un control que se puede
+        alcanzar con el teclado tiene que poder anunciarse. Con la etiqueta hay UN solo control
+        con nombre, y el foco del teclado ilumina la etiqueta (ver la hoja de estilos).
+      -->
+      <input
+        #archivo
+        class="fc-rte__archivo"
+        id="fc-rte-archivo"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        [disabled]="!puedeInsertarImagen"
+        [attr.aria-describedby]="articleId() === null ? 'fc-rte-imagen-aviso' : null"
+        (change)="onArchivoElegido($event)"
+      />
+      <label class="fc-rte__btn fc-rte__btn--archivo" for="fc-rte-archivo">Insertar una imagen</label>
+
+      <button
+        type="button"
+        class="fc-rte__btn"
+        [class.fc-rte__btn--on]="panelCalculadoraAbierto()"
+        [attr.aria-pressed]="panelCalculadoraAbierto()"
+        aria-label="Incrustar una calculadora"
+        (click)="abrirPanelCalculadora()"
+      >
+        <span aria-hidden="true">∑</span>
+      </button>
+    </div>
 
     @if (subiendo()) {
       <span class="fc-rte__estado" role="status">Subiendo la imagen…</span>
-    } @else if (articleId() === null) {
-      <span class="fc-rte__estado" id="fc-rte-imagen-aviso">
-        Guarda el borrador para poder insertar imágenes.
-      </span>
+    }
+  </div>
+
+  <!--
+    La zona de imagen: el mismo destino para soltar un archivo y para explicar por qué no se
+    puede todavía. Antes esto era una línea de texto perdida en la barra; ahora es una banda
+    visible, con su borde de trazo, que dice la regla antes de que nadie choque con ella.
+  -->
+  <div
+    class="fc-rte__dropzone"
+    [class.fc-rte__dropzone--activa]="arrastrando()"
+    [class.fc-rte__dropzone--bloqueada]="articleId() === null"
+    (dragover)="onArrastreSobre($event)"
+    (dragleave)="onArrastreFuera()"
+    (drop)="onSoltarArchivo($event)"
+  >
+    <span class="fc-rte__dropzone-icono" aria-hidden="true">⇪</span>
+    @if (articleId() === null) {
+      <p class="fc-rte__dropzone-texto" id="fc-rte-imagen-aviso">
+        Guarda el borrador para poder insertar imágenes: una imagen pertenece al artículo, así
+        que hasta que exista no hay dónde guardarla.
+      </p>
+    } @else {
+      <p class="fc-rte__dropzone-texto">
+        Arrastra una imagen aquí (PNG, JPEG o WebP, hasta 2 MB).
+      </p>
     }
   </div>
 

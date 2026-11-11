@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 
 import {
-  BannerComponent,
   CardComponent,
   EmptyStateComponent,
   ErrorStateComponent,
@@ -38,7 +37,6 @@ type LoadState = 'loading' | 'ready' | 'error';
   selector: 'fc-calculators-catalog',
   standalone: true,
   imports: [
-    BannerComponent,
     CardComponent,
     EmptyStateComponent,
     ErrorStateComponent,

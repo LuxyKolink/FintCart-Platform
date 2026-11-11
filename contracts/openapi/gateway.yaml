@@ -88,6 +88,38 @@ components:
         # anteriores a D-14.
         body_doc: { type: object, additionalProperties: true }
         current_version_no: { type: integer }
+        # Portada del catálogo: `article_images.id`, que es el SHA-256 del contenido y se
+        # sirve tal cual con `GET /media/images/{imageId}`. AUSENTE cuando el artículo no
+        # tiene portada (es opcional y solo la fija el flujo editorial); un cliente que la
+        # trate como obligatoria se rompe con los artículos anteriores a este campo.
+        cover_image_id: { type: string, description: 'SHA-256 hexadecimal (64) de la imagen de portada; ausente si no hay.' }
+    ArticleVersion:
+      type: object
+      description: >
+        Una versión del artículo. Es lo que devuelven `POST /editorial/articles`,
+        `POST /editorial/articles/{articleId}/versions`, `PATCH /editorial/versions/{versionId}`
+        y cada elemento de `GET /editorial/versions`.
+      properties:
+        version_id: { type: string, format: uuid }
+        article_id: { type: string, format: uuid }
+        version_no: { type: integer }
+        state: { type: string, enum: [borrador, en_revision, publicado, archivado] }
+        created_by: { type: string, format: uuid }
+        approved_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        published_at: { type: string, format: date-time }
+        # Proyección de TEXTO del documento de bloques, derivada en Aprendizaje para los
+        # clientes anteriores a D-14 (no representa negritas, imágenes ni calculadoras).
+        body: { type: string }
+        # Documento de bloques de esa versión, con la misma forma que en `Article`: objeto
+        # JSON, no cadena, para que el editor lo reciba ya como árbol.
+        body_doc: { type: object, additionalProperties: true }
+        # Portada del ARTÍCULO (el mismo valor que `Article.cover_image_id`), no de la
+        # versión: viaja aquí porque estas son las respuestas con las que el editor abre un
+        # borrador, y `Article` es la proyección PUBLICADA, que no existe mientras el
+        # artículo está en borrador. AUSENTE si el artículo no tiene portada; el cliente
+        # debe tratar la ausencia como «sin miniatura», no como un dato que falta.
+        cover_image_id: { type: string, description: 'SHA-256 hexadecimal (64) de la portada del ARTÍCULO; ausente si no hay.' }
     QuizGradeResult:
       type: object
       properties:
@@ -309,7 +341,11 @@ paths:
     post:
       summary: Crear borrador (rol editor)
       responses:
-        '201': { description: Borrador creado }
+        '201':
+          description: Borrador creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArticleVersion' }
   /editorial/versions/{versionId}/submit:
     post:
       summary: Enviar a revisión (rol editor)
@@ -334,14 +370,22 @@ paths:
       parameters:
         - { name: articleId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        '201': { description: Nueva versión en borrador creada }
+        '201':
+          description: Nueva versión en borrador creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArticleVersion' }
   /editorial/versions/{versionId}:
     patch:
       summary: Editar el cuerpo de un borrador propio (rol editor)
       parameters:
         - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        '200': { description: Actualizado }
+        '200':
+          description: Actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArticleVersion' }
         '404': { description: No existe, no es un borrador propio, o ya no está en borrador }
   /editorial/versions/{versionId}/archive:
     post:
@@ -364,7 +408,18 @@ paths:
         - { name: page_size, in: query, schema: { type: integer } }
         - { name: page_token, in: query, schema: { type: string } }
       responses:
-        '200': { description: Página de versiones }
+        '200':
+          description: Página de versiones
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ArticleVersion' }
+                  next_page_token: { type: string }
+                  total_size: { type: integer }
   /editorial/quizzes:
     post:
       summary: Crear un cuestionario para un artículo (FR-009, rol editor)
@@ -571,6 +626,35 @@ paths:
         '201': { description: 'Devuelve `image_id`, que es el SHA-256 del contenido' }
         '413': { description: Excede 2 MB }
         '415': { description: Tipo no admitido (solo jpeg, png, webp; se comprueba contra los BYTES, no contra el `Content-Type` declarado) }
+
+  /editorial/articles/{articleId}/cover:
+    put:
+      summary: Fijar o quitar la portada del artículo (rol editor o coordinador editorial)
+      description: >
+        Asignación COMPLETA: el cuerpo dice cuál es la portada, no cuál se añade. Una
+        `image_id` vacía la quita y el artículo vuelve a su estado sin miniatura, que es
+        el de por defecto. La imagen debe PERTENECER al artículo — una imagen de otro
+        artículo se rechaza con 404 aunque su hash exista — y una que no exista también,
+        con el mismo estado y sin distinguir los dos casos.
+        La portada es del artículo, no de la versión: publicar una revisión del cuerpo no
+        la borra.
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image_id:
+                  type: string
+                  description: 'SHA-256 hexadecimal (64) de la imagen; vacío para quitar la portada.'
+      responses:
+        '200': { description: 'Portada fijada o quitada. Devuelve `OpResult` (`success`, `code`, `message`).' }
+        '400': { description: 'Identificador con forma inválida (el artículo no es UUID o la imagen no es un SHA-256 hexadecimal)' }
+        '403': { description: 'El token no tiene rol editor ni coordinador editorial' }
+        '404': { description: 'No existe el artículo, o la imagen no existe o no pertenece a ese artículo' }
 
   /media/images/{imageId}:
     get:

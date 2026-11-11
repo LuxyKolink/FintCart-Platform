@@ -4,12 +4,12 @@
     <!--
       FR-116: la regla se EXPLICA, no se reimplementa. Decidir si un coordinador puede
       aprobar una versión concreta es de Aprendizaje; esta frase solo describe la regla, y el
-      aviso de abajo aparece cuando el borde la aplica.
+      aviso de abajo aparece cuando el borde la aplica. Se queda como una línea porque es la
+      única advertencia ANTES de pulsar: el aviso de FR-116 solo llega después del rechazo.
+      Lo que se fue es la explicación de «publicar» y «archivar»: publicar lo dice el propio
+      botón, y archivar no existe en esta pantalla —el servicio solo tiene una transición—.
     -->
-    <p class="fc-rev__lead">
-      Solo un coordinador distinto del autor puede publicar una versión (FR-008). Publicar
-      saca la versión de esta cola; archivar la retira sin publicarla.
-    </p>
+    <p class="fc-rev__lead">Solo un coordinador distinto del autor puede publicar (FR-008).</p>
   </header>
 
   @if (errorMessage()) {
@@ -37,17 +37,22 @@
       <fc-error-state
         icon="clipboard-check"
         title="No pudimos cargar la bandeja de revisión"
-        message="Puede que hayas perdido la conexión. Nada se ha publicado ni archivado."
+        message="Puede que hayas perdido la conexión. No se ha publicado nada."
         (retry)="retry()"
       />
     }
     @case ('ready') {
       @if (items().length === 0) {
-        <!-- FR-119: el kit dibuja la cola siempre llena; vacía es el estado normal. -->
+        <!--
+          FR-119: el kit dibuja la cola siempre llena; vacía es el estado normal. El texto dice
+          la ÚNICA transición que esta pantalla puede ejecutar: aprobar publica. No nombra
+          «archivar» porque archivar no existe aquí —el servicio solo tiene una transición desde
+          `en_revision`— y prometer una salida que no está en pantalla es describir otra pantalla.
+        -->
         <fc-empty-state
           icon="check-circle"
           title="No hay nada pendiente de revisión"
-          message="Cuando un editor envíe una versión, aparecerá aquí con su vista previa y la decisión de publicarla o archivarla."
+          message="Cuando un editor envíe una versión, aparecerá aquí con su vista previa, lista para aprobarla y publicarla."
         />
       } @else {
         <ul class="fc-rev__list">

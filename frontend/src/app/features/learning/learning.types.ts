@@ -20,6 +20,16 @@ export interface Article {
    * promesa que nadie firmó.
    */
   body_doc?: unknown;
+  /**
+   * Portada del catálogo: `article_images.id`, que **es** el SHA-256 del contenido y por
+   * tanto se sirve tal cual con `GET /media/images/{imageId}` (`shared/media-url.ts`).
+   *
+   * AUSENTE cuando el artículo no tiene portada, que es el caso por defecto: la fija el
+   * flujo editorial y los artículos anteriores a este campo no la tienen. Un cliente que
+   * la trate como obligatoria se rompe con ellos, y uno que pinte un hueco o una imagen de
+   * relleno cuando falta miente sobre el contenido.
+   */
+  cover_image_id?: string;
   current_version_no: number;
   /**
    * Cuestionarios del artículo (FR-009). Puede llegar `null` o ausente —un artículo sin

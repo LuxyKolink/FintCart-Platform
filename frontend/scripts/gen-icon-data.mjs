@@ -33,7 +33,7 @@
  * de escribir un `undefined` que reventaría en tiempo de ejecución.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // El vocabulario de FintCart es el de siempre (design/README.md, research D-32):
@@ -66,6 +66,7 @@ const NAMES = [
   'settings',
   'shield',
   'shield-check',
+  'user',
 ];
 
 /**

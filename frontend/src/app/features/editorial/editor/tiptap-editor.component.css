@@ -1,31 +1,79 @@
 /*
- * Estilos del editor de texto enriquecido (T131, T132).
+ * Estilos del editor de texto enriquecido (T131, T132, 003).
  *
  * Van aquí y no en `styles.scss`: son de esta pieza y de ninguna otra, y esa hoja global es
  * justo lo que el rediseño está retirando (nota N-12). Todo se resuelve con las variables
  * del sistema de diseño, así que el editor cambia con el tema sin tocarlo.
+ *
+ * La pieza NO se dibuja como una tarjeta más: vive dentro de la hoja del editor
+ * (`fc-editor__paper`), que es la que tiene borde y fondo. Aquí se quedan la barra pegada, el
+ * lienzo y la tipografía de prosa —lo que hace que el texto se vea como se leerá publicado—.
  */
 
 .fc-rte {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: transparent;
 }
 
-/* El borde que avisa de un error de formulario, con el mismo lenguaje que los campos. */
+/* El borde que avisa de un error de formulario. Como la tarjeta la pone la pantalla, el
+   aviso se dibuja por dentro, con el mismo rojo que un campo inválido. */
 .fc-rte--invalid {
-  border-color: var(--danger);
+  box-shadow: inset 0 0 0 var(--border-thick) var(--danger);
+  border-radius: var(--radius-md);
 }
+
+/* ── barra pegada ─────────────────────────────────────────────────────────── */
 
 .fc-rte__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-2);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-hairline) solid var(--border-default);
+  background: var(--surface-card);
+}
+
+/* Un grupo = una familia de acciones. El separador es la pausa entre familias; sin él la
+   barra vuelve a ser la fila plana de botones que era. */
+.fc-rte__grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fc-rte__separador {
+  width: var(--border-hairline);
+  align-self: stretch;
+  min-height: var(--space-5);
+  margin: 0 var(--space-1);
+  background: var(--border-default);
+}
+
+/* Etiqueta del selector de tipo. Es visible —no un `aria-label`— porque el desplegable por sí
+   solo no dice qué se está eligiendo: «Párrafo» puede ser el texto o el estilo. */
+.fc-rte__etiqueta {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+}
+
+.fc-rte__bloque {
+  min-height: var(--space-9);
+  padding: 0 var(--space-2);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-body);
   background: var(--surface-inset);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
 /*
@@ -34,20 +82,23 @@
  * dedo (FR-098, SC-029).
  */
 .fc-rte__btn {
-  min-width: 44px;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-9);
+  min-height: var(--space-9);
   padding: 0 var(--space-2);
   font-size: var(--fs-sm);
   font-family: inherit;
   color: var(--text-body);
   background: transparent;
-  border: 1px solid transparent;
+  border: var(--border-hairline) solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .fc-rte__btn:hover:not(:disabled) {
-  background: var(--surface-card);
+  background: var(--surface-sunken);
   border-color: var(--border-default);
 }
 
@@ -60,17 +111,23 @@
   background: var(--brand-accent-soft);
   border-color: var(--brand-primary);
   color: var(--brand-primary-hover);
-  box-shadow: inset 0 -3px 0 var(--brand-primary);
+  box-shadow: inset 0 calc(var(--border-accent) * -1) 0 var(--brand-primary);
 }
 
 .fc-rte__btn:focus-visible {
-  outline: 2px solid var(--brand-primary);
+  outline: var(--border-thick) solid var(--border-focus);
   outline-offset: 1px;
 }
 
 .fc-rte__btn:disabled {
   color: var(--text-muted);
   cursor: not-allowed;
+}
+
+/* La etiqueta del campo de archivo se ve como un botón más y no se estira como un párrafo:
+   el texto es su nombre accesible, no una frase de ayuda. */
+.fc-rte__btn--archivo {
+  white-space: nowrap;
 }
 
 /*
@@ -80,8 +137,8 @@
  */
 .fc-rte__archivo {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--space-px);
+  height: var(--space-px);
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -89,11 +146,11 @@
 /* El foco del teclado cae en el campo invisible: se dibuja en la etiqueta que lo representa,
    que es lo que la persona ve. Sin esto, tabular hasta aquí no mostraría nada. */
 .fc-rte__archivo:focus-visible + .fc-rte__btn {
-  outline: 2px solid var(--brand-primary);
+  outline: var(--border-thick) solid var(--border-focus);
   outline-offset: 1px;
 }
 
-/* Y lo mismo para el estado deshabilitado: el mensaje que explica por qué está en la barra. */
+/* Y lo mismo para el estado deshabilitado. */
 .fc-rte__archivo:disabled + .fc-rte__btn {
   color: var(--text-muted);
   cursor: not-allowed;
@@ -104,13 +161,52 @@
   color: var(--text-muted);
 }
 
+/* ── zona de imagen ───────────────────────────────────────────────────────── */
+
+/*
+ * Una banda visible, no una línea perdida en la barra: explica la regla —o recibe el
+ * archivo— antes de que nadie choque con ella. El trazo discontinuo es la convención de
+ * «aquí se puede soltar algo» y no depende del color.
+ */
+.fc-rte__dropzone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-hairline) dashed var(--border-default);
+  background: var(--surface-sunken);
+}
+
+.fc-rte__dropzone--activa {
+  border-color: var(--brand-primary);
+  background: var(--brand-accent-soft);
+}
+
+.fc-rte__dropzone--bloqueada {
+  background: var(--surface-inset);
+}
+
+.fc-rte__dropzone-icono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+.fc-rte__dropzone-texto {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* ── paneles ──────────────────────────────────────────────────────────────── */
+
 /* El panel de la imagen y del enlace: interrumpe la escritura, así que se separa. */
 .fc-rte__panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-hairline) solid var(--border-subtle);
   background: var(--surface-inset);
 }
 
@@ -135,54 +231,115 @@
   align-self: flex-start;
 }
 
-/* La superficie de escritura: el mínimo de alto evita que el editor nazca con la altura de
-   una línea y parezca un campo de una sola línea. */
+/* ── lienzo ───────────────────────────────────────────────────────────────── */
+
+/*
+ * La superficie de escritura: fondo propio, relleno generoso y tipografía de prosa. El
+ * ancho de lectura lo pone la hoja de la pantalla (`--reading-max`); aquí se centra y se
+ * deja aire, que es lo que separa un lienzo de una caja de texto.
+ */
 .fc-rte__superficie {
-  padding: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  background: var(--surface-card);
 }
 
+/* El foco del lienzo usa el púrpura de interacción del sistema y no el coral de marca: el
+   coral es el color del error de campo, y un anillo coral alrededor de lo que se escribe se
+   lee como «algo está mal» cuando solo está enfocado. */
 .fc-rte__superficie :focus-visible {
-  outline: 2px solid var(--brand-primary);
+  outline: var(--border-thick) solid var(--border-focus);
   outline-offset: 2px;
 }
 
-/* El estilo del contenido lo pone ProseMirror, así que se alcanza con `:deep`-equivalente:
-   en Angular se hace con `::ng-deep` o, mejor, dejando el contenido sin encapsular. Aquí se
-   usa el selector de contenido con el prefijo de la clase del propio contenido. */
+/* El estilo del contenido lo pone ProseMirror, así que se alcanza sin encapsular (ver la
+   nota de `ViewEncapsulation.None` en el componente). */
 .fc-rte__superficie .fc-rte__content {
-  min-height: 12rem;
+  min-height: 20rem;
+  max-width: var(--reading-max);
+  margin-inline: auto;
+  font-family: var(--text-body-font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-relaxed);
+  color: var(--text-body);
+  overflow-wrap: break-word;
+}
+
+/* El ritmo vertical del artículo: cada bloque respira, sin márgenes anidados que se sumen. */
+.fc-rte__superficie .fc-rte__content > * {
+  margin-block: 0;
+}
+
+.fc-rte__superficie .fc-rte__content > * + * {
+  margin-top: var(--space-4);
 }
 
 .fc-rte__superficie .fc-rte__content p {
-  margin: 0 0 var(--space-3);
   color: var(--text-body);
   line-height: var(--lh-relaxed);
 }
 
+.fc-rte__superficie .fc-rte__content h2 {
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-snug);
+}
+
+.fc-rte__superficie .fc-rte__content h3 {
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-snug);
+}
+
+.fc-rte__superficie .fc-rte__content h4 {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-snug);
+}
+
+/* Un encabezado que abre sección se separa de lo anterior más que un párrafo: es lo que
+   hace visible la jerarquía sin añadir una línea. */
 .fc-rte__superficie .fc-rte__content h2,
 .fc-rte__superficie .fc-rte__content h3,
 .fc-rte__superficie .fc-rte__content h4 {
-  color: var(--text-strong);
-  margin: var(--space-4) 0 var(--space-2);
+  margin-top: var(--space-7);
+}
+
+.fc-rte__superficie .fc-rte__content > :first-child {
+  margin-top: 0;
 }
 
 .fc-rte__superficie .fc-rte__content ul,
 .fc-rte__superficie .fc-rte__content ol {
-  margin: 0 0 var(--space-3);
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
   color: var(--text-body);
 }
 
+.fc-rte__superficie .fc-rte__content li + li {
+  margin-top: var(--space-1);
+}
+
+.fc-rte__superficie .fc-rte__content li > p {
+  margin: 0;
+}
+
 .fc-rte__superficie .fc-rte__content a {
-  color: var(--brand-primary-hover);
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* La imagen es una FIGURA con su pie, no un adorno suelto: se separa del texto y el pie se
+   lee como una nota, no como otro párrafo. */
+.fc-rte__superficie .fc-rte__content figure {
+  margin: 0;
 }
 
 .fc-rte__superficie .fc-rte__content img {
+  display: block;
   max-width: 100%;
+  height: auto;
   border-radius: var(--radius-sm);
 }
 
 .fc-rte__superficie .fc-rte__content figcaption {
+  margin-top: var(--space-2);
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
@@ -194,6 +351,14 @@
 @media (max-width: 767px) {
   .fc-rte__toolbar {
     gap: 0;
+  }
+
+  .fc-rte__separador {
+    display: none;
+  }
+
+  .fc-rte__superficie {
+    padding: var(--space-5) var(--space-4);
   }
 
   .fc-rte__panel {
@@ -210,7 +375,7 @@
 .fc-rte__calculadora {
   margin: var(--space-3) 0;
   padding: var(--space-3);
-  border-left: 3px solid var(--border-strong);
+  border-left: var(--border-accent) solid var(--border-strong);
   background: var(--surface-sunken);
   border-radius: var(--radius-md);
 }

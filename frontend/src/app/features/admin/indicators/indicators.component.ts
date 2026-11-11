@@ -68,14 +68,49 @@ type Busy = 'create' | 'update' | null;
     :host {
       display: block;
     }
-    .fc-ind__intro {
-      max-width: 68ch;
-      color: var(--text-body);
+
+    /*
+      Ritmo vertical de la pantalla: contenedor raíz en columna con 'gap'.
+
+      POR QUÉ HACE FALTA AQUÍ Y NO LO APORTA 'fc-module-box': su plantilla no tiene
+      regla ':host', así que el elemento '<fc-module-box>' es un bloque de altura
+      colapsada y dos bloques hermanos quedaban a CERO píxeles de separación. La
+      cabecera de página, el panel de estado, los avisos, el formulario y la lista
+      pasaban a leerse como un solo bloque continuo. El hueco lo pone la pantalla,
+      no el componente: 'fc-module-box' no sabe qué hay encima ni debajo de él.
+    */
+    .fc-ind {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
     }
+
+    /* La cabecera de página tiene su propio margen: el título de la pantalla no es el
+       título del primer bloque. */
+    .fc-ind__head {
+      margin: 0 0 var(--space-2);
+    }
+    .fc-ind__eyebrow {
+      margin: 0 0 var(--space-1);
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-bold);
+      letter-spacing: var(--ls-caps);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .fc-ind__title {
+      margin: 0;
+    }
+
+    .fc-ind__avisos,
     .fc-ind__estado {
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
+    }
+    /* Dentro de un aviso, los párrafos no arrastran el margen del reset. */
+    .fc-ind__texto {
+      margin: 0;
     }
     .fc-ind__estado-lista {
       margin: 0;
@@ -84,6 +119,32 @@ type Busy = 'create' | 'update' | null;
       flex-direction: column;
       gap: var(--space-1);
     }
+    .fc-ind__estado-titulo {
+      margin: 0 0 var(--space-1);
+      font-weight: var(--fw-semibold);
+    }
+
+    /*
+      Aviso del bloque de carga: dos frases, no un ensayo en la cabecera.
+
+      Se pinta con los tokens del tono informativo pero NO con 'fc-banner': la prueba
+      de extremo a extremo localiza el panel de vencimientos por
+      '.fc-banner[data-tone="info"]', y un segundo banner del mismo tono haría ese
+      localizador ambiguo. El aviso es del formulario, no del estado del calendario.
+    */
+    .fc-ind__aviso {
+      margin: 0 0 var(--space-4);
+      padding: var(--space-2) var(--space-3);
+      background: var(--info-soft);
+      border-left: var(--border-accent) solid var(--info);
+      color: var(--text-body);
+      font-size: var(--fs-sm);
+      line-height: var(--lh-normal);
+    }
+    .fc-ind__aviso code {
+      color: var(--text-strong);
+    }
+
     .fc-ind__form {
       display: flex;
       flex-direction: column;
@@ -93,27 +154,52 @@ type Busy = 'create' | 'update' | null;
       display: flex;
       gap: var(--space-3);
       flex-wrap: wrap;
+      align-items: flex-start;
     }
     .fc-ind__campo {
       flex: 1 1 190px;
       min-width: 0;
     }
-    .fc-ind__estado-titulo {
-      margin: 0 0 var(--space-1);
-      font-weight: var(--fw-semibold);
+    /* Aire propio entre el último campo y la acción que lo envía. */
+    .fc-ind__acciones {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      margin-top: var(--space-3);
     }
     .fc-ind__atajos {
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
     }
-    .fc-ind__lista {
+    .fc-ind__atajos .fc-ind__acciones {
+      margin-top: 0;
+    }
+
+    /* Etiqueta pequeña en versalitas: mismo recurso para el rango de fechas y para el
+       rótulo de los atajos, que así dejan de ser texto suelto. */
+    .fc-ind__etiqueta {
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-bold);
+      letter-spacing: var(--ls-caps);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .fc-ind__error {
+      margin: 0;
+      color: var(--danger);
+      font-size: var(--fs-sm);
+    }
+
+    .fc-ind__cargando {
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
     }
+
     .fc-ind__grupo + .fc-ind__grupo {
-      margin-top: var(--space-4);
+      margin-top: var(--space-5);
     }
     .fc-ind__grupo-titulo {
       display: flex;
@@ -123,40 +209,112 @@ type Busy = 'create' | 'update' | null;
       font-size: var(--fs-md);
       font-weight: var(--fw-semibold);
     }
-    .fc-ind__vigencia {
+    .fc-ind__lista {
       display: flex;
+      flex-direction: column;
+    }
+
+    /*
+      Cada vigencia es una ficha, no una fila de tabla sin columnas.
+
+      La rejilla tiene CUATRO pistas fijas para que las cifras queden en columna de una
+      ficha a la siguiente: el valor (a la derecha, alineado por su borde derecho), el
+      rango de fechas, la insignia y la acción. Con pistas 'auto' cada fila mediría lo
+      suyo y las cifras no se podrían comparar de un vistazo, que es lo único que se
+      hace en esta lista.
+    */
+    .fc-ind__vigencia {
+      display: grid;
+      grid-template-columns: minmax(11rem, max-content) minmax(0, 1fr) 7rem max-content;
+      grid-template-areas: 'valor detalle estado acciones';
       align-items: center;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-      padding: var(--space-2) 0;
-      border-bottom: 1px solid var(--border-subtle);
+      column-gap: var(--space-4);
+      padding: var(--space-3) 0;
+      border-bottom: var(--border-hairline) solid var(--border-subtle);
+    }
+    .fc-ind__vigencia:first-child {
+      padding-top: 0;
     }
     .fc-ind__vigencia:last-child {
       border-bottom: 0;
     }
-    .fc-ind__vigencia-datos {
-      flex: 1 1 260px;
+
+    /* La cifra es la protagonista y NUNCA se trunca (N-15): sin 'text-overflow', sin
+       'line-clamp' y sin 'overflow: hidden'. Si no cabe, crece la pista —la rejilla usa
+       'max-content'— antes que recortar el dato. */
+    .fc-ind__vigencia-valor {
+      grid-area: valor;
+      margin: 0;
+      justify-self: end;
+      text-align: right;
+      font-size: var(--fs-lg);
+      font-weight: var(--fw-semibold);
+      color: var(--text-strong);
+    }
+
+    /* El rango va agrupado y rotulado: dos fechas sueltas se leen como dos datos sin
+       relación, cuando lo que describen es un solo intervalo. */
+    .fc-ind__vigencia-detalle {
+      grid-area: detalle;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: 0;
       min-width: 0;
     }
-    .fc-ind__vigencia-valor {
-      font-family: var(--font-mono);
-      font-weight: var(--fw-semibold);
-    }
     .fc-ind__vigencia-fechas {
-      color: var(--text-faint);
+      color: var(--text-body);
       font-size: var(--fs-sm);
     }
-    .fc-ind__edicion {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      padding: var(--space-3) 0;
-      border-bottom: 1px solid var(--border-subtle);
+    .fc-ind__flecha {
+      color: var(--text-muted);
     }
-    .fc-ind__acciones {
-      display: flex;
-      gap: var(--space-2);
-      flex-wrap: wrap;
+
+    /* Pista fija: la insignia cae siempre en el mismo eje, esté o no presente. */
+    .fc-ind__vigencia-estado {
+      grid-area: estado;
+      justify-self: end;
+    }
+
+    /* La acción se separa del dato con una línea vertical: corregir una cifra no es
+       leerla, y un botón pegado al importe se pulsa por error. */
+    .fc-ind__vigencia-acciones {
+      grid-area: acciones;
+      justify-self: end;
+      padding-left: var(--space-4);
+      border-left: var(--border-hairline) solid var(--border-subtle);
+    }
+
+    /* 479.98 px (--bp-sm, tokens/breakpoints.css): los campos pasan a una columna. Dos
+       columnas de 190 px no caben y, forzadas, parten las etiquetas. */
+    @media (max-width: 479.98px) {
+      .fc-ind__campo {
+        flex-basis: 100%;
+      }
+    }
+
+    /* 767.98 px (--bp-md, tokens/breakpoints.css): la ficha de vigencia se apila. Cuatro
+       pistas no caben en un móvil, y una cifra a la derecha con la acción a la
+       izquierda se lee peor que la cifra arriba y la acción debajo. */
+    @media (max-width: 767.98px) {
+      .fc-ind__vigencia {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          'valor estado'
+          'detalle detalle'
+          'acciones acciones';
+        row-gap: var(--space-2);
+      }
+      .fc-ind__vigencia-valor {
+        justify-self: start;
+        text-align: left;
+      }
+      .fc-ind__vigencia-acciones {
+        justify-self: start;
+        padding-left: 0;
+        border-left: 0;
+      }
     }
   `,
 })

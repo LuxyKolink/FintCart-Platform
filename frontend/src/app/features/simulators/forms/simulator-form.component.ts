@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   BannerComponent,
   ButtonComponent,
+  EmptyStateComponent,
   ErrorStateComponent,
   InputComponent,
   LinkButtonComponent,
@@ -16,7 +17,7 @@ import {
 import * as decimalStr from '../../../shared/decimal-str';
 import { CalculatorDefinition, CalculatorMode, FieldConfig, calculatorFor } from '../calculators.config';
 import { moneyValidator, periodsValidator, rateValidator } from '../decimal-validators';
-import { calcLabelOf, primaryResult } from '../history-rows';
+import { calcLabelOf, formatValue, primaryResult } from '../history-rows';
 import { CalculatorRailComponent } from '../rail/calculator-rail.component';
 import { ResultComponent } from '../result/result.component';
 import { SimulationError, SimulatorsService } from '../simulators.service';
@@ -28,6 +29,17 @@ type PanelState = 'loading' | 'ready' | 'error';
 
 /** Cuántas simulaciones recientes caben en el riel sin que haya que desplazarse. */
 const RECENT_LIMIT = 3;
+
+/**
+ * Un bloque de campos con sentido propio dentro del formulario.
+ *
+ * `title` vacío significa «este modo tiene una sola clase de campo»: no hay nada que
+ * separar y un título que no separa nada es ruido.
+ */
+interface FieldGroup {
+  readonly title: string;
+  readonly fields: FieldConfig[];
+}
 
 /**
  * Formulario de parámetros de una calculadora (T125, FR-019–FR-021).
@@ -57,6 +69,7 @@ const RECENT_LIMIT = 3;
     BannerComponent,
     ButtonComponent,
     CalculatorRailComponent,
+    EmptyStateComponent,
     ErrorStateComponent,
     InputComponent,
     LinkButtonComponent,
@@ -81,6 +94,56 @@ export class SimulatorFormComponent implements OnInit {
   protected readonly submitState = signal<SubmitState>('idle');
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly result = signal<SimulationResult | null>(null);
+
+  /**
+   * Campos del modo, AGRUPADOS POR SENTIDO: primero lo que se escribe —importes, plazos y
+   * opciones— y después las tasas, que son la cifra que más se equivoca y por eso va sola.
+   *
+   * El orden DENTRO de cada grupo es el de `calculators.config.ts`: agrupar mueve bloques,
+   * no reescribe ni reordena etiquetas dentro de su definición. Un modo en el que todos los
+   * campos son de la misma clase —`presupuesto`, el GMF, la conversión de tasas— se dibuja
+   * en un solo grupo y sin título, porque no hay frontera que señalar.
+   */
+  protected readonly groups = computed<FieldGroup[]>(() => {
+    const mode = this.mode();
+    if (mode === null) {
+      return [];
+    }
+    const escritura = mode.fields.filter((field) => field.kind !== 'rate');
+    const tasas = mode.fields.filter((field) => field.kind === 'rate');
+    if (escritura.length === 0 || tasas.length === 0) {
+      return [{ title: '', fields: mode.fields }];
+    }
+    return [
+      { title: 'Importes y plazo', fields: escritura },
+      { title: 'Tasas', fields: tasas },
+    ];
+  });
+
+  /**
+   * Lo que se anuncia por la región `aria-live` cuando llega el resultado (FR-119).
+   *
+   * Es una frase, no la tarjeta entera: quien no ve la pantalla necesita saber que hay
+   * cifra y cuál es la principal —la misma que el vistazo recibe del titular—, no que le
+   * reciten cinco filas de una `<dl>` que puede leer después. Sale del formateador, así que
+   * la cifra anunciada y la dibujada son la misma cadena.
+   */
+  protected readonly announcement = computed<string>(() => {
+    const mode = this.mode();
+    const outcome = this.result();
+    if (mode === null || outcome === null) {
+      return '';
+    }
+    const principal = mode.resultFields[0];
+    if (principal === undefined) {
+      return 'Resultado disponible.';
+    }
+    const raw = outcome.result[principal.key];
+    if (raw === undefined) {
+      return 'Resultado disponible.';
+    }
+    return `Resultado disponible: ${principal.label}, ${formatValue(raw, principal.kind)}.`;
+  });
 
   /**
    * Riel de «últimas simulaciones». Es la tercera zona del kit y la única forma de

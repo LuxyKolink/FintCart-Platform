@@ -1,10 +1,4 @@
-<fc-module-box title="Constructor de calculadoras">
-  <p class="fc-build__intro">
-    Aquí escribes una calculadora: qué datos pide, qué reglas tienen que cumplirse y qué
-    resultados devuelve. Las cuentas las hace el motor del Simulador, así que una definición
-    describe la fórmula —«cuota_mensual = cuota(monto, tasa, meses)»— y nunca el resultado.
-  </p>
-</fc-module-box>
+<fc-module-box title="Constructor de calculadoras" [padded]="false" />
 
 @if (notice(); as aviso) {
   <fc-banner tone="success">{{ aviso }}</fc-banner>
@@ -30,234 +24,379 @@
     @if (editing(); as actual) {
       <div class="fc-build__estado">
         <fc-badge [tone]="tone(actual.state)">{{ label(actual.state) }}</fc-badge>
-        <span class="fc-build__intro">{{ help(actual.state) }}</span>
+        <span class="fc-build__estado-nota">{{ help(actual.state) }}</span>
       </div>
 
       @if (actual.is_builtin) {
         <fc-banner tone="info">
-          Esta calculadora es de la plataforma. Puedes mirarla y ejecutarla, pero no editarla:
-          una semilla la define el repositorio, no un autor.
+          Esta calculadora es de la plataforma. Puedes mirarla y ejecutarla, pero no editarla: una semilla la define el
+          repositorio, no un autor.
         </fc-banner>
       }
       @if (actual.state === 'publicada') {
         <fc-banner tone="info">
-          Al guardar se crea una <strong>versión nueva</strong> que sigue privada. Lo que el
-          catálogo sirve no cambia hasta que un coordinador la apruebe.
+          Al guardar se crea una <strong>versión nueva</strong> que sigue privada. Lo que el catálogo sirve no cambia
+          hasta que un coordinador la apruebe.
         </fc-banner>
       }
       @if (actual.state === 'en_revision') {
         <fc-banner tone="warning">
-          Guardar <strong>retira la propuesta</strong>: un coordinador está leyendo una versión
-          concreta, y aprobar una que ha cambiado no sería aprobar lo que leyó.
+          Guardar <strong>retira la propuesta</strong>: un coordinador está leyendo una versión concreta, y aprobar una
+          que ha cambiado no sería aprobar lo que leyó.
         </fc-banner>
       }
     }
 
-    <form [formGroup]="form" (ngSubmit)="onSave()">
-      <fc-module-box title="Qué es">
-        <div class="fc-build__rejilla">
-          <fc-input label="Nombre" formControlName="name" [error]="fieldError('name')" />
-          <fc-input
-            label="Descripción"
-            formControlName="description"
-            hint="Para qué sirve, en una frase"
-            [error]="fieldError('description')"
-          />
-        </div>
-      </fc-module-box>
+    <form [formGroup]="form" (ngSubmit)="onSave()" class="fc-build__marco">
+      <!-- ── La definición ─────────────────────────────────────────────────── -->
+      <div class="fc-build__definicion">
+        <fc-module-box title="Qué es">
+          <div class="fc-build__rejilla">
+            <fc-input label="Nombre" formControlName="name" [error]="fieldError('name')" />
+            <fc-input
+              label="Descripción"
+              formControlName="description"
+              hint="Para qué sirve, en una frase"
+              [error]="fieldError('description')"
+            />
+          </div>
+        </fc-module-box>
 
-      <fc-module-box title="Datos que pide">
-        <div class="fc-build__panel" formArrayName="inputs">
-          @for (grupo of inputs.controls; track $index; let i = $index) {
-            <div class="fc-build__fila" [formGroupName]="i">
-              <fc-input
-                label="Clave"
-                formControlName="key"
-                hint="El nombre que usan las fórmulas"
-                [error]="fieldError('inputs.' + i + '.key')"
-              />
-              <fc-input
-                label="Etiqueta"
-                formControlName="label"
-                [error]="fieldError('inputs.' + i + '.label')"
-              />
-              <fc-select label="Tipo" formControlName="type" [options]="typeOptions" />
-              <fc-select label="Unidad" formControlName="unit" [options]="unitOptions" />
-              <fc-input
-                label="Mínimo"
-                formControlName="min_value"
-                inputMode="decimal"
-                [error]="fieldError('inputs.' + i + '.min_value')"
-              />
-              <fc-input
-                label="Máximo"
-                formControlName="max_value"
-                inputMode="decimal"
-                [error]="fieldError('inputs.' + i + '.max_value')"
-              />
-              <fc-input
-                label="Valor por defecto"
-                formControlName="default_value"
-                inputMode="decimal"
-                [error]="fieldError('inputs.' + i + '.default_value')"
-              />
-              <div class="fc-build__quitar">
+        <fc-module-box title="Datos que pide">
+          <div class="fc-build__lista" formArrayName="inputs">
+            @for (grupo of inputs.controls; track $index; let i = $index) {
+              <div
+                class="fc-build__ficha"
+                [formGroupName]="i"
+                [attr.data-fila]="'inputs.' + i"
+                role="group"
+                [attr.aria-labelledby]="'dato-' + i"
+              >
+                <div class="fc-build__ficha-cabecera">
+                  <h4 class="fc-build__ficha-titulo" [id]="'dato-' + i">Dato {{ i + 1 }}</h4>
+                  @if (claveDe('inputs', i); as clave) {
+                    <span class="fc-build__ficha-pista">{{ clave }}</span>
+                  }
+                  <div class="fc-build__ficha-quitar">
+                    <!--
+                      El número va en el TEXTO y no en un `aria-label`: `fc-button` no expone uno,
+                      y un botón que se repite en cada fila necesita un nombre propio para que
+                      quien usa un lector de pantalla sepa cuál está pulsando.
+                    -->
+                    <fc-button variant="ghost" size="sm" type="button" (pressed)="removeInput(i)">
+                      Quitar el dato {{ i + 1 }}
+                    </fc-button>
+                  </div>
+                </div>
+
+                <div class="fc-build__grupo">
+                  <h5 class="fc-build__grupo-titulo">Identidad</h5>
+                  <fc-input
+                    label="Clave"
+                    formControlName="key"
+                    hint="El nombre que usan las fórmulas"
+                    [error]="fieldError('inputs.' + i + '.key')"
+                  />
+                  <fc-input
+                    label="Etiqueta"
+                    formControlName="label"
+                    hint="Lo que lee quien lo usa"
+                    [error]="fieldError('inputs.' + i + '.label')"
+                  />
+                  <fc-select label="Tipo" formControlName="type" [options]="typeOptions" />
+                  <fc-select label="Unidad" formControlName="unit" [options]="unitOptions" />
+                  <div class="fc-build__obligatorio">
+                    <fc-checkbox label="Obligatorio" formControlName="required" />
+                  </div>
+                </div>
+
+                <div class="fc-build__grupo">
+                  <h5 class="fc-build__grupo-titulo">Rango y valor por defecto</h5>
+                  <fc-input
+                    label="Mínimo"
+                    formControlName="min_value"
+                    inputMode="decimal"
+                    hint="Vacío: sin cota"
+                    [error]="fieldError('inputs.' + i + '.min_value')"
+                  />
+                  <fc-input
+                    label="Máximo"
+                    formControlName="max_value"
+                    inputMode="decimal"
+                    hint="Vacío: sin cota"
+                    [error]="fieldError('inputs.' + i + '.max_value')"
+                  />
+                  <fc-input
+                    label="Valor por defecto"
+                    formControlName="default_value"
+                    inputMode="decimal"
+                    hint="Vacío: en blanco"
+                    [error]="fieldError('inputs.' + i + '.default_value')"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+          <div class="fc-build__alta">
+            <fc-button variant="secondary" size="sm" type="button" (pressed)="addInput()"> Añadir dato </fc-button>
+          </div>
+        </fc-module-box>
+
+        <fc-module-box title="Reglas">
+          <div class="fc-build__lista" formArrayName="validations">
+            @if (validations.length === 0) {
+              <p class="fc-build__nota">Sin reglas, cualquier valor dentro de los mínimos y máximos se acepta.</p>
+            }
+            @for (grupo of validations.controls; track $index; let i = $index) {
+              <div
+                class="fc-build__ficha"
+                [formGroupName]="i"
+                [attr.data-fila]="'validations.' + i"
+                role="group"
+                [attr.aria-labelledby]="'regla-' + i"
+              >
+                <div class="fc-build__ficha-cabecera">
+                  <h4 class="fc-build__ficha-titulo" [id]="'regla-' + i">Regla {{ i + 1 }}</h4>
+                  <div class="fc-build__ficha-quitar">
+                    <fc-button variant="ghost" size="sm" type="button" (pressed)="removeRule(i)">
+                      Quitar la regla {{ i + 1 }}
+                    </fc-button>
+                  </div>
+                </div>
+
+                <div class="fc-build__grupo">
+                  <fc-input
+                    label="Condición"
+                    formControlName="expression"
+                    hint="La condición que tiene que cumplirse — tasa_anual > 0"
+                    [error]="fieldError('validations.' + i + '.expression')"
+                  />
+                  <fc-input
+                    label="Mensaje"
+                    formControlName="message"
+                    hint="Lo que lee quien la incumple"
+                    [error]="fieldError('validations.' + i + '.message')"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+          <div class="fc-build__alta">
+            <fc-button variant="secondary" size="sm" type="button" (pressed)="addRule()"> Añadir regla </fc-button>
+          </div>
+        </fc-module-box>
+
+        <fc-module-box title="Resultados">
+          <div class="fc-build__lista" formArrayName="outputs">
+            @for (grupo of outputs.controls; track $index; let i = $index) {
+              <div
+                class="fc-build__ficha"
+                [class.fc-build__ficha--activa]="destinoActivo() === i"
+                [formGroupName]="i"
+                [attr.data-fila]="'outputs.' + i"
+                role="group"
+                [attr.aria-labelledby]="'resultado-' + i"
+                (focusin)="enfocarDestino(i)"
+              >
+                <div class="fc-build__ficha-cabecera">
+                  <h4 class="fc-build__ficha-titulo" [id]="'resultado-' + i">Resultado {{ i + 1 }}</h4>
+                  @if (claveDe('outputs', i); as clave) {
+                    <span class="fc-build__ficha-pista">{{ clave }}</span>
+                  }
+                  <div class="fc-build__ficha-quitar">
+                    <fc-button variant="ghost" size="sm" type="button" (pressed)="removeOutput(i)">
+                      Quitar el resultado {{ i + 1 }}
+                    </fc-button>
+                  </div>
+                </div>
+
                 <!--
-                  El número va en el TEXTO y no en un `aria-label`: `fc-button` no expone uno, y
-                  un botón que se repite en cada fila necesita un nombre propio para que quien
-                  usa un lector de pantalla sepa cuál está pulsando.
+                  La fórmula es el objeto importante de la ficha: ocupa la línea entera y las
+                  claves se insertan justo debajo, donde está el cursor. Se escribe la fórmula,
+                  no el resultado: las cuentas las hace el motor del Simulador.
                 -->
-                <fc-button variant="ghost" size="sm" type="button" (pressed)="removeInput(i)">
-                  Quitar la entrada {{ i + 1 }}
-                </fc-button>
-              </div>
-            </div>
-          }
-        </div>
-        <fc-button variant="secondary" size="sm" type="button" (pressed)="addInput()">
-          Añadir dato
-        </fc-button>
-      </fc-module-box>
+                <div class="fc-build__formula">
+                  <fc-input
+                    label="Fórmula"
+                    formControlName="expression"
+                    hint="Describe la fórmula y no el resultado — monto * 2"
+                    [error]="fieldError('outputs.' + i + '.expression')"
+                  />
+                  @if (clavesDeDatos().length > 0) {
+                    <div class="fc-build__claves">
+                      <span class="fc-build__claves-titulo">Insertar</span>
+                      @for (clave of clavesDeDatos(); track clave) {
+                        <fc-button variant="ghost" size="sm" type="button" (pressed)="insertarClave(i, clave)">
+                          <span class="fc-build__clave-mono">{{ clave }}</span>
+                          <!--
+                            El texto visible es la clave y nada más —es un botón de una fórmula,
+                            y repetir «insertar» en cada uno lo haría ilegible—. El nombre
+                            accesible dice en qué fórmula entra, que es lo que no se ve.
+                          -->
+                          <span class="fc-build__solo-lectores"> en la fórmula del resultado {{ i + 1 }} </span>
+                        </fc-button>
+                      }
+                    </div>
+                  }
+                </div>
 
-      <fc-module-box title="Reglas">
-        <p class="fc-build__intro">
-          Una regla es una condición que tiene que cumplirse para calcular, con el mensaje que
-          lee quien la incumple. Ejemplo: <code>tasa_anual &gt; 0</code> — «La tasa tiene que ser
-          positiva». Sin reglas, cualquier valor dentro de los mínimos y máximos se acepta.
-        </p>
-        <div class="fc-build__panel" formArrayName="validations">
-          @for (grupo of validations.controls; track $index; let i = $index) {
-            <div class="fc-build__fila" [formGroupName]="i">
-              <fc-input
-                label="Condición"
-                formControlName="expression"
-                [error]="fieldError('validations.' + i + '.expression')"
-              />
-              <fc-input
-                label="Mensaje"
-                formControlName="message"
-                [error]="fieldError('validations.' + i + '.message')"
-              />
-              <div class="fc-build__quitar">
-                <fc-button variant="ghost" size="sm" type="button" (pressed)="removeRule(i)">
-                  Quitar la regla {{ i + 1 }}
-                </fc-button>
+                <div class="fc-build__grupo">
+                  <h5 class="fc-build__grupo-titulo">Salida</h5>
+                  <fc-input
+                    label="Clave"
+                    formControlName="key"
+                    hint="El nombre que usan otras fórmulas"
+                    [error]="fieldError('outputs.' + i + '.key')"
+                  />
+                  <fc-input
+                    label="Etiqueta"
+                    formControlName="label"
+                    hint="Lo que lee quien lo usa"
+                    [error]="fieldError('outputs.' + i + '.label')"
+                  />
+                  <fc-input
+                    label="Decimales"
+                    formControlName="scale"
+                    inputMode="numeric"
+                    [error]="fieldError('outputs.' + i + '.scale')"
+                  />
+                  <fc-input
+                    label="Solo cuando"
+                    formControlName="when"
+                    hint="Opcional: una condición"
+                    [error]="fieldError('outputs.' + i + '.when')"
+                  />
+                </div>
               </div>
-            </div>
-          }
-        </div>
-        <fc-button variant="secondary" size="sm" type="button" (pressed)="addRule()">
-          Añadir regla
-        </fc-button>
-      </fc-module-box>
+            }
+          </div>
+          <div class="fc-build__alta">
+            <fc-button variant="secondary" size="sm" type="button" (pressed)="addOutput()">
+              Añadir resultado
+            </fc-button>
+          </div>
+        </fc-module-box>
+      </div>
 
-      <fc-module-box title="Resultados">
+      <!-- ── El panel que acompaña ────────────────────────────────────────── -->
+      <aside class="fc-build__lateral">
         <!--
-          La ayuda va DENTRO del módulo donde se escriben las fórmulas y no en un desplegable: es
-          el momento exacto en que hace falta, y una ayuda que hay que abrir no se lee.
+          El resumen va sobre el panel y no dentro de una caja a propósito: `fc-module-box` se
+          usa en las pruebas como ámbito de búsqueda por su título, y un texto suelto ahí dentro
+          cambiaría el ámbito de «Resultados».
         -->
-        <div class="fc-build__ayuda">
-          @for (funcion of formulaHelp; track funcion.name) {
-            <p class="fc-build__funcion">
-              <span class="fc-build__firma">{{ funcion.signature }}</span>
-              — {{ funcion.when }}
-              @if (funcion.caveat; as aviso) {
-                <span class="fc-build__aviso">{{ aviso }}</span>
-              }
-            </p>
-          }
-        </div>
+        <p class="fc-build__resumen">{{ resumen() }}</p>
 
-        <div class="fc-build__panel" formArrayName="outputs">
-          @for (grupo of outputs.controls; track $index; let i = $index) {
-            <div class="fc-build__fila" [formGroupName]="i">
-              <fc-input
-                label="Clave"
-                formControlName="key"
-                [error]="fieldError('outputs.' + i + '.key')"
-              />
-              <fc-input
-                label="Etiqueta"
-                formControlName="label"
-                [error]="fieldError('outputs.' + i + '.label')"
-              />
-              <fc-input
-                label="Fórmula"
-                formControlName="expression"
-                [error]="fieldError('outputs.' + i + '.expression')"
-              />
-              <fc-input
-                label="Decimales"
-                formControlName="scale"
-                inputMode="numeric"
-                [error]="fieldError('outputs.' + i + '.scale')"
-              />
-              <fc-input
-                label="Solo cuando"
-                formControlName="when"
-                hint="Opcional: una condición"
-                [error]="fieldError('outputs.' + i + '.when')"
-              />
-              <div class="fc-build__quitar">
-                <fc-button variant="ghost" size="sm" type="button" (pressed)="removeOutput(i)">
-                  Quitar el resultado {{ i + 1 }}
-                </fc-button>
-              </div>
-            </div>
-          }
-        </div>
-        <fc-button variant="secondary" size="sm" type="button" (pressed)="addOutput()">
-          Añadir resultado
-        </fc-button>
-      </fc-module-box>
+        <fc-module-box title="Estado de la definición">
+          <!--
+            La región viva es el VEREDICTO y no la etiqueta: anunciar cada «Comprobando»
+            convertiría el panel en un lector que habla en cada pausa de la escritura. Así se
+            anuncia cuando cambia lo que importa —de «sin comprobar» a «correcta», o el número
+            de avisos— y calla lo demás.
+          -->
+          <div class="fc-build__validacion">
+            <fc-badge [tone]="validationTone()">{{ validationLabel() }}</fc-badge>
+            <span class="fc-build__validacion-texto" role="status">{{ validationText() }}</span>
+          </div>
 
-      <fc-module-box title="Comprobación">
-        <div class="fc-build__panel">
-          @if (valid() === true && issues().length === 0) {
-            <fc-banner tone="success">
-              La definición se puede analizar: los datos, las reglas y las fórmulas están bien
-              escritos.
-            </fc-banner>
-          } @else if (valid() === false) {
-            <fc-banner tone="warning">
-              Hay algo que corregir antes de guardar. Cada problema señala dónde está.
-            </fc-banner>
-          }
-
-          @if (generalIssues().length > 0) {
-            <ul class="fc-build__problemas">
-              @for (issue of generalIssues(); track issue.location + issue.message) {
-                <li>
-                  <span class="fc-build__ubicacion">{{ issue.location || 'definición' }}</span>:
-                  {{ issue.message }}
+          @if (issues().length > 0) {
+            <ul class="fc-build__avisos">
+              @for (issue of issues(); track $index) {
+                <li class="fc-build__aviso">
+                  <span class="fc-build__ubicacion">{{ rutaDe(issue) }}</span>
+                  <span>{{ issue.message }}</span>
+                  @if (tieneCampo(issue)) {
+                    <fc-button variant="ghost" size="sm" type="button" (pressed)="irAlCampo(issue)">
+                      Ir al campo
+                    </fc-button>
+                  }
                 </li>
               }
             </ul>
           }
 
-          @if (issues().length > 0) {
-            <ul class="fc-build__problemas">
-              @for (issue of issues(); track issue.location + issue.message) {
-                <li>{{ describe(issue) }}</li>
+          <div class="fc-build__acciones">
+            <fc-button variant="primary" type="submit" [disabled]="!canSave()">
+              {{ save() === 'saving' ? 'Guardando…' : 'Guardar' }}
+            </fc-button>
+            <fc-button variant="secondary" type="button" (pressed)="onValidate()"> Comprobar ahora </fc-button>
+            @if (savedId(); as id) {
+              <fc-link-button variant="secondary" [to]="['/calculadoras', id]"> Ver y ejecutar </fc-link-button>
+            }
+          </div>
+        </fc-module-box>
+
+        <fc-module-box title="Claves y funciones">
+          @if (destinoActivo() >= 0) {
+            <fc-select
+              label="Insertar en"
+              [options]="opcionesDestino()"
+              [formControl]="insertTarget"
+              hint="La fórmula que recibe la clave"
+            />
+          }
+
+          @if (claves().length === 0) {
+            <p class="fc-build__nota">
+              Escribe una clave en cada dato y en cada salida y aparecerán aquí: pulsarlas las inserta en la fórmula.
+            </p>
+          } @else {
+            <h4 class="fc-build__panel-titulo">Claves disponibles</h4>
+            <ul class="fc-build__claves-lista">
+              @for (item of claves(); track item.key) {
+                <li class="fc-build__clave">
+                  <fc-button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    [disabled]="destinoActivo() < 0"
+                    (pressed)="insertarEnActiva(item.key)"
+                  >
+                    <span class="fc-build__clave-mono">{{ item.key }}</span>
+                    <span class="fc-build__solo-lectores">en la fórmula activa</span>
+                  </fc-button>
+                  <span class="fc-build__clave-origen">{{ item.origen }}</span>
+                </li>
               }
             </ul>
           }
-        </div>
-      </fc-module-box>
 
-      <div class="fc-build__acciones">
-        <fc-button variant="primary" type="submit" [disabled]="!canSave()">
-          {{ save() === 'saving' ? 'Guardando…' : 'Guardar' }}
-        </fc-button>
-        <fc-button variant="secondary" type="button" (pressed)="onValidate()">
-          Comprobar ahora
-        </fc-button>
-        @if (savedId(); as id) {
-          <fc-link-button variant="secondary" [to]="['/calculadoras', id]">
-            Ver y ejecutar
-          </fc-link-button>
-        }
-      </div>
+          <h4 class="fc-build__panel-titulo">Funciones</h4>
+          <ul class="fc-build__funciones">
+            @for (funcion of formulaHelp; track funcion.name) {
+              <li class="fc-build__funcion">
+                <span class="fc-build__firma">{{ funcion.signature }}</span>
+                <span>{{ funcion.when }}</span>
+                @if (funcion.caveat; as aviso) {
+                  <span class="fc-build__advertencia">{{ aviso }}</span>
+                }
+              </li>
+            }
+          </ul>
+
+          <h4 class="fc-build__panel-titulo">Indicadores</h4>
+          <p class="fc-build__nota">
+            Se escriben con arroba y su nombre: <code>&#64;UVT</code>, <code>&#64;IPC</code>. Su valor lo fija el
+            servidor y cambia con la vigencia, así que no son datos de la definición.
+          </p>
+          @if (indicadores().length > 0) {
+            <div class="fc-build__claves">
+              @for (nombre of indicadores(); track nombre) {
+                <fc-button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="destinoActivo() < 0"
+                  (pressed)="insertarEnActiva('@' + nombre)"
+                >
+                  <span class="fc-build__clave-mono">&#64;{{ nombre }}</span>
+                  <span class="fc-build__solo-lectores">en la fórmula activa</span>
+                </fc-button>
+              }
+            </div>
+          }
+        </fc-module-box>
+      </aside>
     </form>
   }
 }

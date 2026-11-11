@@ -134,6 +134,10 @@ describe('LearningService.ListPublished', () => {
       body_doc: '',
       current_version_no: 3,
       quiz_ids: [],
+      // La PORTADA sí viaja en el listado: es lo que pinta la miniatura. Vacía en este
+      // artículo, que no tiene —el estado por defecto—, y nunca ausente: proto3 no
+      // distingue «campo ausente» de «cadena vacía».
+      cover_image_id: '',
     });
   });
 
@@ -424,5 +428,211 @@ describe('LearningService.AnonymizeAttempts', () => {
       controller.anonymizeAttempts({ user_id: NOT_A_UUID }),
       GrpcStatus.INVALID_ARGUMENT,
     );
+  });
+});
+
+// ── portada ────────────────────────────────────────────────────────────────
+
+/**
+ * `SetArticleCover`: la portada del catálogo.
+ *
+ * Se prueba en la FRONTERA —códigos de estado y campo del mensaje— porque es donde un
+ * cambio de contrato rompe a los clientes sin que el dominio se entere. La regla de
+ * pertenencia se comprueba aquí de punta a punta: el caso que importa es una imagen que
+ * EXISTE y es de otro artículo, porque es el único que una clave ajena no atajaría.
+ */
+describe('LearningService.SetArticleCover', () => {
+  /** Una imagen del artículo indicado, con el hash pedido. */
+  async function sembrarImagen(pool: Pool, articleId: string, imageId: string): Promise<void> {
+    await pool.query(
+      `INSERT INTO article_images (id, article_id, mime_type, byte_size, width, height, bytes, uploaded_by)
+       VALUES ($1, $2, 'image/png', 1, 1, 1, $3, $4)`,
+      [imageId, articleId, Buffer.from([0x00]), IDS.editor],
+    );
+  }
+
+  const PORTADA = 'c0ffee'.repeat(10) + 'abcd';
+  const AJENA = 'deadbeef'.repeat(8);
+
+  it('fija la portada y el detalle la devuelve', async () => {
+    const { controller, pool } = await newController();
+    await sembrarImagen(pool, IDS.article, PORTADA);
+
+    const resultado = await controller.setArticleCover({
+      article_id: IDS.article,
+      image_id: PORTADA,
+    });
+
+    expect(resultado.success).toBe(true);
+    // El campo del contrato, en la lectura pública: es lo que pinta la miniatura.
+    expect((await controller.getArticle({ article_id: IDS.article })).cover_image_id).toBe(
+      PORTADA,
+    );
+  });
+
+  it('`image_id` vacío quita la portada', async () => {
+    const { controller, pool } = await newController();
+    await sembrarImagen(pool, IDS.article, PORTADA);
+    await controller.setArticleCover({ article_id: IDS.article, image_id: PORTADA });
+
+    await controller.setArticleCover({ article_id: IDS.article, image_id: '' });
+
+    expect((await controller.getArticle({ article_id: IDS.article })).cover_image_id).toBe('');
+  });
+
+  it('una imagen de otro artículo es NOT_FOUND', async () => {
+    const { controller, pool } = await newController();
+    await sembrarImagen(pool, IDS.draftArticle, AJENA);
+
+    await expectRpcCode(
+      controller.setArticleCover({ article_id: IDS.article, image_id: AJENA }),
+      GrpcStatus.NOT_FOUND,
+    );
+  });
+
+  it('un identificador mal formado es INVALID_ARGUMENT', async () => {
+    const { controller } = await newController();
+
+    await expectRpcCode(
+      controller.setArticleCover({ article_id: NOT_A_UUID, image_id: PORTADA }),
+      GrpcStatus.INVALID_ARGUMENT,
+    );
+    await expectRpcCode(
+      controller.setArticleCover({ article_id: IDS.article, image_id: 'no-es-un-hash' }),
+      GrpcStatus.INVALID_ARGUMENT,
+    );
+  });
+
+  it('un artículo inexistente es NOT_FOUND, no un error de driver', async () => {
+    const { controller, pool } = await newController();
+    await sembrarImagen(pool, IDS.article, PORTADA);
+
+    await expectRpcCode(
+      controller.setArticleCover({ article_id: MISSING_UUID, image_id: PORTADA }),
+      GrpcStatus.NOT_FOUND,
+    );
+  });
+});
+
+// ── portada en las respuestas de VERSIÓN ───────────────────────────────────
+
+/**
+ * La portada del artículo viaja también en las respuestas de versión.
+ *
+ * `Article` es la proyección PUBLICADA y solo se sirve cuando el artículo lo está; el
+ * editor, en cambio, trabaja con `CreateDraft`/`UpdateDraft`/`ListVersions`. Si la portada
+ * no viajara aquí, reabrir un borrador con portada dejaría el bloque de portada vacío y el
+ * editor leería un dato falso sobre su propio artículo.
+ *
+ * Se comprueba en la FRONTERA (el nombre del campo en el mensaje) y con el grafo completo
+ * debajo, así que también cubre el `JOIN` del repositorio: si la consulta dejara de traer
+ * la portada, el campo saldría vacío y esta prueba fallaría.
+ */
+describe('LearningService: la portada en las respuestas de versión', () => {
+  const PORTADA = 'ab'.repeat(32);
+
+  /** Controlador con una imagen del borrador y esa imagen fijada como portada. */
+  async function conPortadaEnElBorrador(): Promise<{
+    controller: LearningController;
+    pool: Pool;
+  }> {
+    const { controller, pool } = await newController();
+    await pool.query(
+      `INSERT INTO article_images (id, article_id, mime_type, byte_size, width, height, bytes, uploaded_by)
+       VALUES ($1, $2, 'image/png', 1, 1, 1, $3, $4)`,
+      [PORTADA, IDS.draftArticle, Buffer.from([0x00]), IDS.editor],
+    );
+    await controller.setArticleCover({ article_id: IDS.draftArticle, image_id: PORTADA });
+    return { controller, pool };
+  }
+
+  it('`UpdateDraft` la devuelve: es la respuesta con la que se reabre el borrador', async () => {
+    const { controller } = await conPortadaEnElBorrador();
+
+    const version = await controller.updateDraft({
+      version_id: IDS.draftVersion,
+      editor_id: IDS.editor,
+      body: 'Cuerpo editado',
+      body_doc: '',
+    });
+
+    expect(version.cover_image_id).toBe(PORTADA);
+  });
+
+  it('`CreateDraft` de una versión nueva de un artículo con portada la conserva', async () => {
+    const { controller } = await conPortadaEnElBorrador();
+
+    const version = await controller.createDraft({
+      title: '',
+      category: '',
+      body: 'Segunda versión',
+      body_doc: '',
+      editor_id: IDS.editor,
+      article_id: IDS.draftArticle,
+      category_id: '',
+    });
+
+    // Publicar una revisión del cuerpo no toca la portada: es un atributo del ARTÍCULO.
+    expect(version.cover_image_id).toBe(PORTADA);
+    expect(version.version_no).toBe(2);
+  });
+
+  it('`ListVersions` la lleva en cada fila, con UNA consulta para toda la página', async () => {
+    const { controller, pool } = await conPortadaEnElBorrador();
+
+    // Se cuenta lo que cuesta la respuesta: si la portada se resolviera con un viaje por
+    // versión, el coste crecería con el tamaño de la página. Con el JOIN es constante: la
+    // página y su total, dos consultas.
+    const espia = jest.spyOn(pool, 'query');
+    const pagina = await controller.listVersions({
+      article_id: IDS.draftArticle,
+      state: '',
+      editor_id: '',
+      page: undefined,
+    });
+    const consultas = espia.mock.calls.length;
+    espia.mockRestore();
+
+    expect(pagina.items.length).toBeGreaterThan(0);
+    for (const version of pagina.items) {
+      expect(version.cover_image_id).toBe(PORTADA);
+    }
+    expect(consultas).toBe(2);
+  });
+
+  it('sin portada, los tres caminos devuelven cadena VACÍA, no la omiten', async () => {
+    // El borrador del fixture no tiene portada: es el estado por defecto. proto3 no
+    // distingue «campo ausente» de «cadena vacía», así que lo que se comprueba es que el
+    // campo llega, y llega vacío, en vez de llegarse a inventar un valor.
+    const { controller } = await newController();
+
+    const editada = await controller.updateDraft({
+      version_id: IDS.draftVersion,
+      editor_id: IDS.editor,
+      body: 'Cuerpo editado',
+      body_doc: '',
+    });
+    expect(editada.cover_image_id).toBe('');
+
+    const creada = await controller.createDraft({
+      title: '',
+      category: '',
+      body: 'Segunda versión',
+      body_doc: '',
+      editor_id: IDS.editor,
+      article_id: IDS.draftArticle,
+      category_id: '',
+    });
+    expect(creada.cover_image_id).toBe('');
+
+    const pagina = await controller.listVersions({
+      article_id: IDS.draftArticle,
+      state: '',
+      editor_id: '',
+      page: undefined,
+    });
+    for (const version of pagina.items) {
+      expect(version.cover_image_id).toBe('');
+    }
   });
 });

@@ -68,6 +68,11 @@ function summaryToPb(article: ArticleSummary): ArticlePb {
     // una página de veinte artículos con sus árboles de bloques multiplicaría el
     // tamaño de la respuesta para una vista que solo muestra títulos.
     body_doc: '',
+    // La PORTADA sí viaja en el listado, y es justo lo contrario que `body_doc`: una
+    // rejilla de miniaturas sin el identificador de la miniatura no sirve para nada, y
+    // son 64 caracteres por elemento — no un árbol de bloques. Vacío ⇒ el artículo no
+    // tiene portada, que es el estado por defecto.
+    cover_image_id: article.coverImageId,
   };
 }
 
@@ -230,6 +235,10 @@ export function versionToPb(version: VersionRow): ArticleVersionPb {
     published_at: version.publishedAt,
     body: bodyDocToPlainText(version.bodyDoc),
     body_doc: serializeBodyDoc(version.bodyDoc),
+    // La portada del ARTÍCULO viaja también aquí, no solo en `Article`: el editor abre el
+    // borrador con estas respuestas y `Article` es la proyección publicada. Vacía ⇒ el
+    // artículo no tiene portada (proto3 no distingue «ausente» de «cadena vacía»).
+    cover_image_id: version.coverImageId,
   };
 }
 

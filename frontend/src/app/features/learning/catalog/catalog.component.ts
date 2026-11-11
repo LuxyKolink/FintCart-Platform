@@ -16,6 +16,7 @@ import {
   type BadgeTone,
   type TabItem,
 } from '../../../shared/ui';
+import { mediaImageUrl } from '../../../shared/media-url';
 import { notificationTypeLabel } from '../../notifications/notification-labels';
 import { ProfileService } from '../../profile/profile.service';
 import { InAppNotification } from '../../profile/profile.types';
@@ -65,6 +66,9 @@ const TONE_BY_SLUG: Record<string, BadgeTone> = {
  * 2. **No filtra por dificultad ni por minutos de lectura.** El kit lo hace, pero
  *    `Article` no lleva ninguna de las dos cosas: el contrato tiene título, categoría,
  *    cuerpo, versión y cuestionarios asociados.
+ * 3. **No inventa portadas.** `cover_image_id` es opcional y falta en los artículos
+ *    anteriores al campo, así que la fila pinta un respaldo tintado por categoría en vez de
+ *    una imagen de relleno: una portada falsa no es un hueco, es contenido que no existe.
  */
 @Component({
   selector: 'fc-catalog',
@@ -147,10 +151,62 @@ export class CatalogComponent implements OnInit {
     this.selectCategory(tabId === ALL_CATEGORIES ? null : tabId);
   }
 
+  /**
+   * Portadas que no se pudieron cargar, por identificador.
+   *
+   * Es una señal y no un `Set` suelto porque el error de carga llega DESPUÉS del primer
+   * renderizado: con un conjunto normal la fila se quedaría con el `<img>` roto y el
+   * respaldo tintado no aparecería nunca. Se reemplaza en vez de mutarse para que la
+   * señal notifique el cambio.
+   */
+  private readonly brokenCovers = signal<ReadonlySet<string>>(new Set<string>());
+
+  /** `slug` de la categoría del artículo; cadena vacía si el catálogo aún no la trae. */
+  protected slugOf(article: Article): string {
+    return this.categories().find((item) => item.category_id === article.category_id)?.slug ?? '';
+  }
+
   /** Tono de la insignia de categoría; desconocida ⇒ `neutral`. */
   protected toneOf(article: Article): BadgeTone {
-    const category = this.categories().find((item) => item.category_id === article.category_id);
-    return TONE_BY_SLUG[category?.slug ?? ''] ?? 'neutral';
+    return TONE_BY_SLUG[this.slugOf(article)] ?? 'neutral';
+  }
+
+  /**
+   * URL de la portada, o `null` cuando no hay —o cuando la que hay no cargó—.
+   *
+   * `null` y no una URL vacía: la plantilla distingue «hay imagen» de «no hay imagen» para
+   * pintar el respaldo tintado en vez de un `<img>` que no dibuja nada. La URL se construye
+   * SOLO con `mediaImageUrl`, el punto autorizado (FR-067).
+   */
+  protected coverOf(article: Article): string | null {
+    const id = article.cover_image_id;
+    if (!id || this.brokenCovers().has(id)) {
+      return null;
+    }
+    return mediaImageUrl(id);
+  }
+
+  protected onCoverError(article: Article): void {
+    const id = article.cover_image_id;
+    if (!id) {
+      return;
+    }
+    const next = new Set(this.brokenCovers());
+    next.add(id);
+    this.brokenCovers.set(next);
+  }
+
+  /**
+   * Inicial que ocupa la miniatura cuando el artículo no trae portada.
+   *
+   * Es la de la CATEGORÍA —lo que la fila ya declara con la insignia— y no un icono
+   * genérico repetido en todas las filas sin portada: así el respaldo distingue temas. Si
+   * el artículo llegara sin categoría, se usa la del título, que es lo único que hay: no se
+   * inventa una etiqueta.
+   */
+  protected initialOf(article: Article): string {
+    const name = this.nameOf(article).trim() || article.title.trim();
+    return name.length > 0 ? Array.from(name)[0].toUpperCase() : '\u00b7';
   }
 
   /** Nombre visible de la tarjeta: el que trae el artículo, o el del catálogo. */

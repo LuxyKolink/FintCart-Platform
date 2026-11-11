@@ -16,35 +16,79 @@
   @case ('ready') {
     @if (profile(); as p) {
       <div class="fc-perfil">
-        <header class="fc-perfil__head">
-          <h1 class="fc-perfil__title">Tu perfil</h1>
-          <p class="fc-perfil__lead">Tus datos de cuenta y con qué frecuencia quieres que te avisemos.</p>
+        <!--
+          IDENTIDAD (FR-111, D-28). Antes esta tarjeta era una lista de tres pares
+          «clave / valor» con el correo, el estado y la verificación, y el nombre del
+          usuario no aparecía en ninguna parte: se guardaba para rellenar un campo. Aquí
+          el nombre es el titular —y por eso lleva `<h1>`, que es lo que un lector de
+          pantalla anuncia como «esta página trata de…»— y los tres datos bajan a la línea
+          de identidad, donde se leen de un vistazo.
+
+          «Tu perfil» se conserva como rótulo sobre el titular, no como `<h1>`: el `<h1>`
+          tiene que decir QUIÉN, no de qué pantalla es. El texto sigue en la página, que
+          es lo que la captura visual busca.
+
+          El monograma se deriva del mismo dato que el titular (`identityName()`), así que
+          nunca hay iniciales de un nombre y encabezado de otro; sin nombre, la inicial es
+          la del correo.
+        -->
+        <header class="fc-perfil__identidad">
+          <fc-avatar [name]="identityName()" size="xl" tone="brand" />
+
+          <div class="fc-perfil__identidad-texto">
+            <p class="fc-perfil__kicker">Tu perfil</p>
+            <h1 class="fc-perfil__title">{{ identityName() }}</h1>
+
+            <p class="fc-perfil__meta">
+              <span class="fc-perfil__email">{{ p.email }}</span>
+              @if (p.email_verified) {
+                <fc-badge tone="success">Verificado</fc-badge>
+              } @else {
+                <fc-badge tone="warning">Sin verificar</fc-badge>
+              }
+              <fc-badge [tone]="statusTone()">{{ statusLabel() }}</fc-badge>
+            </p>
+          </div>
         </header>
 
-        <fc-card>
-          <dl class="fc-perfil__facts">
-            <div class="fc-perfil__fact">
-              <dt class="fc-perfil__key">Correo electrónico</dt>
-              <dd class="fc-perfil__value">{{ p.email }}</dd>
+        <!--
+          FRANJA DE ACTIVIDAD (FR-113). Cuatro conteos que ya existen en `/me/report`, no
+          un resumen inventado: es la misma lectura que hace `/perfil/reporte`, hecha una
+          sola vez y en paralelo con el perfil.
+
+          LA FRANJA NO SE PINTA SI NO HAY CIFRAS. Si la petición falla, aquí no queda ni un
+          cero ni un mensaje de error: un «0» que no vino del servidor es un dato falso, y
+          un banner de error por un adorno tapa lo que sí importa. Sobreviven el título y
+          el acceso al reporte completo, que es la parte que sirve con o sin franja.
+        -->
+        <section class="fc-perfil__actividad" aria-labelledby="fc-perfil-actividad">
+          <div class="fc-perfil__actividad-head">
+            <h2 id="fc-perfil-actividad" class="fc-perfil__panel-title">Tu actividad</h2>
+            <fc-link-button variant="ghost" size="sm" to="/perfil/reporte">
+              Ver reporte de actividad
+            </fc-link-button>
+          </div>
+
+          @if (activityState() === 'loading') {
+            <!-- Cuatro huecos: la franja no salta de alto cuando llegan las cifras. -->
+            <div class="fc-perfil__stats">
+              @for (slot of activitySlots; track slot) {
+                <fc-skeleton [lines]="2" [label]="null" />
+              }
             </div>
-            <div class="fc-perfil__fact">
-              <dt class="fc-perfil__key">Estado de la cuenta</dt>
-              <dd class="fc-perfil__value">
-                <fc-badge [tone]="statusTone()">{{ statusLabel() }}</fc-badge>
-              </dd>
-            </div>
-            <div class="fc-perfil__fact">
-              <dt class="fc-perfil__key">Correo verificado</dt>
-              <dd class="fc-perfil__value">
-                @if (p.email_verified) {
-                  <fc-badge tone="success">Verificado</fc-badge>
-                } @else {
-                  <fc-badge tone="warning">Sin verificar</fc-badge>
-                }
-              </dd>
-            </div>
-          </dl>
-        </fc-card>
+          }
+
+          @if (stats().length > 0) {
+            <dl class="fc-perfil__stats">
+              @for (stat of stats(); track stat.label) {
+                <div class="fc-perfil__stat">
+                  <dt class="fc-perfil__stat-label">{{ stat.label }}</dt>
+                  <dd class="fc-num fc-perfil__stat-value">{{ display(stat.value) }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </section>
 
         @if (saved()) {
           <fc-banner tone="success">Tus cambios se guardaron correctamente.</fc-banner>
@@ -53,38 +97,77 @@
           <fc-banner tone="error">{{ errorMessage() }}</fc-banner>
         }
 
-        <form class="fc-perfil__form" [formGroup]="form" (ngSubmit)="onSubmit()">
-          <h2 class="fc-perfil__section">Datos y preferencias</h2>
+        <!--
+          AJUSTES. Un bloque con su cabecera, no una lista de campos suelta: el título
+          «Datos y preferencias» dice qué se guarda aquí y el botón cierra el bloque, así
+          que la acción primaria de la pantalla es la última parada natural del recorrido.
+        -->
+        <section class="fc-perfil__panel" aria-labelledby="fc-perfil-ajustes">
+          <div class="fc-perfil__panel-head">
+            <h2 id="fc-perfil-ajustes" class="fc-perfil__panel-title">Datos y preferencias</h2>
+          </div>
 
-          <fc-input label="Nombre para mostrar" formControlName="displayName" autocomplete="name" />
+          <form class="fc-perfil__form" [formGroup]="form" (ngSubmit)="onSubmit()">
+            <!--
+              La ayuda es UNA línea y dice lo que antes no era cierto: el nombre ahora
+              encabeza el perfil. Antes solo rellenaba este campo, así que prometerle al
+              usuario que «aparece en tu perfil» habría sido mentira.
+            -->
+            <fc-input
+              label="Nombre para mostrar"
+              formControlName="displayName"
+              autocomplete="name"
+              hint="Encabeza tu perfil y da las iniciales de tu monograma."
+            />
 
-          <fc-select label="Idioma / región" [options]="localeOptions" formControlName="locale" />
+            <fc-select label="Idioma / región" [options]="localeOptions" formControlName="locale" />
 
-          <fc-checkbox
-            label="Notificaciones en la bandeja de la plataforma"
-            formControlName="notifInApp"
-          />
-          <fc-checkbox
-            label="Notificaciones por correo electrónico"
-            formControlName="notifEmail"
-          />
+            <fieldset class="fc-perfil__group">
+              <legend class="fc-perfil__group-legend">Avisos</legend>
 
-          <fc-button variant="primary" size="lg" type="submit" [block]="true" [disabled]="saving()">
-            {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
-          </fc-button>
-        </form>
+              <fc-checkbox
+                label="Notificaciones en la bandeja de la plataforma"
+                formControlName="notifInApp"
+              />
+              <fc-checkbox
+                label="Notificaciones por correo electrónico"
+                formControlName="notifEmail"
+              />
+            </fieldset>
 
-        <nav class="fc-perfil__links" aria-label="Otras acciones de tu cuenta">
-          <fc-link-button variant="secondary" [block]="true" to="/perfil/reporte">
-            Ver reporte de actividad
-          </fc-link-button>
-          <fc-link-button variant="secondary" [block]="true" to="/perfil/contrasena">
-            Cambiar contraseña
-          </fc-link-button>
-          <fc-link-button variant="danger" [block]="true" to="/perfil/eliminar-cuenta">
-            Eliminar mi cuenta
-          </fc-link-button>
-        </nav>
+            <fc-button variant="primary" size="lg" type="submit" [block]="true" [disabled]="saving()">
+              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+            </fc-button>
+          </form>
+        </section>
+
+        <!--
+          ACCIONES DE CUENTA, en su propio bloque y separadas del formulario: no son
+          preferencias, son consecuencias. «Ver reporte de actividad» se fue a la franja
+          —donde está su dato— y aquí quedan las dos que cambian el acceso. La destructiva
+          va la última, con su propia explicación y su propio tinte: un botón rojo pegado a
+          «Guardar cambios» convierte un formulario en una ruleta.
+        -->
+        <section class="fc-perfil__panel" aria-labelledby="fc-perfil-cuenta">
+          <div class="fc-perfil__panel-head">
+            <h2 id="fc-perfil-cuenta" class="fc-perfil__panel-title">Tu cuenta</h2>
+          </div>
+
+          <div class="fc-perfil__acciones">
+            <fc-link-button variant="secondary" to="/perfil/contrasena">
+              Cambiar contraseña
+            </fc-link-button>
+
+            <div class="fc-perfil__peligro">
+              <p class="fc-perfil__peligro-texto">
+                Anonimiza tu perfil y cierra tu sesión. No se puede deshacer.
+              </p>
+              <fc-link-button variant="danger" to="/perfil/eliminar-cuenta">
+                Eliminar mi cuenta
+              </fc-link-button>
+            </div>
+          </div>
+        </section>
       </div>
     }
   }

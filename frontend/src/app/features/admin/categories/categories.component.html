@@ -1,23 +1,29 @@
-<section>
-  <h1>Administración de categorías</h1>
+<section class="fc-cat">
+  <header class="fc-cat__head">
+    <h1 class="fc-cat__title">Administración de categorías</h1>
+  </header>
 
-  @if (errorMessage()) {
-    <fc-banner tone="error">{{ errorMessage() }}</fc-banner>
-  }
-  @if (successMessage()) {
-    <fc-banner tone="success">{{ successMessage() }}</fc-banner>
+  @if (errorMessage() !== null || successMessage() !== null) {
+    <div class="fc-cat__avisos">
+      @if (errorMessage()) {
+        <fc-banner tone="error">{{ errorMessage() }}</fc-banner>
+      }
+      @if (successMessage()) {
+        <fc-banner tone="success">{{ successMessage() }}</fc-banner>
+      }
+    </div>
   }
 
   @switch (state()) {
     @case ('loading') {
-      <p>Cargando categorías…</p>
+      <p class="fc-cat__nota">Cargando categorías…</p>
     }
     @case ('error') {
       <fc-banner tone="error">No pudimos cargar el catálogo de categorías. Intenta de nuevo.</fc-banner>
     }
     @case ('ready') {
       <fc-module-box title="Nueva categoría">
-        <form class="fc-admin-form" [formGroup]="createForm" (ngSubmit)="onCreate()">
+        <form class="fc-cat__form" [formGroup]="createForm" (ngSubmit)="onCreate()">
           <fc-input
             label="Nombre"
             formControlName="name"
@@ -28,7 +34,7 @@
             "
           ></fc-input>
           <fc-input label="Descripción" formControlName="description" hint="Opcional."></fc-input>
-          <div class="fc-admin-actions">
+          <div class="fc-cat__acciones">
             <fc-button type="submit" variant="primary" [disabled]="busy() !== null">
               {{ busy() === 'create' ? 'Creando…' : 'Crear categoría' }}
             </fc-button>
@@ -38,40 +44,46 @@
 
       <fc-module-box title="Categorías activas">
         @if (activeCategories().length === 0) {
-          <p>No hay categorías activas todavía. Crea la primera más arriba.</p>
+          <p class="fc-cat__nota">No hay categorías activas todavía. Crea la primera más arriba.</p>
         } @else {
-          <div class="fc-admin-list">
+          <div class="fc-cat__lista">
             @for (category of activeCategories(); track category.category_id) {
               @if (editingId() === category.category_id) {
-                <form class="fc-admin-row" [formGroup]="editForm" (ngSubmit)="onSaveEdit(category)">
-                  <div class="fc-admin-field">
-                    <fc-input
-                      label="Nombre"
-                      formControlName="name"
-                      [error]="
-                        editForm.controls.name.invalid && editForm.controls.name.touched
-                          ? 'Escribe un nombre para la categoría.'
-                          : ''
-                      "
-                    ></fc-input>
+                <form
+                  class="fc-cat__fila fc-cat__fila--edicion"
+                  [formGroup]="editForm"
+                  (ngSubmit)="onSaveEdit(category)"
+                >
+                  <div class="fc-cat__campos">
+                    <div class="fc-cat__campo">
+                      <fc-input
+                        label="Nombre"
+                        formControlName="name"
+                        [error]="
+                          editForm.controls.name.invalid && editForm.controls.name.touched
+                            ? 'Escribe un nombre para la categoría.'
+                            : ''
+                        "
+                      ></fc-input>
+                    </div>
+                    <div class="fc-cat__campo">
+                      <fc-input label="Descripción" formControlName="description"></fc-input>
+                    </div>
+                    <div class="fc-cat__campo fc-cat__campo--corto">
+                      <fc-input
+                        label="Posición"
+                        type="number"
+                        formControlName="position"
+                        hint="Número de orden entre las activas."
+                        [error]="
+                          editForm.controls.position.invalid && editForm.controls.position.touched
+                            ? 'Escribe un entero mayor que 0.'
+                            : ''
+                        "
+                      ></fc-input>
+                    </div>
                   </div>
-                  <div class="fc-admin-field">
-                    <fc-input label="Descripción" formControlName="description"></fc-input>
-                  </div>
-                  <div class="fc-admin-field">
-                    <fc-input
-                      label="Posición"
-                      type="number"
-                      formControlName="position"
-                      hint="Número de orden entre las activas."
-                      [error]="
-                        editForm.controls.position.invalid && editForm.controls.position.touched
-                          ? 'Escribe un entero mayor que 0.'
-                          : ''
-                      "
-                    ></fc-input>
-                  </div>
-                  <div class="fc-admin-actions">
+                  <div class="fc-cat__acciones">
                     <fc-button type="submit" variant="primary" [disabled]="busy() !== null">
                       {{ busy() === 'update' ? 'Guardando…' : 'Guardar cambios' }}
                     </fc-button>
@@ -81,17 +93,17 @@
                   </div>
                 </form>
               } @else {
-                <div class="fc-admin-row">
-                  <div class="fc-admin-row__main">
-                    <span class="fc-admin-row__name">{{ category.name }}</span>
-                    <div class="fc-admin-row__meta">
+                <div class="fc-cat__fila">
+                  <div class="fc-cat__fila-main">
+                    <span class="fc-cat__nombre">{{ category.name }}</span>
+                    <p class="fc-cat__meta">
                       /{{ category.slug }} · posición {{ category.position }}
                       @if (category.description) {
                         · {{ category.description }}
                       }
-                    </div>
+                    </p>
                   </div>
-                  <div class="fc-admin-actions">
+                  <div class="fc-cat__acciones">
                     <fc-button
                       variant="secondary"
                       size="sm"
@@ -118,16 +130,16 @@
 
       @if (inactiveCategories().length > 0) {
         <fc-module-box title="Desactivadas">
-          <div class="fc-admin-list">
+          <div class="fc-cat__lista">
             @for (category of inactiveCategories(); track category.category_id) {
-              <div class="fc-admin-row">
-                <div class="fc-admin-row__main">
-                  <span class="fc-admin-row__name">{{ category.name }}</span>
-                  <div class="fc-admin-row__meta">
+              <div class="fc-cat__fila">
+                <div class="fc-cat__fila-main">
+                  <span class="fc-cat__nombre">{{ category.name }}</span>
+                  <p class="fc-cat__meta">
                     /{{ category.slug }} · posición {{ category.position }} — ya no se ofrece al editor
-                  </div>
+                  </p>
                 </div>
-                <div class="fc-admin-actions">
+                <div class="fc-cat__acciones">
                   <fc-badge tone="neutral">Desactivada</fc-badge>
                 </div>
               </div>

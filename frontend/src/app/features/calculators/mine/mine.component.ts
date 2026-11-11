@@ -67,10 +67,6 @@ type LoadState = 'loading' | 'ready' | 'error';
     :host {
       display: block;
     }
-    .fc-mine__intro {
-      max-width: 68ch;
-      color: var(--text-body);
-    }
     .fc-mine__lista {
       display: flex;
       flex-direction: column;

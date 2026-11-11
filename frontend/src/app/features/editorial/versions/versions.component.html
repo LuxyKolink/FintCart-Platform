@@ -1,13 +1,15 @@
 <section class="fc-ed">
   <header class="fc-ed__head">
     <h1 class="fc-ed__title">{{ articleId() === null ? 'Mis borradores' : 'Historial de versiones' }}</h1>
-    <p class="fc-ed__lead">
-      @if (articleId() === null) {
-        Tus versiones, en cualquier estado. Solo los borradores se pueden seguir editando.
-      } @else {
-        Todas las versiones de este artículo, con quién las creó y cuándo.
-      }
-    </p>
+    <!--
+      El listado de borradores ya no lleva entradilla: el estado de cada versión lo dice su
+      distintivo y «Seguir editando» solo aparece en los borradores. La única regla que no se
+      deduce de un vistazo —qué versiones siguen siendo editables— se queda como nota corta
+      junto a las acciones, no como párrafo.
+    -->
+    @if (articleId() !== null) {
+      <p class="fc-ed__lead">Todas las versiones de este artículo, con quién las creó y cuándo.</p>
+    }
   </header>
 
   <div class="fc-ed__toolbar">
@@ -16,6 +18,7 @@
         <fc-icon fcIconLeft name="plus" [size]="16" />
         Nuevo artículo
       </fc-link-button>
+      <p class="fc-ed__nota">Solo los borradores se pueden seguir editando.</p>
     } @else {
       <fc-link-button variant="secondary" to="/editorial">Volver al editor</fc-link-button>
     }

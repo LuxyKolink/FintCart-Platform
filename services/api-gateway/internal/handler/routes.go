@@ -236,6 +236,12 @@ func (h *Handler) Routes(deps Deps) http.Handler {
 			// porque es él quien escribe los artículos; el ámbito de propiedad lo
 			// impone Aprendizaje contra `article_images.article_id`.
 			r.Post("/editorial/articles/{articleId}/images", h.UploadArticleImage)
+			// Portada del catálogo: la miniatura del listado. Mismo rol que la subida
+			// —es el mismo gesto editorial, preparar el artículo— y el mismo ámbito de
+			// propiedad, que comprueba Aprendizaje (la imagen debe ser del artículo).
+			// `PUT` y no `POST` porque la operación es idempotente y de asignación
+			// completa: el cuerpo dice cuál es la portada, no cuál se añade.
+			r.Put("/editorial/articles/{articleId}/cover", h.SetArticleCover)
 			// Bandeja de revisión, historial de versiones y borradores propios
 			// (FR-013): las tres vistas comparten ruta y se distinguen por los
 			// parámetros de consulta (`state`, `article_id`, `editor_id`). No exige

@@ -65,6 +65,9 @@ const VERSION: VersionRow = {
   approvedBy: '',
   createdAt: '2026-01-01T00:00:00.000Z',
   publishedAt: '',
+  // Sin portada: el estado por defecto de un artículo que nadie ha tocado en el flujo
+  // editorial. Las pruebas de la portada viven en su propio `describe`, más abajo.
+  coverImageId: '',
 };
 
 const ARTICULO: ArticleDetail = {
@@ -75,6 +78,8 @@ const ARTICULO: ArticleDetail = {
   currentVersionNo: 1,
   bodyDoc: DOC,
   quizIds: [],
+  // Sin portada: es el estado de un artículo que nadie ha tocado en el flujo editorial.
+  coverImageId: '',
 };
 
 const RESUMEN: ArticleSummary = {
@@ -83,6 +88,7 @@ const RESUMEN: ArticleSummary = {
   category: 'ahorro',
   categoryId: '44444444-4444-4444-8444-444444444444',
   currentVersionNo: 1,
+  coverImageId: '',
 };
 
 describe('la versión devuelve su documento', () => {
@@ -111,6 +117,36 @@ describe('la versión devuelve su documento', () => {
     const pb = versionToPb({ ...VERSION, bodyDoc: VACIO });
     expect(pb.body).toBe('');
     expect(JSON.parse(pb.body_doc)).toEqual(VACIO);
+  });
+});
+
+/**
+ * La portada del artículo en las respuestas de versión.
+ *
+ * Es un atributo del ARTÍCULO que viaja en la vista del EDITOR: `Article` es la
+ * proyección publicada y no existe mientras el artículo está en borrador, así que sin
+ * este campo reabrir un borrador con portada mostraría el bloque de portada vacío.
+ */
+describe('la versión lleva la portada del artículo', () => {
+  const PORTADA = 'ab'.repeat(32);
+
+  it('con portada, el campo del contrato la lleva', () => {
+    const pb = versionToPb({ ...VERSION, coverImageId: PORTADA });
+    expect(pb.cover_image_id).toBe(PORTADA);
+  });
+
+  it('sin portada, el campo viaja VACÍO y no ausente', () => {
+    // proto3 no distingue «campo ausente» de «cadena vacía»: lo que el cliente recibe es
+    // la cadena vacía, y esa es la única forma de decir «este artículo no tiene portada».
+    const pb = versionToPb(VERSION);
+    expect(pb.cover_image_id).toBe('');
+  });
+
+  it('la portada no se deriva del documento: son datos distintos', () => {
+    // El documento puede tener imágenes (nodos `imagen`) y ninguna es la portada: la del
+    // cuerpo pertenece a la versión, la de la miniatura pertenece al artículo.
+    const pb = versionToPb({ ...VERSION, bodyDoc: CON_FORMATO });
+    expect(pb.cover_image_id).toBe('');
   });
 });
 

@@ -40,7 +40,16 @@
 .fc-ed__toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+}
+
+/* La regla de qué versiones siguen siendo editables, en una línea y sin competir con el
+   botón: es contexto, no una llamada a la acción. */
+.fc-ed__nota {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
 }
 
 .fc-ed__list {

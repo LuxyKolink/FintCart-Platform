@@ -6,11 +6,12 @@ import {
   NgZone,
   OnDestroy,
   ViewChild,
+  ViewEncapsulation,
+  computed,
   forwardRef,
   inject,
   input,
   signal,
-  ViewEncapsulation,
 } from '@angular/core';
 import {
   ControlValueAccessor,
@@ -30,16 +31,12 @@ import {
   isSafeHref,
   type BodyDocNode,
 } from '../../../shared/body-doc';
+import { imageFileProblem } from '../../../shared/image-file';
 import { mediaImageUrl } from '../../../shared/media-url';
 import { CalculatorError, CalculatorsApiService } from '../../calculators/calculators-api.service';
 import type { Calculator } from '../../calculators/calculator.types';
 import { EditorialApiService, EditorialError } from '../editorial-api.service';
 import { EXTENSIONES, toBodyDoc, toEditorDoc } from './tiptap-document';
-
-/** Tipos de imagen que el servidor acepta, para no subir en balde. */
-const TIPOS_ACEPTADOS = ['image/png', 'image/jpeg', 'image/webp'];
-/** Tope del servidor (2 MB). Se comprueba aquí para no gastar la subida. */
-const TOPE_BYTES = 2 * 1024 * 1024;
 
 /** La imagen ya subida que espera a que se la describa. */
 interface ImagenPendiente {
@@ -145,6 +142,26 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
   protected readonly niveles = BODY_DOC_HEADING_LEVELS;
   protected readonly maxAlt = BODY_DOC_MAX_ALT;
   protected readonly esquemasDeEnlace = BODY_DOC_LINK_SCHEMES.map((esquema) => `${esquema}:`).join(', ');
+
+  /**
+   * El tipo del bloque donde está el cursor, para el selector único de la barra.
+   *
+   * Se deriva de `activos` —la misma fuente que el resto de la barra— y no de una segunda
+   * consulta a ProseMirror: dos lecturas del mismo estado acaban discrepando en cuanto una
+   * de las dos se actualiza en un evento distinto.
+   */
+  protected readonly tipoDeBloque = computed<string>(() => {
+    const activos = this.activos();
+    for (const nivel of BODY_DOC_HEADING_LEVELS) {
+      if (activos.has(`h${nivel}`)) {
+        return `h${nivel}`;
+      }
+    }
+    return 'parrafo';
+  });
+
+  /** ¿Se está arrastrando un archivo sobre la zona de imagen? Solo para la señal visual. */
+  protected readonly arrastrando = signal(false);
 
   /** Marcas y bloques activos donde está el cursor, para el estado de la barra. */
   protected readonly activos = signal<ReadonlySet<string>>(new Set());
@@ -276,6 +293,29 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
 
   protected alternarEncabezado(nivel: number): void {
     this.editor?.chain().focus().toggleHeading({ level: nivel as 2 | 3 | 4 }).run();
+  }
+
+  /** Convierte el bloque actual en párrafo (el otro extremo del selector de tipo). */
+  protected convertirEnParrafo(): void {
+    this.editor?.chain().focus().setParagraph().run();
+  }
+
+  /**
+   * El selector de tipo de bloque: un control único que convierte el bloque actual.
+   *
+   * Usa `setHeading`/`setParagraph` y no `toggle…`: elegir «H3» en el desplegable quiere
+   * decir «convierte esto en H3», no «quítale el H3 si ya lo era». Con `toggle`, volver a
+   * elegir el nivel que ya estaba lo degradaba a párrafo, que es lo contrario de lo que dice
+   * la etiqueta que se acaba de elegir.
+   */
+  protected cambiarTipoDeBloque(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    if (valor === 'parrafo') {
+      this.convertirEnParrafo();
+      return;
+    }
+    const nivel = valor === 'h3' ? 3 : valor === 'h4' ? 4 : 2;
+    this.editor?.chain().focus().setHeading({ level: nivel as 2 | 3 | 4 }).run();
   }
 
   protected alternarVinietas(): void {
@@ -441,7 +481,46 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
     if (archivo === undefined) {
       return;
     }
+    this.procesarArchivo(archivo);
+  }
 
+  /**
+   * La zona de arrastre: el segundo camino para la misma acción.
+   *
+   * Arrastrar un archivo hasta el editor es cómo mucha gente espera subir una imagen, y el
+   * `<input type="file">` no lo ofrece. Las dos vías acaban en `procesarArchivo`, así que
+   * las comprobaciones —tipo y tamaño— y el error son los mismos por donde se entre.
+   */
+  protected onArrastreSobre(evento: DragEvent): void {
+    if (!this.puedeInsertarImagen) {
+      return;
+    }
+    evento.preventDefault();
+    this.arrastrando.set(true);
+  }
+
+  protected onArrastreFuera(): void {
+    this.arrastrando.set(false);
+  }
+
+  protected onSoltarArchivo(evento: DragEvent): void {
+    this.arrastrando.set(false);
+    if (!this.puedeInsertarImagen) {
+      return;
+    }
+    evento.preventDefault();
+    const archivo = evento.dataTransfer?.files?.[0];
+    if (archivo === undefined) {
+      return;
+    }
+    this.zone.run(() => {
+      this.errorImagen.set(null);
+      this.procesarArchivo(archivo);
+    });
+  }
+
+  /** Lo único que se puede saber de un archivo antes de gastar la subida. */
+  private procesarArchivo(archivo: File): void {
     const problema = this.problemaDelArchivo(archivo);
     if (problema !== null) {
       this.errorImagen.set(problema);
@@ -450,15 +529,15 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
     this.subirImagen(archivo);
   }
 
-  /** Lo que se puede saber del archivo ANTES de subirlo. */
+  /**
+   * Lo que se puede saber del archivo ANTES de subirlo: tipo y tope.
+   *
+   * La comprobación se comparte con el bloque de portada (`shared/image-file.ts`) en vez de
+   * repetirse aquí: las dos suben al MISMO endpoint, así que un tope distinto en cada sitio
+   * sería un archivo que una pantalla acepta y la otra no.
+   */
   private problemaDelArchivo(archivo: File): string | null {
-    if (!TIPOS_ACEPTADOS.includes(archivo.type)) {
-      return `El archivo es de tipo ${archivo.type === '' ? 'desconocido' : archivo.type}. Se admiten PNG, JPEG y WebP.`;
-    }
-    if (archivo.size > TOPE_BYTES) {
-      return `La imagen pesa ${(archivo.size / 1024 / 1024).toFixed(1)} MB y el máximo son 2 MB.`;
-    }
-    return null;
+    return imageFileProblem(archivo);
   }
 
   private subirImagen(archivo: File): void {
@@ -505,6 +584,21 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
       })
       .run();
     this.cancelarImagen();
+  }
+
+  // ── contorno del documento ────────────────────────────────────────────────
+
+  /**
+   * Lleva la vista al encabezado n-ésimo del documento.
+   *
+   * Se busca en el DOM que dibuja ProseMirror en vez de calcular posiciones del documento: el
+   * contorno y el lienzo muestran el mismo texto, y calcular la posición para acabar
+   * desplazándose al mismo sitio añadiría una aritmética que puede desviarse. El foco se
+   * queda donde estaba —el botón del contorno— para no sacar a nadie de su sitio de lectura.
+   */
+  public irAEncabezado(posicion: number): void {
+    const encabezados = this.editor?.view.dom.querySelectorAll<HTMLElement>('h2, h3, h4');
+    encabezados?.[posicion]?.scrollIntoView({ block: 'center' });
   }
 
   // ── interior ────────────────────────────────────────────────────────────────
@@ -566,6 +660,9 @@ export class TiptapEditorComponent implements ControlValueAccessor, AfterViewIni
     }
     if (editor.isActive('orderedList')) {
       claves.add('numerada');
+    }
+    if (editor.isActive('paragraph')) {
+      claves.add('parrafo');
     }
     for (const nivel of BODY_DOC_HEADING_LEVELS) {
       if (editor.isActive('heading', { level: nivel })) {

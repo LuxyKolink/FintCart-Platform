@@ -161,6 +161,12 @@ type Article struct {
 	BodyDoc          json.RawMessage `json:"body_doc,omitempty"`
 	CurrentVersionNo int32           `json:"current_version_no"`
 	QuizIDs          []string        `json:"quiz_ids"`
+	// CoverImageID es la portada del catálogo: el `article_images.id`, que ES el SHA-256
+	// del contenido y se sirve con `GET /media/images/{imageId}`. Va vacío cuando el
+	// artículo no tiene portada, y por eso lleva `omitempty`: el campo ausente y la cadena
+	// vacía significan lo mismo en REST, y no inventamos un `""` en cada artículo del
+	// catálogo para decir «no hay miniatura».
+	CoverImageID string `json:"cover_image_id,omitempty"`
 }
 
 // Quiz ≡ `GET /quizzes/{quizId}` (FR-009). `PassThreshold` es `string` decimal
@@ -230,6 +236,16 @@ type CreateDraftRequest struct {
 	BodyDoc json.RawMessage `json:"body_doc,omitempty"`
 }
 
+// SetArticleCoverRequest ≡ `PUT /editorial/articles/{articleId}/cover`.
+//
+// `ImageID` vacío QUITA la portada — es una asignación completa, no un parcheo — y el
+// identificador del artículo NO viaja aquí: sale de la ruta, que es donde está el recurso.
+// Quién puede llamarlo lo decide `routes.go` (editor o coordinador editorial, el mismo rol
+// que la subida de imágenes); el Gateway no comprueba nada más del cuerpo.
+type SetArticleCoverRequest struct {
+	ImageID string `json:"image_id"`
+}
+
 // ArticleVersion ≡ la respuesta de creación de borrador y cada fila del historial
 // (FR-013, T157–T161).
 type ArticleVersion struct {
@@ -245,6 +261,12 @@ type ArticleVersion struct {
 	// BodyDoc: documento de bloques de esa versión (FR-063), con la misma decisión de
 	// forma que en `Article`.
 	BodyDoc json.RawMessage `json:"body_doc,omitempty"`
+	// CoverImageID es la portada del ARTÍCULO —el mismo valor que el campo homónimo de
+	// `Article`— y viaja aquí porque estas son las respuestas con las que el editor abre e
+	// inspecciona una versión, mientras que `Article` es la proyección PUBLICADA. Va vacío
+	// cuando el artículo no tiene portada, y el `omitempty` lo deja fuera del JSON en ese
+	// caso: el campo ausente y la cadena vacía significan lo mismo en REST.
+	CoverImageID string `json:"cover_image_id,omitempty"`
 }
 
 // UpdateDraftRequest ≡ `PATCH /editorial/versions/{versionId}` (FR-007).

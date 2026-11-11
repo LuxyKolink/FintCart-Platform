@@ -30,9 +30,7 @@
           «Intento n.º» y Playwright exige que la aserción resuelva a UN elemento, así
           que nada de anidar el número en su propio `<span>`.
         -->
-        <p class="fc-quiz__detail">
-          Intento n.º {{ r.attempt_no }} · Puntos acumulados: {{ r.points_after }}
-        </p>
+        <p class="fc-quiz__detail">Intento n.º {{ r.attempt_no }} · Puntos acumulados: {{ r.points_after }}</p>
 
         <div class="fc-quiz__actions">
           <!--
@@ -49,9 +47,7 @@
         <section class="fc-quiz">
           <header class="fc-quiz__head">
             <h1 class="fc-quiz__title">{{ s.title }}</h1>
-            <p class="fc-quiz__meta">
-              Umbral para aprobar: {{ formatScore(s.pass_threshold) }} de 100
-            </p>
+            <p class="fc-quiz__meta">Umbral para aprobar: {{ formatScore(s.pass_threshold) }} de 100</p>
           </header>
 
           @if (resumedFromDraft()) {
@@ -62,56 +58,134 @@
           }
           @if (sessionGone()) {
             <fc-banner tone="error">
-              Este intento ya venció, así que no podemos calificarlo. Tus respuestas siguen guardadas,
-              pero hay que empezar un intento nuevo con preguntas nuevas.
+              Este intento ya venció, así que no podemos calificarlo. Tus respuestas siguen guardadas, pero hay que
+              empezar un intento nuevo con preguntas nuevas.
               <button type="button" class="fc-quiz__inline" (click)="restart()">Empezar un intento nuevo</button>
             </fc-banner>
           }
           @if (submitState() === 'error') {
             <fc-banner tone="error">
-              No pudimos enviar tus respuestas — puede que perdieras la conexión. Tus respuestas siguen
-              guardadas, intenta de nuevo.
+              No pudimos enviar tus respuestas — puede que perdieras la conexión. Tus respuestas siguen guardadas,
+              intenta de nuevo.
             </fc-banner>
           }
 
-          <!--
-            `<fieldset>` + `<legend>` + `<input type="radio">` NO son negociables
-            (research D-29, FR-095): es el marcado que un lector de pantalla necesita
-            para anunciar «pregunta 3 de 5, opción b de c» al navegar por un grupo de
-            opciones excluyentes, y `us1-aprendizaje.spec.ts` los selecciona. Sustituirlos
-            por fichas seleccionables rompería a la vez la suite y la accesibilidad; lo
-            que cambia con 003 es solo cómo se ven.
-          -->
-          @for (question of s.questions; track question.question_id) {
-            <fieldset class="fc-quiz__question">
-              <legend class="fc-quiz__prompt">{{ question.prompt }}</legend>
-              @for (option of question.options; track option.key) {
-                <label
-                  class="fc-quiz__option"
-                  [class.fc-quiz__option--checked]="answers()[question.question_id] === option.key"
-                >
-                  <input
-                    class="fc-quiz__radio"
-                    type="radio"
-                    [name]="question.question_id"
-                    [checked]="answers()[question.question_id] === option.key"
-                    (change)="setAnswer(question.question_id, option.key)"
-                  />
-                  <span class="fc-quiz__option-text">{{ option.text }}</span>
-                </label>
-              }
-            </fieldset>
-          }
+          @if (total() === 0) {
+            <p class="fc-quiz__empty">
+              Este cuestionario todavía no tiene preguntas disponibles. Vuelve al artículo e inténtalo más tarde.
+            </p>
+          } @else {
+            <!--
+              Progreso. El texto es la región viva: cambia con el paso y es lo único que
+              un lector de pantalla necesita para saber dónde está («Pregunta 3 de 10»).
+              La barra es `fc-progress-bar`, que ya expone `role="progressbar"` con
+              `aria-valuenow`/`min`/`max`; el contador visible evita depender de la barra
+              para conocer el número exacto.
+            -->
+            <div class="fc-quiz__meter">
+              <p class="fc-quiz__step" aria-live="polite" aria-atomic="true">{{ stepLabel() }}</p>
+              <fc-progress-bar [value]="step() + 1" [max]="total()" size="lg" />
+              <p class="fc-quiz__answered">{{ answeredLabel() }}</p>
+            </div>
 
-          <fc-button
-            variant="primary"
-            size="lg"
-            [block]="true"
-            [disabled]="!allAnswered || submitState() === 'submitting'"
-            (pressed)="onSubmit()"
-          >
-            {{ submitState() === 'submitting' ? 'Enviando…' : 'Enviar respuestas' }}
-          </fc-button>
+            <!--
+              UN paso por pregunta (nota N-12 / decisión del brief): el `<fieldset>` con
+              `<legend>` y los `<input type="radio">` nativos se conservan —es el marcado
+              que anuncia «opción b de c» y el que da un solo tab stop por grupo, con
+              flechas para moverse—, pero ahora se pinta solo el grupo de la pregunta
+              visible. El `@for` de un elemento con `track` por `question_id` se usa para
+              que Angular SUSTITUYA el nodo al cambiar de paso: así el `focus()` del
+              encabezado vuelve a anunciar el enunciado nuevo.
+            -->
+            <div class="fc-quiz__stage">
+              @for (question of stepQuestions(); track question.question_id) {
+                <fieldset class="fc-quiz__question">
+                  <legend class="fc-quiz__legend">
+                    <!-- `tabindex="-1"`: enfocable por código, fuera del orden de tabulación. -->
+                    <h2 #promptHeading class="fc-quiz__prompt" tabindex="-1">{{ question.prompt }}</h2>
+                  </legend>
+
+                  <div class="fc-quiz__options">
+                    @for (option of question.options; track option.key; let index = $index) {
+                      <!--
+                        La ficha ES el `<label>` del radio: pulsar en cualquier punto del
+                        texto selecciona la opción y el teclado sigue funcionando como un
+                        grupo de radios (una parada de tabulación, flechas para cambiar).
+                      -->
+                      <label
+                        class="fc-quiz__option"
+                        [class.fc-quiz__option--checked]="answers()[question.question_id] === option.key"
+                      >
+                        <input
+                          class="fc-quiz__radio"
+                          type="radio"
+                          [name]="question.question_id"
+                          [checked]="answers()[question.question_id] === option.key"
+                          (change)="setAnswer(question.question_id, option.key)"
+                        />
+                        <!-- Decorativa: el nombre accesible del radio es el texto de la opción. -->
+                        <span class="fc-quiz__option-key" aria-hidden="true">{{ optionLetter(index) }}</span>
+                        <span class="fc-quiz__option-text">{{ option.text }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              }
+            </div>
+
+            <!--
+              Repaso final, solo en el último paso y ANTES de enviar. Muestra lo que se
+              contestó y permite volver a cualquier pregunta. No revela aciertos: el
+              servidor no los manda y la calificación llega al enviar.
+            -->
+            @if (isLast()) {
+              <section class="fc-quiz__review" aria-labelledby="fc-quiz-review-title">
+                <h2 id="fc-quiz-review-title" class="fc-quiz__review-title">Repaso antes de enviar</h2>
+                <p class="fc-quiz__review-note">
+                  Revisa tus respuestas y vuelve a la pregunta que quieras cambiar. Sabrás tu puntaje cuando envíes.
+                </p>
+                <ol class="fc-quiz__review-list">
+                  @for (row of review(); track row.questionId; let index = $index) {
+                    <li class="fc-quiz__review-item">
+                      <span class="fc-quiz__review-number fc-num" aria-hidden="true">{{ index + 1 }}</span>
+                      <span class="fc-quiz__review-body">
+                        <span class="fc-quiz__review-prompt">{{ row.prompt }}</span>
+                        <span
+                          class="fc-quiz__review-answer"
+                          [class.fc-quiz__review-answer--empty]="row.optionText === null"
+                        >
+                          {{ row.optionText ?? 'Sin responder' }}
+                        </span>
+                      </span>
+                      <button type="button" class="fc-quiz__review-jump" (click)="goTo(index)">
+                        {{ row.optionText === null ? 'Responder' : 'Revisar' }}
+                        <span class="fc-quiz__sr"> la pregunta {{ index + 1 }}</span>
+                      </button>
+                    </li>
+                  }
+                </ol>
+              </section>
+            }
+
+            <nav class="fc-quiz__nav" aria-label="Navegación del cuestionario">
+              <fc-button variant="secondary" size="lg" [block]="true" [disabled]="isFirst()" (pressed)="goPrev()">
+                Anterior
+              </fc-button>
+              @if (isLast()) {
+                <fc-button
+                  variant="primary"
+                  size="lg"
+                  [block]="true"
+                  [disabled]="!allAnswered() || submitState() === 'submitting'"
+                  (pressed)="onSubmit()"
+                >
+                  {{ submitState() === 'submitting' ? 'Enviando…' : 'Enviar respuestas' }}
+                </fc-button>
+              } @else {
+                <fc-button variant="primary" size="lg" [block]="true" (pressed)="goNext()"> Siguiente </fc-button>
+              }
+            </nav>
+          }
         </section>
       }
     }

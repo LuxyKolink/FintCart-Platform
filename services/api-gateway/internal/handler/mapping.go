@@ -93,6 +93,10 @@ func articleToDTO(a *learningv1.Article) Article {
 		BodyDoc:          rawJSON(a.GetBodyDoc()),
 		CurrentVersionNo: a.GetCurrentVersionNo(),
 		QuizIDs:          listaNoNula(a.GetQuizIds()),
+		// La portada se copia tal cual (cadena vacía si el artículo no tiene) y el
+		// `omitempty` del DTO la deja fuera del JSON en ese caso: el Gateway no decide
+		// nada sobre ella, solo la expone.
+		CoverImageID: a.GetCoverImageId(),
 	}
 }
 
@@ -236,6 +240,9 @@ func versionToDTO(v *learningv1.ArticleVersion) ArticleVersion {
 		PublishedAt: v.GetPublishedAt(),
 		Body:        v.GetBody(),
 		BodyDoc:     rawJSON(v.GetBodyDoc()),
+		// La portada del artículo se copia tal cual (vacía si no tiene) y el `omitempty` la
+		// deja fuera del JSON: el borde no decide nada sobre ella, solo la expone.
+		CoverImageID: v.GetCoverImageId(),
 	}
 }
 

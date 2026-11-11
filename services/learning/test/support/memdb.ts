@@ -41,6 +41,12 @@ CREATE TABLE articles (
     category_id UUID NOT NULL REFERENCES categories (id),
     current_version_id UUID,
     author_id UUID NOT NULL,
+    -- Portada del catálogo (migración 20261110152500_article_cover). 'pg-mem' no
+    -- reproduce el CHECK ni la FK a article_images —el orden de creación de las tablas
+    -- lo impide—, así que aquí solo se declara la columna: lo que las pruebas ejercitan
+    -- es que el campo se escribe, se lee y viaja al contrato, no que PostgreSQL rechace
+    -- un hash mal formado (eso se probó contra PostgreSQL 16 real).
+    cover_image_id TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE article_versions (

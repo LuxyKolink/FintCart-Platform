@@ -1,13 +1,22 @@
 /*
- * Perfil (T055 / FR-111). Una sola columna: datos de cuenta, formulario de preferencias y
- * accesos a las otras tres pantallas. Todo lo que se ve son componentes compartidos.
+ * Perfil (T055 / FR-111; rediseño FR-113, D-28).
+ *
+ * Solo disposición: identidad, franja de actividad, panel de ajustes y bloque de cuenta.
+ * Todo lo que se ve —avatar, insignia, campo, casilla, botón, banner, esqueleto— viene de
+ * `shared/ui`, y ningún color, tamaño ni espacio se escribe a mano: salen de
+ * `styles/tokens/*.css`, igual que en cualquier componente de la biblioteca.
+ *
+ * ESCRITA EN UNA COLUMNA Y PENSADA A 360 px. La cabecera envuelve, las cifras pasan de
+ * dos columnas a cuatro donde caben, y ningún valor se recorta: un número recortado
+ * —«1.234…» en vez de «1.234.567»— no es texto incompleto, es un dato falso (nota N-15,
+ * Principio VIII).
  */
 
 .fc-perfil {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  max-width: 560px;
+  gap: var(--space-5);
+  max-width: var(--reading-max);
   margin: 0 auto;
   min-width: 0;
 }
@@ -16,67 +25,74 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-width: 560px;
+  max-width: var(--reading-max);
   margin: 0 auto;
 }
 
-.fc-perfil__head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+/* ---------- 1. Identidad ---------- */
 
-.fc-perfil__title {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  overflow-wrap: anywhere;
-}
-
-.fc-perfil__lead {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-.fc-perfil__facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.fc-perfil__fact {
+/*
+ * Monograma a la izquierda y texto a la derecha; en cuanto no caben, el texto baja y
+ * ocupa el ancho entero en vez de dejar el avatar solo en una franja estrecha.
+ */
+.fc-perfil__identidad {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: var(--border-hairline) dotted var(--border-default);
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--border-default);
+  min-width: 0;
 }
 
-.fc-perfil__fact:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+/*
+ * `flex-basis: 0` y no `auto`: el nombre y el correo son cadenas largas, y con `auto` su
+ * ancho mínimo empujaría la fila a desbordar a 360 px. Con `0` la columna de texto se
+ * queda con lo que sobra y las dos cadenas se parten donde haga falta.
+ */
+.fc-perfil__identidad-texto {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.fc-perfil__key {
-  font-size: var(--fs-xs);
+.fc-perfil__kicker {
+  margin: 0;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-bold);
   letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
-.fc-perfil__value {
+.fc-perfil__title {
   margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-strong);
-  /* El correo del titular es la única cadena larga aquí: se parte antes que desbordar. */
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-tight);
   overflow-wrap: anywhere;
 }
 
-.fc-perfil__form {
+.fc-perfil__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+
+/* El correo es la cadena más larga de la cabecera: se parte antes que desbordar. */
+.fc-perfil__email {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 2. Franja de actividad ---------- */
+
+.fc-perfil__actividad {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -85,21 +101,193 @@
   border: var(--border-hairline) solid var(--border-default);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
+  min-width: 0;
 }
 
-.fc-perfil__section {
+.fc-perfil__actividad-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/*
+ * Dos columnas en el móvil y cuatro donde caben. DOS y no una: cuatro cifras apiladas
+ * ocupan media pantalla antes de que el usuario llegue al formulario, y dos por fila
+ * caben a 360 px sin que el valor tenga que encogerse.
+ */
+.fc-perfil__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  min-width: 0;
+}
+
+/*
+ * Etiqueta arriba y cifra abajo, con la cifra PEGADA AL FONDO de la celda: cuando un
+ * rótulo ocupa dos líneas («Cuestionarios intentados» a 360 px) los cuatro valores siguen
+ * alineados entre sí. Sin esto, la celda más alta arrastra su cifra y la franja pierde la
+ * única retícula que tiene.
+ */
+.fc-perfil__stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: var(--border-thick) solid var(--border-default);
+  min-width: 0;
+}
+
+.fc-perfil__stat-label {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * NINGUNA CIFRA SE TRUNCA (nota N-15): ni `text-overflow`, ni `line-clamp`, ni
+ * `white-space: nowrap`. Si un conteo crece más de lo que cabe, la cifra se parte en dos
+ * líneas —feo y todo— antes que mentir sobre su valor. `--fs-xl` es el tamaño mayor que
+ * aguanta un valor de siete dígitos en una columna de dos a 360 px.
+ */
+.fc-perfil__stat-value {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 3. Ajustes y 4. Cuenta ---------- */
+
+/*
+ * Panel compartido por los dos bloques: mismo borde, mismo relleno y misma cabecera. No
+ * se usa `fc-module-box` porque su título es un `<h3>` y aquí los dos bloques son `<h2>`
+ * hermanos de la franja; el orden de encabezados de la página tiene que ser el de su
+ * contenido, no el que imponga un contenedor.
+ */
+.fc-perfil__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface-card);
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+}
+
+.fc-perfil__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-hairline) solid var(--border-subtle);
+}
+
+.fc-perfil__panel-title {
   margin: 0;
   font-size: var(--fs-md);
 }
 
-.fc-perfil__links {
+.fc-perfil__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/*
+ * `fieldset` pelado: aporta la agrupación que anuncia el lector de pantalla —«Avisos,
+ * grupo»— sin dibujar la caja que el navegador le pone por defecto, que competiría con el
+ * borde del panel.
+ */
+.fc-perfil__group {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-@media (max-width: 767.98px) {
-  .fc-perfil__form {
+.fc-perfil__group-legend {
+  padding: 0;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fc-perfil__acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+/*
+ * La acción destructiva va en su propio recuadro, con el tinte de peligro del sistema y
+ * el botón al lado de su explicación. Separarla del resto es la mitad del trabajo: un
+ * «Eliminar mi cuenta» del mismo peso visual que «Cambiar contraseña» se pulsa por
+ * descuido, y el botón sólido rojo del sistema ya no necesita que nadie lo señale.
+ */
+.fc-perfil__peligro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--danger-soft);
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.fc-perfil__peligro-texto {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-body);
+}
+
+/* ---------- Puntos de corte (tokens/breakpoints.css) ---------- */
+
+/*
+ * `--bp-md` (768): la columna de ajustes ya deja sitio para las cuatro cifras en fila.
+ * Las propiedades personalizadas no se resuelven dentro de `@media`, así que el literal
+ * va escrito y el token citado — la regla documentada en el propio archivo de tokens.
+ */
+@media (min-width: 768px) {
+  .fc-perfil__stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/*
+ * `--bp-sm` (480): a 360 px el titular baja un paso para que un nombre compuesto no
+ * empuje la cabecera a tres líneas antes de decir nada.
+ */
+@media (max-width: 479.98px) {
+  .fc-perfil__title {
+    font-size: var(--fs-2xl);
+  }
+
+  .fc-perfil__panel,
+  .fc-perfil__actividad {
     padding: var(--space-3);
   }
 }

@@ -1,18 +1,27 @@
 /*
- * Cuestionario (T034 / FR-104).
+ * Cuestionario por pasos (FR-104, FR-095, research D-29).
  *
- * El control sigue siendo un `<input type="radio">` nativo dentro de su `<label>`: lo
- * que cambia es el dibujo. Nada de `appearance: none` sobre el radio —el indicador
- * nativo es la señal que el sistema operativo ofrece en modo de alto contraste—, y el
- * estado seleccionado se marca además con fondo y borde, no solo con color.
+ * Una pregunta a la vez, con sus opciones como fichas grandes. El control sigue
+ * siendo un `<input type="radio">` nativo dentro de su `<label>`: no se usa
+ * `appearance: none`, porque el indicador nativo es la única señal que el sistema
+ * operativo dibuja también en modo de alto contraste. El estado seleccionado se
+ * refuerza con TRES señales que no son el matiz —borde de 2 px, distintivo de la
+ * letra invertido (forma + relleno) y peso del texto—, así que se distingue sin
+ * percibir color.
+ *
+ * Solo tokens: cero colores literales. Los contrastes del texto se comentan en cada
+ * bloque donde importan.
  */
 
 .fc-quiz {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  width: 100%;
   max-width: 640px;
   margin: 0 auto;
+  /* Sin `0` mínimo, una palabra larga sin espacios (un enunciado, una opción)
+     ensancha la columna y la página entera desplaza en horizontal a 360 px. */
   min-width: 0;
 }
 
@@ -43,7 +52,8 @@
 
 .fc-quiz__title {
   margin: 0;
-  font-size: var(--fs-xl);
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-snug);
   overflow-wrap: anywhere;
 }
 
@@ -52,6 +62,314 @@
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
+
+/* ── progreso ──────────────────────────────────────────────────────────────── */
+
+.fc-quiz__meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* La región viva es este texto: al cambiar de paso se anuncia «Pregunta 3 de 10». */
+.fc-quiz__step {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong); /* 16.6:1 sobre el lienzo cálido */
+}
+
+.fc-quiz__meter fc-progress-bar {
+  display: block;
+  min-width: 0;
+}
+
+.fc-quiz__answered {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted); /* 5.5:1 sobre `--surface-page` */
+}
+
+/* ── la ficha de la pregunta ───────────────────────────────────────────────── */
+
+.fc-quiz__stage {
+  padding: var(--space-4);
+  background: var(--surface-card);
+  border: var(--border-hairline) solid var(--border-default);
+  /* Barra superior dorada: el mismo acento de cabecera de módulo del portal. */
+  border-top: var(--border-accent) solid var(--brand-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+/* El `<fieldset>` llega con borde y padding propios; la tarjeta la pone `.fc-quiz__stage`. */
+.fc-quiz__question {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+/*
+ * `<legend>` admite contenido de encabezado además de contenido de frase, así que el
+ * `<h2>` (el enunciado, con `tabindex="-1"` para poder recibir el foco) va DENTRO de
+ * la leyenda: el grupo de opciones conserva su nombre accesible y el enunciado es un
+ * encabezado real, navegable por lectores de pantalla.
+ */
+.fc-quiz__legend {
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  max-width: 100%;
+}
+
+.fc-quiz__prompt {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-snug);
+  color: var(--text-strong); /* 16.6:1 sobre blanco */
+  overflow-wrap: anywhere;
+  /* El foco llega aquí por código; el anillo solo aparece si el navegador lo considera
+     visible, y en ese caso es la señal de «empieza aquí». */
+  outline-offset: var(--space-1);
+}
+
+.fc-quiz__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fc-quiz__option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  /* Área táctil mínima (44 px). No hay token para esto en `tokens/spacing.css`. */
+  min-height: 44px;
+  padding: var(--space-3);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  color: var(--text-body); /* 13.7:1 sobre `--surface-page` y 14.6:1 sobre blanco */
+  background: var(--surface-page);
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.fc-quiz__option:hover {
+  background: var(--surface-card);
+  border-color: var(--border-strong);
+}
+
+/*
+ * El anillo envuelve la ficha entera y SOLO aparece con foco de teclado: el ratón ya
+ * deja la marca de selección, y sumarle el anillo a cada clic convertía el estado en
+ * un doble borde sin significado. Si el navegador no entiende `:has`, la red de
+ * seguridad es `:focus-within` — peor estética, misma garantía de foco visible.
+ */
+.fc-quiz__option:has(.fc-quiz__radio:focus-visible) {
+  outline: var(--border-thick) solid var(--border-focus);
+  outline-offset: var(--border-thick);
+}
+
+@supports not selector(:has(*)) {
+  .fc-quiz__option:focus-within {
+    outline: var(--border-thick) solid var(--border-focus);
+    outline-offset: var(--border-thick);
+  }
+}
+
+/*
+ * Seleccionada: fondo, borde de 2 px (por `inset`, para no mover el texto) y peso del
+ * texto. El distintivo de la letra se invierte a marca sólida con letra blanca
+ * (`on-brand` sobre `--brand-interactive` = 8.6:1).
+ */
+.fc-quiz__option--checked {
+  background: var(--info-soft);
+  border-color: var(--brand-interactive);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--brand-interactive);
+}
+
+.fc-quiz__option--checked:hover {
+  background: var(--info-soft);
+  border-color: var(--brand-interactive);
+}
+
+.fc-quiz__option--checked .fc-quiz__option-key {
+  background: var(--brand-interactive);
+  color: var(--text-on-brand);
+}
+
+.fc-quiz__option--checked .fc-quiz__option-text {
+  font-weight: var(--fw-semibold);
+  color: var(--text-strong);
+}
+
+.fc-quiz__radio {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  accent-color: var(--brand-interactive);
+}
+
+.fc-quiz__option-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--text-strong); /* sobre `--surface-inset`: 13.7:1 */
+  background: var(--surface-inset);
+  border-radius: var(--radius-sm);
+}
+
+/* NUNCA `text-overflow: ellipsis`: una opción truncada es una opción distinta. */
+.fc-quiz__option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── repaso final ──────────────────────────────────────────────────────────── */
+
+.fc-quiz__review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--surface-sunken);
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.fc-quiz__review-title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.fc-quiz__review-note {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted); /* 5.1:1 sobre `--surface-sunken` */
+}
+
+.fc-quiz__review-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-quiz__review-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-card);
+  border: var(--border-hairline) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+}
+
+.fc-quiz__review-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-strong);
+  background: var(--surface-inset);
+  border-radius: var(--radius-pill);
+}
+
+.fc-quiz__review-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-px);
+  min-width: 0;
+}
+
+.fc-quiz__review-prompt {
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.fc-quiz__review-answer {
+  font-weight: var(--fw-semibold);
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* «Sin responder» es el único estado que pide acción: se dice, no solo se colorea. */
+.fc-quiz__review-answer--empty {
+  font-weight: var(--fw-regular);
+  color: var(--danger); /* 5.5:1 sobre blanco */
+}
+
+.fc-quiz__review-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  color: var(--text-link); /* 8.6:1 sobre blanco */
+  background: transparent;
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.fc-quiz__review-jump:hover {
+  background: var(--info-soft);
+  border-color: var(--border-strong);
+}
+
+/* ── navegación y estados ──────────────────────────────────────────────────── */
+
+.fc-quiz__nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.fc-quiz__nav > fc-button {
+  display: block;
+  min-width: 0;
+}
+
+.fc-quiz__empty {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-body);
+  background: var(--surface-card);
+  border: var(--border-hairline) dashed var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+/* ── pantalla de calificación ──────────────────────────────────────────────── */
 
 .fc-quiz__score {
   display: flex;
@@ -62,8 +380,9 @@
 }
 
 .fc-quiz__score .fc-num {
-  font-size: var(--fs-3xl);
+  font-size: var(--fs-4xl);
   font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
   color: var(--text-strong);
 }
 
@@ -85,72 +404,6 @@
   gap: var(--space-2);
 }
 
-.fc-quiz__question {
-  /* El `<fieldset>` llega con borde y padding propios del navegador; se limpian para
-     que la tarjeta la ponga la opción y no el grupo. */
-  border: 0;
-  padding: 0;
-  margin: 0 0 var(--space-5);
-  min-width: 0;
-}
-
-.fc-quiz__prompt {
-  padding: 0;
-  margin-bottom: var(--space-2);
-  font-family: var(--font-sans);
-  font-size: var(--fs-base);
-  font-weight: var(--fw-bold);
-  color: var(--text-strong);
-  overflow-wrap: anywhere;
-}
-
-.fc-quiz__option {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  margin-bottom: var(--space-2);
-  font-size: var(--fs-sm);
-  color: var(--text-body);
-  background: var(--surface-card);
-  border: var(--border-hairline) solid var(--border-default);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
-}
-
-.fc-quiz__option:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-sunken);
-}
-
-/*
- * El estado seleccionado no se apoya solo en el color: cambia el fondo, el borde y el
- * peso del texto, así que se distingue también sin percibir el matiz.
- */
-.fc-quiz__option--checked {
-  border-color: var(--brand-interactive);
-  background: var(--purple-50);
-}
-
-.fc-quiz__option--checked .fc-quiz__option-text {
-  font-weight: var(--fw-semibold);
-  color: var(--text-strong);
-}
-
-.fc-quiz__radio {
-  flex: none;
-  margin-top: 2px;
-  accent-color: var(--brand-interactive);
-}
-
-.fc-quiz__option-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .fc-quiz__inline {
   margin-left: var(--space-2);
   padding: 0;
@@ -160,4 +413,61 @@
   border: 0;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* Texto solo para lectores de pantalla: completa el nombre de los botones del repaso
+   («Revisar la pregunta 3») sin añadir ruido visual. */
+.fc-quiz__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── móvil (--bp-sm: 480px) ────────────────────────────────────────────────── */
+
+/* Los puntos de corte van en literal y con el token citado: las propiedades
+   personalizadas no se resuelven dentro de `@media` (ver `tokens/breakpoints.css`). */
+@media (max-width: 480px) {
+  .fc-quiz__stage {
+    padding: var(--space-3);
+  }
+
+  .fc-quiz__prompt {
+    font-size: var(--fs-lg);
+  }
+
+  /* Una columna: fichas apiladas y botones a ancho completo, en el mismo orden. */
+  .fc-quiz__nav {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-quiz__review-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .fc-quiz__review-jump {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: var(--space-1);
+  }
+
+  .fc-quiz--result {
+    padding: var(--space-4);
+  }
+
+  .fc-quiz__score .fc-num {
+    font-size: var(--fs-3xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-quiz__option {
+    transition: none;
+  }
 }

@@ -5,86 +5,288 @@
  * Solo dispone el marco y lo hace con los tokens del sistema de diseño, igual que
  * cualquier componente de `shared/ui`. Todo lo que antes vivía embebido en el
  * `styles` del componente (y que era la vigésima superficie sin migrar) está aquí.
+ *
+ * ESCRITA MÓVIL PRIMERO. La base es el armazón plegado —marca, botón «Menú» y panel
+ * vertical— y el `@media (min-width: …)` de abajo lo despliega en fila. Antes era al
+ * revés (`max-width`); se invirtió porque ahora hay DOS estados que comparten reglas
+ * (enlaces, grupos, separador) y el plegado es el que añade el desplegable: así las
+ * reglas de los enlaces se escriben una vez y solo el despliegue las reescribe.
+ *
+ * DE DÓNDE SALE EL CORTE. De medir, no de elegir. Con las once entradas que llega a
+ * tener un coordinador —seis del grupo principal y cinco de trabajo— más el bloque de
+ * cuenta, la fila pide ~1105 px: partida por `--bp-lg` (1024) desbordaba ~240 px. El
+ * corte va en `--bp-xl` (1280), que hasta ahora no hacía nada, y a esa anchura caben
+ * con ~20 px de holgura (medido en Chromium con la tipografía real). Las propiedades
+ * personalizadas no se resuelven dentro de `@media`, así que el literal va escrito y
+ * el token citado: es la regla documentada en el propio archivo de tokens.
+ *
+ * CONSECUENCIA ACEPTADA —y no un efecto colateral olvidado—: entre 1024 y 1279 px la
+ * barra muestra el botón «Menú» en lugar de la fila horizontal. `--bp-lg` es donde la
+ * fila deja de caber, no donde empieza a sobrar sitio, así que por encima de 1024 y por
+ * debajo de 1280 el armazón se pliega. No se pierde ninguna página: el panel lista los
+ * mismos tres bloques con sus separadores y el mismo estado activo, y las suites que
+ * pulsan enlaces de la barra corren a 1280 (el ancho por defecto de Playwright), donde
+ * la fila sí está desplegada. La alternativa —dejar la fila a 1024— era un menú
+ * recortado o desplazable a la vista, que es peor que un desplegable honesto.
  */
 
 .fc-topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  padding: var(--space-2) var(--page-gutter);
   background: var(--surface-card);
   border-bottom: var(--border-hairline) solid var(--border-default);
+  box-shadow: var(--shadow-xs);
 }
 
 .fc-topbar__brand {
   display: inline-flex;
   align-items: center;
-}
-
-.fc-topbar__nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-left: auto;
+  margin-right: auto;
+  border-radius: var(--radius-xs);
 }
 
 .fc-topbar__toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-link);
+  background: var(--surface-card);
+  border: var(--border-hairline) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.fc-topbar__nav {
   display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.fc-topbar__nav--open {
+  display: flex;
+}
+
+/*
+ * Los dos grupos de páginas —en el panel, apilados— en un contenedor propio. En la barra
+ * desplegada es el ÚNICO tramo elástico: si el número de entradas crece hasta no caber,
+ * se desplaza aquí dentro y el bloque de cuenta no se mueve de la esquina derecha. Un
+ * menú recortado esconde páginas; uno desplazable, no.
+ */
+.fc-topbar__links {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.fc-topbar__group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * El enlace se define UNA vez para los dos estados; el despliegue solo le cambia el
+ * relleno y el alto. Las tres señales del estado activo son deliberadamente de tres
+ * tipos distintos —peso, color y un filete— porque el color por sí solo no basta: hay
+ * daltonismo rojo-verde y hay pantallas mal calibradas, y un enlace que solo se distingue
+ * por el tono deja de distinguirse en las dos (FR-093).
+ */
+.fc-topbar__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+  color: var(--text-body);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: var(--border-hairline) solid var(--border-subtle);
+}
+
+.fc-topbar__link:hover {
+  color: var(--text-link-hover);
+  text-decoration: none;
+}
+
+/*
+ * El anillo de foco va POR DENTRO. El tramo de enlaces es desplazable —la red que
+ * impide que una navegación más larga derrame fuera de la página—, y un contenedor
+ * que recorta recorta también lo que se pinta fuera de la caja: con el anillo por
+ * fuera, el foco de un enlace de altura completa se quedaba en dos rayas verticales.
+ * El desplazamiento negativo lo mete en la caja del propio enlace, donde nada lo tapa.
+ */
+.fc-topbar__link:focus-visible {
+  outline-offset: calc(-1 * var(--border-thick));
+}
+
+.fc-topbar__link--active {
+  font-weight: var(--fw-bold);
+  color: var(--text-link);
+}
+
+.fc-topbar__link--active::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--border-hairline));
+  left: 0;
+  height: var(--border-accent);
+  background: var(--brand-primary);
+}
+
+/* Separador de grupos: filete horizontal en el panel, vertical en la fila. */
+.fc-topbar__divider {
+  height: var(--border-hairline);
+  margin: var(--space-3) 0;
+  background: var(--border-default);
+}
+
+/*
+ * Ficha neutra de cuenta: un círculo del tamaño de un icono mediano, con el glifo
+ * `user` dentro. NO es `fc-avatar` ni una segunda versión suya —no lleva su anillo
+ * blanco, ni su sombra, ni su inicial—: es el marcador de «cuenta» de la barra, y su
+ * trabajo es no afirmar nada sobre quién eres, porque la barra no lo sabe.
+ */
+.fc-topbar__account-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+  border: var(--border-hairline) solid var(--border-default);
+  border-radius: var(--radius-pill);
+}
+
+.fc-topbar__account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--border-default);
+}
+
+.fc-topbar__account .fc-topbar__link {
+  border-bottom: 0;
+}
+
+.fc-topbar__account .fc-topbar__link--active::after {
+  bottom: 0;
+}
+
+/*
+ * El armazón desplegado: barra de altura fija, marca a la izquierda, grupos en medio y
+ * cuenta a la derecha. El alto es fijo (y no `min-height`) porque los filetes de los
+ * enlaces se apoyan en el borde inferior de la barra: si la barra creciera con el
+ * contenido, el indicador flotaría a media altura en unas pantallas y en otras no.
+ *
+ * `overflow-x: auto` en el contenedor de grupos es la última red: al añadir una entrada
+ * nueva, lo que no quepa se desplaza DENTRO de la barra en vez de desbordar la página
+ * —el desbordamiento horizontal es lo que rompe la captura visual a los cuatro anchos
+ * (FR-127) y lo que la suite del 200 % mide— y no se esconde nada.
+ */
+@media (min-width: 1280px) {
+  .fc-topbar {
+    flex-wrap: nowrap;
+    height: var(--space-10);
+    padding-block: 0;
+    gap: var(--space-2);
+  }
+
+  .fc-topbar__brand {
+    margin-right: 0;
+  }
+
+  .fc-topbar__toggle {
+    display: none;
+  }
+
+  .fc-topbar__nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: stretch;
+    align-self: stretch;
+    min-width: 0;
+    gap: var(--space-1);
+  }
+
+  .fc-topbar__links {
+    flex: 1 1 auto;
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .fc-topbar__group {
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .fc-topbar__link {
+    height: 100%;
+    padding: 0 var(--space-1);
+    border-bottom: 0;
+    border-radius: var(--radius-xs);
+  }
+
+  .fc-topbar__link:hover {
+    background: var(--surface-sunken);
+  }
+
+  .fc-topbar__link--active {
+    background: var(--purple-50);
+  }
+
+  .fc-topbar__link--active::after {
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  .fc-topbar__divider {
+    align-self: center;
+    flex: none;
+    width: var(--border-hairline);
+    height: var(--space-5);
+    margin: 0 var(--space-1);
+  }
+
+  .fc-topbar__account {
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+    padding-left: var(--space-1);
+    border-top: 0;
+    border-left: var(--border-hairline) solid var(--border-default);
+  }
 }
 
 .fc-shell {
   max-width: 1120px;
   margin: 0 auto;
   padding: var(--space-4);
-}
-
-/*
- * Bajo `--bp-lg` (1024px, ver `tokens/breakpoints.css`) la navegación horizontal no
- * cabe y colapsa a un menú desplegable. Las propiedades personalizadas no se
- * resuelven dentro de `@media`, así que el literal va escrito y el token citado:
- * es la regla documentada en el propio archivo de tokens.
- *
- * El corte estaba en `--bp-md` (768px) y subió un punto cuando la navegación creció
- * con las entradas de curaduría (T117–T119): a 768px eran once enlaces en una fila y
- * la barra desbordaba en horizontal —185px medidos por la captura visual, que es
- * justo lo que ese barrido existe para detectar—. La alternativa era que los enlaces
- * se partieran en dos líneas, y un menú desplegable se lee mejor que una barra de dos
- * pisos; el precio es que una tableta de 768 a 1023 px ve el menú.
- *
- * La lección para la próxima entrada: este corte depende del NÚMERO de enlaces, no del
- * ancho, así que añadir navegación es una razón legítima para volver a medirlo.
- */
-@media (max-width: 1023.98px) {
-  .fc-topbar__toggle {
-    display: inline-flex;
-    align-items: center;
-    margin-left: auto;
-    padding: var(--space-1) var(--space-3);
-    font: inherit;
-    font-weight: var(--fw-semibold);
-    color: var(--text-link);
-    background: transparent;
-    border: var(--border-hairline) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-  }
-
-  .fc-topbar__nav {
-    display: none;
-    flex-basis: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    margin-left: 0;
-  }
-
-  .fc-topbar__nav--open {
-    display: flex;
-  }
-
-  .fc-topbar__nav > a {
-    padding: var(--space-2) 0;
-    border-bottom: var(--border-hairline) solid var(--border-default);
-  }
 }

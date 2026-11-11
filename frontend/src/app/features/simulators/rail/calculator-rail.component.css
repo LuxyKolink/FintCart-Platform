@@ -1,6 +1,13 @@
 /*
  * Riel de calculadoras (T044). Comparte forma con el riel de categorías del catálogo:
  * una lista de enlaces con la opción activa marcada por barra de acento, fondo y peso.
+ *
+ * SIN ICONOS, A PROPÓSITO (research D-32): el catálogo de `fc-icon` no tiene los tres que
+ * dibuja el kit para estas calculadoras, y uno aproximado sería otro dato inventado. La
+ * jerarquía la lleva el peso tipográfico y la barra de acento.
+ *
+ * La opción activa se marca con TRES señales —barra de acento, fondo y peso— y no solo con
+ * color: el mismo criterio que en la bandeja (FR-106) y en el cuestionario.
  */
 
 .fc-rail__list {
@@ -9,13 +16,14 @@
   padding: var(--space-1);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-px);
 }
 
 .fc-rail__link {
   display: block;
   padding: var(--space-2) var(--space-3);
   font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
   /* FR-120: un nombre largo de calculadora se parte antes que desbordar el riel. */
   overflow-wrap: anywhere;
   color: var(--text-link);
@@ -28,10 +36,6 @@
   text-decoration: none;
 }
 
-/*
- * La opción activa se marca con tres señales —barra de acento, fondo y peso— y no solo
- * con color: el mismo criterio que en la bandeja (FR-106) y en el cuestionario.
- */
 .fc-rail__link--active {
   font-weight: var(--fw-bold);
   color: var(--text-strong);
@@ -41,23 +45,32 @@
 
 /*
  * T050 / FR-126: bajo `--bp-md` (768 px, ver `tokens/breakpoints.css`) el riel deja de
- * ser una columna y pasa a ser un selector horizontal que se desplaza DENTRO de su
- * contenedor: la página nunca se mueve en horizontal (FR-127). Las propiedades
- * personalizadas no se resuelven dentro de `@media`, así que el literal va escrito.
+ * ser una columna y pasa a ser una navegación COMPACTA que se desplaza DENTRO de su
+ * contenedor: una fila de pastillas de una sola línea, no una lista de cinco entradas
+ * apiladas que empujaría el formulario dos mil píxeles hacia abajo. La página nunca se
+ * mueve en horizontal (FR-127); el que se desplaza es el riel, y solo si no cabe.
+ *
+ * Las propiedades personalizadas no se resuelven dentro de `@media`, así que el literal va
+ * escrito.
  */
 @media (max-width: 767.98px) {
   .fc-rail__list {
     flex-direction: row;
+    gap: var(--space-1);
     overflow-x: auto;
     padding: var(--space-2);
+    /* El desplazamiento del riel no arrastra el de la página. */
+    overscroll-behavior-x: contain;
   }
 
   .fc-rail__link {
+    padding: var(--space-1) var(--space-3);
     white-space: nowrap;
     border-left: 0;
     border-bottom: var(--border-accent) solid transparent;
   }
 
+  /* Al ser una fila, la pastilla activa se apoya en el borde inferior de la tira. */
   .fc-rail__link--active {
     border-left-color: transparent;
     border-bottom-color: var(--brand-primary);

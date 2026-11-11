@@ -19,6 +19,13 @@ export interface ArticleVersion {
   body?: string;
   /** Documento de bloques de la versión (FR-063): objeto, o una cadena con el JSON. */
   body_doc?: unknown;
+  /**
+   * Portada del artículo (SHA-256 de la imagen), si la respuesta del detalle la trae.
+   *
+   * Va en el ARTÍCULO y no en la versión —publicar una revisión no debe dejar la miniatura
+   * en blanco—, así que puede faltar: `undefined` y `''` significan lo mismo, «sin portada».
+   */
+  cover_image_id?: string;
 }
 
 export interface CreateDraftRequest {

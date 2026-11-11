@@ -46,12 +46,37 @@ test('un usuario nuevo completa registro, verificación, login, lectura y cuesti
   });
 
   await test.step('cuestionario', async () => {
-    const startQuiz = page.getByRole('link', { name: 'Iniciar cuestionario' });
-    // No todos los artículos de la fixture de datos tienen cuestionario asociado;
-    // el escenario 2 de spec.md solo exige que EXISTA el camino, no que este
-    // artículo en particular lo tenga.
+    // No todos los artículos de la fixture de datos tienen cuestionario asociado, y el que
+    // lo tiene no es necesariamente el primero del catálogo: `us4-editorial` deja publicado
+    // su propio artículo, que aparece arriba y puede no traer uno servible. Se recorren las
+    // filas hasta dar con uno que ofrezca el enlace, en vez de suponerlo en la primera.
+    // El escenario 2 de spec.md exige que EXISTA el camino, no que lo tenga ese artículo.
+    let startQuiz = page.getByRole('link', { name: 'Iniciar cuestionario' });
     if ((await startQuiz.count()) === 0) {
-      test.skip(true, 'el artículo elegido no tiene cuestionario asociado');
+      // Los enlaces se leen DESDE EL CATÁLOGO: aquí ya estamos en el lector, donde no hay
+      // ninguno, y leerlos aquí devolvía una lista vacía que acababa en omisión.
+      await page.goto('/catalogo');
+      const enlaces = await page
+        .locator('a[href^="/articulos/"]')
+        .evaluateAll((nodos) =>
+          Array.from(
+            new Set(
+              nodos
+                .map((nodo) => nodo.getAttribute('href') ?? '')
+                .filter((href) => href.startsWith('/articulos/')),
+            ),
+          ),
+        );
+      for (const enlace of enlaces) {
+        await page.goto(enlace);
+        startQuiz = page.getByRole('link', { name: 'Iniciar cuestionario' });
+        if ((await startQuiz.count()) > 0) {
+          break;
+        }
+      }
+    }
+    if ((await startQuiz.count()) === 0) {
+      test.skip(true, 'ninguno de los artículos del catálogo trae cuestionario asociado');
     }
     await startQuiz.click();
     await expect(page).toHaveURL(/\/cuestionarios\//);
@@ -60,13 +85,20 @@ test('un usuario nuevo completa registro, verificación, login, lectura y cuesti
     // fieldsets, el bucle no corre y el botón queda deshabilitado.
     await expect(page.locator('fieldset').first()).toBeVisible();
 
-    const fieldsets = page.locator('fieldset');
-    const total = await fieldsets.count();
-    for (let i = 0; i < total; i += 1) {
-      await fieldsets.nth(i).locator('input[type="radio"]').first().check();
+    // La pantalla sirve UNA pregunta por paso: hay un solo `fieldset` visible en cada
+    // momento y el envío solo existe en el último. Se recorre con «Siguiente» en vez de
+    // contar los `fieldset` de golpe, que es lo que hacía cuando se pintaban todos.
+    const submit = page.getByRole('button', { name: 'Enviar respuestas' });
+    const next = page.getByRole('button', { name: 'Siguiente' });
+    for (let step = 0; step < 100; step += 1) {
+      await page.locator('fieldset').first().locator('input[type="radio"]').first().check();
+      if (await submit.isVisible()) {
+        break;
+      }
+      await next.click();
     }
 
-    await page.getByRole('button', { name: 'Enviar respuestas' }).click();
+    await submit.click();
     await expect(page.getByText(/Intento n\.º/)).toBeVisible();
   });
 

@@ -138,6 +138,7 @@ type fakeLearning struct {
 	lastUpdateCat    *learningv1.UpdateCategoryRequest
 	lastDeactivate   *learningv1.CategoryRef
 	lastUpload       *learningv1.UploadArticleImageRequest
+	lastCover        *learningv1.SetArticleCoverRequest
 	uploadImage      *learningv1.ArticleImage
 	image            *learningv1.GetArticleImageResponse
 	articles         *learningv1.ListPublishedResponse
@@ -1358,4 +1359,16 @@ func (f *fakeLearning) GetArticleImage(
 	_ ...grpc.CallOption,
 ) (*learningv1.GetArticleImageResponse, error) {
 	return f.image, nil
+}
+
+// SetArticleCover: el borde solo transporta; el doble guarda la petición para comprobar que
+// el `articleId` sale de la RUTA y la `image_id` del CUERPO, que es lo único que este
+// handler decide.
+func (f *fakeLearning) SetArticleCover(
+	_ context.Context,
+	in *learningv1.SetArticleCoverRequest,
+	_ ...grpc.CallOption,
+) (*commonv1.OpResult, error) {
+	f.lastCover = in
+	return &commonv1.OpResult{Success: true}, nil
 }

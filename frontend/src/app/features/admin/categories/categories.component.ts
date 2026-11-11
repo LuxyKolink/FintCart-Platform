@@ -44,41 +44,125 @@ type Busy = 'create' | 'update' | 'deactivate' | null;
     :host {
       display: block;
     }
-    .fc-admin-form {
+
+    /*
+      Ritmo vertical de la pantalla: contenedor raíz en columna con 'gap'.
+
+      POR QUÉ HACE FALTA AQUÍ Y NO LO APORTA 'fc-module-box': su plantilla no tiene
+      regla ':host', así que el elemento '<fc-module-box>' es un bloque de altura
+      colapsada y dos bloques hermanos quedaban a CERO píxeles de separación. Eso es
+      lo que hacía que «Categorías activas» pareciera pegado a «Nueva categoría»: la
+      cabecera del segundo bloque se leía como parte del primero. La separación no
+      puede venir de márgenes del bloque (el hueco lo necesita la pantalla, no el
+      componente), así que la pone el contenedor y solo aquí.
+    */
+    .fc-cat {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    /* La cabecera de página tiene su propio margen inferior: el título de la pantalla
+       no es el título del primer bloque, y con solo el 'gap' del contenedor quedaban
+       a la misma distancia que dos bloques cualesquiera. */
+    .fc-cat__head {
+      margin: 0 0 var(--space-2);
+    }
+    .fc-cat__title {
+      margin: 0;
+    }
+
+    .fc-cat__avisos {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .fc-cat__form {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
     }
-    .fc-admin-list {
+    .fc-cat__campos {
+      display: flex;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .fc-cat__campo {
+      flex: 1 1 200px;
+      min-width: 0;
+    }
+    /* Posición es un entero corto: no necesita media fila. */
+    .fc-cat__campo--corto {
+      flex: 0 1 8rem;
+    }
+
+    .fc-cat__lista {
       display: flex;
       flex-direction: column;
-      gap: var(--space-3);
     }
-    .fc-admin-row {
+    /*
+      Una fila es una fila, no una tarjeta: el separador es una línea de un píxel y el
+      aire lo pone el relleno, para que la lista se lea como un solo objeto. ':first-child'
+      y ':last-child' recortan el relleno del borde para que el contenido arranque
+      alineado con el título del bloque y no flote a 12 px de él.
+    */
+    .fc-cat__fila {
       display: flex;
       align-items: center;
       gap: var(--space-3);
       flex-wrap: wrap;
+      padding: var(--space-3) 0;
+      border-bottom: var(--border-hairline) solid var(--border-subtle);
     }
-    .fc-admin-row__main {
-      flex: 1 1 240px;
+    .fc-cat__fila:not(.fc-cat__fila--edicion):first-child {
+      padding-top: 0;
+    }
+    .fc-cat__fila:not(.fc-cat__fila--edicion):last-child {
+      border-bottom: 0;
+    }
+    /* El formulario de edición se distingue del dato que va a sustituir con la barra de
+       acento a la izquierda —el mismo recurso que la cabecera de un bloque— y un relleno
+       propio, sin fondo distinto: el texto de ayuda de los campos vive mejor sobre el
+       blanco de la tarjeta. ('--text-faint' ya cumple AA sobre las superficies hundidas
+       —4,59:1 tras recalibrar el token—, pero aquí no hace falta probarlo.) */
+    .fc-cat__fila--edicion {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-3);
+      padding: var(--space-3) 0 var(--space-3) var(--space-3);
+      border-left: var(--border-accent) solid var(--brand-primary);
+    }
+    .fc-cat__fila-main {
+      flex: 1 1 16rem;
       min-width: 0;
     }
-    .fc-admin-field {
-      flex: 1 1 200px;
-      min-width: 0;
-    }
-    .fc-admin-row__name {
+    .fc-cat__nombre {
       font-weight: var(--fw-semibold);
     }
-    .fc-admin-row__meta {
-      margin-top: var(--space-1);
-      color: var(--text-faint);
+    .fc-cat__meta {
+      margin: var(--space-1) 0 0;
+      color: var(--text-muted);
       font-size: var(--fs-sm);
     }
-    .fc-admin-actions {
+    .fc-cat__acciones {
       display: flex;
       gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+    .fc-cat__nota {
+      margin: 0;
+      color: var(--text-muted);
+    }
+
+    /* 479.98 px (--bp-sm, tokens/breakpoints.css): un campo por fila. Dos columnas de
+       200 px no caben y, si caben a la fuerza, se comprimen hasta partir las etiquetas. */
+    @media (max-width: 479.98px) {
+      .fc-cat__campo,
+      .fc-cat__campo--corto {
+        flex-basis: 100%;
+      }
     }
   `,
 })

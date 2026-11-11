@@ -108,6 +108,24 @@ export class EditorialApiService {
     );
   }
 
+  /**
+   * Fija —o quita— la portada del artículo (FR-067, `PUT /editorial/articles/{id}/cover`).
+   *
+   * Es una ASIGNACIÓN COMPLETA y no un parcheo: el cuerpo dice cuál es la portada, y una
+   * cadena vacía la quita. Por eso el método no tiene un `removeCover` aparte —serían dos
+   * nombres para el mismo `PUT`— y se llama con `''` para dejarla en blanco.
+   *
+   * La imagen tiene que ser del artículo; el borde no lo comprueba (lo sabe el dominio), así
+   * que un id de otra imagen de otro artículo vuelve como error de validación.
+   */
+  public setCover(articleId: string, imageId: string): Observable<OpAck> {
+    return this.request(
+      this.http.put<OpAck>(`${environment.apiBaseUrl}/editorial/articles/${articleId}/cover`, {
+        image_id: imageId,
+      }),
+    );
+  }
+
   public createQuiz(body: UpsertQuizRequest): Observable<Quiz> {
     return this.request(this.http.post<Quiz>(`${environment.apiBaseUrl}/editorial/quizzes`, body));
   }

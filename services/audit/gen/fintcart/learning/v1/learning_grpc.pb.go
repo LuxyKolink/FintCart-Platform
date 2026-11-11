@@ -31,6 +31,7 @@ const (
 	LearningService_GetArticle_FullMethodName           = "/fintcart.learning.v1.LearningService/GetArticle"
 	LearningService_UploadArticleImage_FullMethodName   = "/fintcart.learning.v1.LearningService/UploadArticleImage"
 	LearningService_GetArticleImage_FullMethodName      = "/fintcart.learning.v1.LearningService/GetArticleImage"
+	LearningService_SetArticleCover_FullMethodName      = "/fintcart.learning.v1.LearningService/SetArticleCover"
 	LearningService_GetQuiz_FullMethodName              = "/fintcart.learning.v1.LearningService/GetQuiz"
 	LearningService_StartQuizSession_FullMethodName     = "/fintcart.learning.v1.LearningService/StartQuizSession"
 	LearningService_GradeAndStoreAttempt_FullMethodName = "/fintcart.learning.v1.LearningService/GradeAndStoreAttempt"
@@ -78,6 +79,17 @@ type LearningServiceClient interface {
 	// ruta sin que el servicio sepa por dónde pasa.
 	UploadArticleImage(ctx context.Context, in *UploadArticleImageRequest, opts ...grpc.CallOption) (*ArticleImage, error)
 	GetArticleImage(ctx context.Context, in *ArticleImageRef, opts ...grpc.CallOption) (*GetArticleImageResponse, error)
+	// Portada del artículo en el catálogo (la miniatura del listado).
+	//
+	// Es un atributo del ARTÍCULO y no de la versión: la portada identifica al artículo en
+	// una rejilla, y publicar una revisión del cuerpo no debe dejar la miniatura en blanco
+	// hasta que alguien vuelva a elegirla. `image_id` vacío QUITA la portada — es una
+	// asignación completa, no un parcheo — y la imagen debe pertenecer al artículo.
+	//
+	// La autorización es la misma que la de `UploadArticleImage` (editor o coordinador
+	// editorial) y la impone el Gateway antes de enrutar (FR-081): el servicio no conoce
+	// roles, igual que no los conoce al guardar una imagen del cuerpo.
+	SetArticleCover(ctx context.Context, in *SetArticleCoverRequest, opts ...grpc.CallOption) (*v1.OpResult, error)
 	// Cuestionarios (FR-009).
 	GetQuiz(ctx context.Context, in *QuizRef, opts ...grpc.CallOption) (*Quiz, error)
 	// Sesión de intento (FR-038…FR-042): SUSTITUYE a `GetQuiz` como camino de
@@ -222,6 +234,16 @@ func (c *learningServiceClient) GetArticleImage(ctx context.Context, in *Article
 	return out, nil
 }
 
+func (c *learningServiceClient) SetArticleCover(ctx context.Context, in *SetArticleCoverRequest, opts ...grpc.CallOption) (*v1.OpResult, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(v1.OpResult)
+	err := c.cc.Invoke(ctx, LearningService_SetArticleCover_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *learningServiceClient) GetQuiz(ctx context.Context, in *QuizRef, opts ...grpc.CallOption) (*Quiz, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Quiz)
@@ -348,6 +370,17 @@ type LearningServiceServer interface {
 	// ruta sin que el servicio sepa por dónde pasa.
 	UploadArticleImage(context.Context, *UploadArticleImageRequest) (*ArticleImage, error)
 	GetArticleImage(context.Context, *ArticleImageRef) (*GetArticleImageResponse, error)
+	// Portada del artículo en el catálogo (la miniatura del listado).
+	//
+	// Es un atributo del ARTÍCULO y no de la versión: la portada identifica al artículo en
+	// una rejilla, y publicar una revisión del cuerpo no debe dejar la miniatura en blanco
+	// hasta que alguien vuelva a elegirla. `image_id` vacío QUITA la portada — es una
+	// asignación completa, no un parcheo — y la imagen debe pertenecer al artículo.
+	//
+	// La autorización es la misma que la de `UploadArticleImage` (editor o coordinador
+	// editorial) y la impone el Gateway antes de enrutar (FR-081): el servicio no conoce
+	// roles, igual que no los conoce al guardar una imagen del cuerpo.
+	SetArticleCover(context.Context, *SetArticleCoverRequest) (*v1.OpResult, error)
 	// Cuestionarios (FR-009).
 	GetQuiz(context.Context, *QuizRef) (*Quiz, error)
 	// Sesión de intento (FR-038…FR-042): SUSTITUYE a `GetQuiz` como camino de
@@ -413,6 +446,9 @@ func (UnimplementedLearningServiceServer) UploadArticleImage(context.Context, *U
 }
 func (UnimplementedLearningServiceServer) GetArticleImage(context.Context, *ArticleImageRef) (*GetArticleImageResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetArticleImage not implemented")
+}
+func (UnimplementedLearningServiceServer) SetArticleCover(context.Context, *SetArticleCoverRequest) (*v1.OpResult, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetArticleCover not implemented")
 }
 func (UnimplementedLearningServiceServer) GetQuiz(context.Context, *QuizRef) (*Quiz, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetQuiz not implemented")
@@ -659,6 +695,24 @@ func _LearningService_GetArticleImage_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LearningService_SetArticleCover_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetArticleCoverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LearningServiceServer).SetArticleCover(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LearningService_SetArticleCover_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LearningServiceServer).SetArticleCover(ctx, req.(*SetArticleCoverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _LearningService_GetQuiz_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(QuizRef)
 	if err := dec(in); err != nil {
@@ -871,6 +925,10 @@ var LearningService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetArticleImage",
 			Handler:    _LearningService_GetArticleImage_Handler,
+		},
+		{
+			MethodName: "SetArticleCover",
+			Handler:    _LearningService_SetArticleCover_Handler,
 		},
 		{
 			MethodName: "GetQuiz",

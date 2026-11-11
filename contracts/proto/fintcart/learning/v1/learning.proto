@@ -42,6 +42,18 @@ service LearningService {
   rpc UploadArticleImage(UploadArticleImageRequest) returns (ArticleImage);
   rpc GetArticleImage(ArticleImageRef) returns (GetArticleImageResponse);
 
+  // Portada del artículo en el catálogo (la miniatura del listado).
+  //
+  // Es un atributo del ARTÍCULO y no de la versión: la portada identifica al artículo en
+  // una rejilla, y publicar una revisión del cuerpo no debe dejar la miniatura en blanco
+  // hasta que alguien vuelva a elegirla. `image_id` vacío QUITA la portada — es una
+  // asignación completa, no un parcheo — y la imagen debe pertenecer al artículo.
+  //
+  // La autorización es la misma que la de `UploadArticleImage` (editor o coordinador
+  // editorial) y la impone el Gateway antes de enrutar (FR-081): el servicio no conoce
+  // roles, igual que no los conoce al guardar una imagen del cuerpo.
+  rpc SetArticleCover(SetArticleCoverRequest) returns (fintcart.common.v1.OpResult);
+
   // Cuestionarios (FR-009).
   rpc GetQuiz(QuizRef) returns (Quiz);
 
@@ -90,6 +102,14 @@ message UploadArticleImageRequest {
 // El identificador ES el SHA-256 del contenido: quien lo tiene tiene los bytes, y el
 // mismo contenido subido dos veces es la misma fila.
 message ArticleImageRef { string image_id = 1; }
+
+// `image_id` vacío = quitar la portada (ver `SetArticleCover`). Los dos identificadores
+// son obligatorios en su forma: el artículo es un UUID y la imagen un SHA-256 de 64
+// dígitos hexadecimales; un valor con otra forma es `INVALID_ARGUMENT`, no un 404.
+message SetArticleCoverRequest {
+  string article_id = 1;
+  string image_id = 2;
+}
 
 message ArticleImage {
   string image_id = 1;
@@ -177,6 +197,22 @@ message ArticleVersion {
   // en un solo sitio, rechazando con la ruta exacta del nodo culpable. Una validación,
   // un mensaje de error, un lugar donde arreglarlo.
   string body_doc = 10;
+  // Portada del ARTÍCULO —no de esta versión—: `articles.cover_image_id`, es decir el
+  // SHA-256 de la imagen que se sirve con `GET /media/images/{image_id}`. VACÍO ⇒ el
+  // artículo no tiene portada, que es el estado por defecto: es opcional y solo la fija
+  // el flujo editorial (`SetArticleCover`).
+  //
+  // VIVE AQUÍ, además de en `Article`, porque esta es la vista que el EDITOR consume.
+  // El editor de artículos se nutre de las respuestas de versión (`CreateDraft`,
+  // `UpdateDraft`, `ListVersions`), y `Article` es la proyección PUBLICADA, que ni
+  // siquiera se puede pedir mientras el artículo está en borrador. Sin este campo,
+  // reabrir un borrador con portada dejaría el bloque de portada vacío y el usuario
+  // leería un dato falso sobre su propio artículo.
+  //
+  // Es el MISMO valor que el campo 9 de `Article`, un atributo del artículo repetido en
+  // dos vistas, no dos atributos que puedan divergir: publicar una revisión del cuerpo no
+  // cambia la portada.
+  string cover_image_id = 11;
 }
 
 message CreateDraftRequest {
@@ -241,6 +277,15 @@ message Article {
   // que el lector renderiza bloque a bloque, por componente y sin `innerHTML` (FR-068).
   // Vacío ⇒ la versión es anterior al documento de bloques y el lector cae a `body`.
   string body_doc = 8;
+  // Portada opcional del catálogo: `article_images.id`, que ES el SHA-256 del contenido y
+  // por tanto se sirve tal cual con `GET /media/images/{image_id}`.
+  //
+  // VACÍO si el artículo no tiene portada — que es el estado por defecto, porque la portada
+  // es opcional y solo la fija el flujo editorial. Va al final y con número nuevo (9) para
+  // no alterar los campos existentes: un consumidor anterior a este campo lo ignora.
+  // No sustituye a las imágenes del CUERPO, que viven en los nodos `imagen` de `body_doc`
+  // y pertenecen a una versión concreta; la portada pertenece al artículo.
+  string cover_image_id = 9;
 }
 
 message Quiz {

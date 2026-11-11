@@ -11,7 +11,6 @@ import {
   ErrorStateComponent,
   InputComponent,
   LinkButtonComponent,
-  ModuleBoxComponent,
   SkeletonComponent,
   TagComponent,
 } from '../../../shared/ui';
@@ -55,7 +54,6 @@ type LoadState = 'loading' | 'ready' | 'error';
     ErrorStateComponent,
     InputComponent,
     LinkButtonComponent,
-    ModuleBoxComponent,
     SkeletonComponent,
     TagComponent,
   ],
@@ -64,15 +62,34 @@ type LoadState = 'loading' | 'ready' | 'error';
     :host {
       display: block;
     }
-    .fc-revc__intro {
-      max-width: 68ch;
-      color: var(--text-body);
+    /*
+     * Misma retícula que la bandeja de artículos («fc-rev»): una columna con el encabezado de
+     * página arriba y el espaciado gobernado por «gap», sin márgenes sueltos que se sumen a
+     * él. El ancho acotado y «min-width: 0» son la razón por la que las definiciones largas
+     * —nombres e indicadores— se parten en vez de desbordar en un móvil.
+     */
+    .fc-revc {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      max-width: 860px;
+      margin: 0 auto;
+      min-width: 0;
+    }
+    .fc-revc__head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    .fc-revc__title {
+      margin: 0;
+      font-size: var(--fs-2xl);
+      overflow-wrap: anywhere;
     }
     .fc-revc__lista {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
-      margin-top: var(--space-4);
     }
     .fc-revc__item {
       display: flex;
@@ -92,6 +109,7 @@ type LoadState = 'loading' | 'ready' | 'error';
       margin: 0;
       font-size: var(--fs-md);
       font-weight: var(--fw-semibold);
+      overflow-wrap: anywhere;
     }
     .fc-revc__cuerpo {
       display: flex;
