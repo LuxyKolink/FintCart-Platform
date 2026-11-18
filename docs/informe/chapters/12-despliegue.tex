@@ -223,7 +223,8 @@ filtered the ACME validators: with ACME alone the site had no certificate, and w
 alone someone had to remember to undo the workaround.
 
 Migrations ran as a separate step before the new code started: thirty-one across seven databases in
-3.9 seconds. That figure is a floor: the databases were empty, and migrations that walk whole tables grow with the
+3.9 seconds. Two migrations have been added since ---the article cover and one quiz per article--- so
+the chain is thirty-three, and the timing has not been repeated. That figure is a floor: the databases were empty, and migrations that walk whole tables grow with the
 rows. Rollback deserves the same honesty: \code{dev/migrate
 down} does not revert the last migration, it reverts the entire chain of the seven databases and
 deletes their data, so real rollback begins with a dump taken before migrating, and schema and code

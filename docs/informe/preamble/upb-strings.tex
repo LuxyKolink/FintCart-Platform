@@ -25,6 +25,38 @@
 \newcommand{\fcCiudad}{Bucaramanga}
 \newcommand{\fcAnio}{2026}
 
+% ---- Metadatos del PDF ------------------------------------------------------
+%  hyperref (preamble/packages.tex:54) se carga sin título ni autor, así que el PDF
+%  salía con «Title» y «Author» VACÍOS: el visor enseñaba el nombre del fichero
+%  (`main-es.pdf`) en lugar del título, y un documento reenviado por correo llegaba
+%  sin autoría. Los metadatos no son cosmética: son la ficha del archivo cuando el
+%  informe sale de este repositorio.
+%  Se declaran aquí, y no en packages.tex, porque estos valores son cadenas
+%  institucionales y este fichero es su único sitio.
+%  El título sigue el idioma del CUERPO, que fija la raíz (main.tex o main-es.tex):
+%  en inglés el título del informe en inglés, en español el registrado en la UPB.
+%  La comparación es \ifx sobre la macro que ya existe —\fcBodyLanguage, fijada en
+%  main-body.tex— para no depender de etoolbox ni de \iflanguage, que mirarían la
+%  lengua vigente en el preámbulo y no la del cuerpo.
+\def\fclangspanish{spanish}
+\ifx\fcBodyLanguage\fclangspanish
+  \newcommand{\fcDocTitle}{\fcTitleEs}
+  \newcommand{\fcDocSubject}{Trabajo de grado --- \fcPrograma}
+  \newcommand{\fcDocKeywords}{Fintcart, microservicios, educación financiera,
+    alfabetización financiera, Angular, gRPC, PostgreSQL, Rust}
+\else
+  \newcommand{\fcDocTitle}{\fcTitleEn}
+  \newcommand{\fcDocSubject}{Undergraduate thesis --- \fcPrograma}
+  \newcommand{\fcDocKeywords}{Fintcart, microservices, financial education,
+    financial literacy, Angular, gRPC, PostgreSQL, Rust}
+\fi
+\hypersetup{
+  pdftitle    = {\fcDocTitle},
+  pdfauthor   = {\fcAuthor},
+  pdfsubject  = {\fcDocSubject},
+  pdfkeywords = {\fcDocKeywords},
+}
+
 % ---- Front matter headings / lists -----------------------------------------
 \newcommand{\fcContenido}{Contenido}
 \newcommand{\fcListaTablas}{Lista de tablas}

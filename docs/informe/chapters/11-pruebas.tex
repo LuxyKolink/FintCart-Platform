@@ -6,7 +6,7 @@
 % ===========================================================================
 
 % EVIDENCE INVENTORY (every number below maps to a real artifact):
-% EVIDENCE: 326/326 unit tests passing → frontend `npm test` (Karma/ChromeHeadless); CI job "TS — frontend" runs `npm test` (.github/workflows/ci.yml).
+% EVIDENCE: 329/329 unit tests passing → frontend `npm test` (Karma/ChromeHeadless); CI job "TS — frontend" runs `npm test` (.github/workflows/ci.yml).
 % EVIDENCE: coverage 79.34 % statements (1,836/2,314), 62.71 % branches (587/936), 75.32 % functions (528/701), 79.18 % lines (1,761/2,224) → Karma coverage report, frontend, measured 2026-11-17 with CHROME_BIN pointing at Playwright's Chromium.
 % EVIDENCE: 61 Playwright specs, all passing, the quiz spec keeping a conditional guard that was not triggered → frontend/e2e/** run against the full stack on 2026-11-17 (frontend/playwright.config.ts, testDir ./e2e).
 % EVIDENCE: five widths 360/480/768/1024/1280 → WIDTHS array in frontend/e2e/visual/*.spec.ts; breakpoint tokens in frontend/src/styles/tokens/breakpoints.css.
@@ -67,7 +67,7 @@ input is a silent failure wearing a green badge.
 
 \subsection{Unit tests and coverage}
 
-The frontend unit suite runs on Karma in headless Chrome: 326 of 326 tests pass. Coverage is
+The frontend unit suite runs on Karma in headless Chrome: 329 of 329 tests pass. Coverage is
 measured at the same time and reported without a gate, for a reason that has to be stated plainly.
 The numbers are recorded in Table~\ref{tab:unit-coverage}.
 
@@ -228,7 +228,7 @@ the verification is bounded by the precision of the prose that reports it.
 \subsection{What each gate proves, and what it cannot}
 
 Each number above proves one narrow thing and, by construction, nothing else. A green unit suite
-proves that 326 tests pass; it does not prove that any page renders. The project has a concrete
+proves that 329 tests pass; it does not prove that any page renders. The project has a concrete
 witness for that distinction: a logo mask once passed the build and broke the development server,
 because the build compiled the template and never painted it. The build is a necessary gate and a
 false comfort, and visual capture — actually reading a rendered screen — is the only gate that

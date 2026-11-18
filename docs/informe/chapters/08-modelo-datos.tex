@@ -297,7 +297,7 @@ idempotent and removes the need for a destructive compensation.
     \fcpath{article_versions} & immutable bodies & approver differs from author; \code{body_doc} root is a \code{doc} \\
     \code{categories} & catalog & unique slug; never physically deleted, only deactivated \\
     \code{article_images} & image bytes & primary key is the SHA-256; at most 2\,MB; \code{STORAGE EXTERNAL} \\
-    \code{quizzes} & the instrument & \code{pass_threshold} in 0--100; \fcpath{questions_to_serve} positive \\
+    \code{quizzes} & the instrument & one per article, enforced by a unique index; \code{pass_threshold} in 0--100; \fcpath{questions_to_serve} positive \\
     \code{questions} & question bank & correct key exists among the options; weight positive \\
     \code{quiz_sessions} & served random set & expires 60 minutes after creation; served order kept \\
     \code{quiz_attempts} & graded submissions & \code{score} in 0--100; \code{served_snapshot} not null; session key \code{SET NULL} \\
@@ -310,8 +310,11 @@ The learning service owns content and assessment, and its invariants are the
 editorial rules made mechanical: nobody approves their own work, a quiz cannot
 serve a question whose correct answer is not among the options, and an attempt
 keeps its own copy of what was served so the history stays reconstructible after
-its session is purged. One migration-level correction is worth recording: the
-002 data model prescribed rescaling existing \code{pass_threshold} and
+its session is purged. That an article has at most one quiz is an invariant and not a
+convention of the screen: while the editor had no way to read a quiz it had already
+written, saving the same draft twice inserted a second instrument, and only the
+database could refuse the second one. One migration-level correction is worth
+recording: the 002 data model prescribed rescaling existing \code{pass_threshold} and
 \code{score} from an absolute weighted sum to a percentage
 (\fcpath{specs/002-calculator-builder-content-admin/data-model.md:117,158}), but
 the actual migrations only tightened the range to 0--100, because the 001 code

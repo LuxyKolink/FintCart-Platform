@@ -25,7 +25,7 @@
 % EVIDENCE: --page-gutter, --rail-left/right and --reading-max are declared and NOT used by any screen (0 references); only --content-max has one consumer (the gallery).
 % EVIDENCE: money is formatted from canonical strings with decimal.js and never converted to Number → frontend/src/app/shared/format-money.ts; the figure is whole in Figure fig-resultado-1280 ($6.664.427,62).
 % EVIDENCE: the accessibility barrier measures computed colour contrast (4.5:1 normal, 3:1 large) and keyboard traversal without axe, because no new dependency may be added → frontend/e2e/support/a11y.ts:1-30,160-200.
-% EVIDENCE: 6 a11y specs after the gallery joined (access, portal, editorial, admin, gallery, register-and-verify); 334 getByRole/getByLabel locators across 20 e2e spec files; 326 unit tests in 45 spec files, coverage 79.34 % statements / 62.71 % branches / 75.32 % functions / 79.18 % lines.
+% EVIDENCE: 6 a11y specs after the gallery joined (access, portal, editorial, admin, gallery, register-and-verify); 334 getByRole/getByLabel locators across 20 e2e spec files; 329 unit tests in 45 spec files, coverage 79.34 % statements / 62.71 % branches / 75.32 % functions / 79.18 % lines.
 % EVIDENCE: the five-width visual suite asserts scrollWidth - clientWidth <= 0 instead of comparing images → frontend/e2e/visual/*.spec.ts.
 % EVIDENCE: an alternative palette (institutional blue, one accent) was built, measured and rejected; the frontend was reverted to the delivered design in commit 51c2c52 → docs/avances/avance-2-cambios.tex §3, docs/capturas/.
 % EVIDENCE: the style-debt gate exists and passes: 29 templates scanned, 0 inline styles (baseline 94), 0 artisanal-class screens (baseline 19), styles.scss reported as eliminated, exit 0 → `node scripts/design-debt.mjs --check` from frontend/ (frontend/scripts/design-debt.mjs); it runs in CI in .github/workflows/barriers.yml:44.
@@ -294,7 +294,7 @@ transition.
 The suite that guards the rest of the interface selects controls by role and accessible name — 334
 \code{getByRole}/\code{getByLabel} locators across 20 spec files — which is why it survives a
 redesign and fails the moment a redesign breaks the accessibility it selects by. Unit tests stand
-at 326 in 45 spec files with coverage of 79.34~\% of statements, 62.71~\% of branches, 75.32~\% of
+at 329 in 45 spec files with coverage of 79.34~\% of statements, 62.71~\% of branches, 75.32~\% of
 functions and 79.18~\% of lines, measured, not estimated.\par}
 
 \subsection{An alternative was built, measured and rejected}
