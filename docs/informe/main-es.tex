@@ -1,0 +1,23 @@
+% !TEX program = latexmk
+% !TEX options = -pdf -interaction=nonstopmode -halt-on-error
+% ---------------------------------------------------------------------------
+%  main-es.tex — raíz del informe en ESPAÑOL (la traducción).
+%  Compile with:  ./build.sh es
+%
+%  Idéntica a main.tex salvo dos valores: los capítulos se leen de chapters-es/
+%  y el cuerpo se compone en español (hyphenation, comillas, «» y fechas). El
+%  preámbulo y el front matter son los mismos: ya eran españoles.
+%
+%  Solo se compila entero cuando los 16 capítulos existen en chapters-es/:
+%  `node scripts/check-translation.mjs --all` dice cuáles faltan. Mientras
+%  tanto, para probar la maquinaria:
+%     cp chapters/03-objetivos.tex chapters-es/03-objetivos.tex
+%     ./build.sh es        (con \includeonly en main-body.tex)
+% ---------------------------------------------------------------------------
+
+\documentclass[11pt, letterpaper]{article}
+
+\newcommand{\fcChapters}{chapters-es}
+\newcommand{\fcBodyLanguage}{spanish}
+
+\input{main-body}

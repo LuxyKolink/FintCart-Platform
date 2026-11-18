@@ -22,3 +22,6 @@ main.pdf
 # Restos de un build de biber interrumpido (no son fuentes)
 main.bbl-SAVE-ERROR
 main.bcf-SAVE-ERROR
+
+# Capítulos traducidos: sus .aux se generan por \include
+chapters-es/*.aux

@@ -7,6 +7,8 @@
 #    ./build.sh force    # ignore the cache (latexmk -g). Use after editing
 #                        # refs/referencias.bib or when latexmk says "Nothing to do"
 #    ./build.sh clean    # remove all aux files (latexmk -C)
+#    ./build.sh es       # compile the SPANISH build (main-es.tex, chapters-es/)
+#                        # flags combine: ./build.sh es force
 #
 #  The underlying command (verified on this machine; Docker needs no sudo here):
 #    docker run --rm -v "<repo>/docs/informe:/src" -w /src texlive/texlive:latest \
@@ -30,10 +32,14 @@ if [[ "${1:-}" == "clean" ]]; then
 fi
 
 FORCE_FLAG=""
-if [[ "${1:-}" == "force" ]]; then
-  FORCE_FLAG="-g"
-fi
+SOURCE="main.tex"
+for arg in "$@"; do
+  case "$arg" in
+    force) FORCE_FLAG="-g" ;;
+    es)    SOURCE="main-es.tex" ;;
+  esac
+done
 
 docker run --rm -v "${SRC_DIR}:/src" -w /src \
   texlive/texlive:latest \
-  latexmk -pdf -interaction=nonstopmode -halt-on-error ${FORCE_FLAG} main.tex
+  latexmk -pdf -interaction=nonstopmode -halt-on-error ${FORCE_FLAG} "${SOURCE}"

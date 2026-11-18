@@ -44,6 +44,13 @@ jobs:
         run: node scripts/design-debt.mjs --check
         working-directory: frontend
 
+      - name: El verificador de la traducción se prueba a sí mismo
+        # Se traduce el informe a español (05-guia-traduccion.md). Mientras no exista
+        # chapters-es/, `--all` no tiene nada que mirar; lo que sí se comprueba siempre
+        # es que el verificador sepa fallar, que es la única propiedad que no se puede
+        # dar por supuesta de un verificador recién escrito.
+        run: node docs/informe/scripts/check-translation.mjs --selftest
+
       - name: La barrera de prosa se prueba a sí misma
         # Un verificador que nunca ha fallado no ha demostrado que sepa fallar. Se le
         # da un fichero con defectos conocidos y se exige que salga con código 1.
