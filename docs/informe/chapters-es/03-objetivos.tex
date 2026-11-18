@@ -1,0 +1,224 @@
+% TRANSLATION UNIT: translate this file only.
+% ===========================================================================
+%  03 — Objetivos
+%  El título de \section es el nombre canónico del capítulo y no se traduce;
+%  el cuerpo, sí. Las etiquetas OE1..OE5 se conservan para que otros capítulos
+%  puedan referenciarlas con \ref.
+% ===========================================================================
+
+% HECHO: Un objetivo general, exactamente cinco objetivos específicos con la
+% forma QUÉ–CÓMO–PARA–QUÉ, una tabla de trazabilidad de cada objetivo al
+% capítulo y al instrumento que lo descarga, la reducción de los diez objetivos
+% de la propuesta a estos cinco, y lo que los objetivos deliberadamente no
+% afirman.
+
+% EVIDENCIA: ocho servicios de backend más una SPA Angular → specs/001-fintcart-platform/plan.md:11
+% EVIDENCIA: FR-001…FR-031 / SC-001…SC-012 (001), FR-032…FR-085 / SC-013…SC-026 (002),
+%   FR-086…FR-127 / SC-027…SC-039 (003) → docs/informe/chapters/06-requerimientos.tex:73-77
+% EVIDENCIA: doce principios constitucionales, comprobados como barrera →
+%   docs/informe/chapters/05-metodologia.tex:20-27
+% EVIDENCIA: niveles C4 1 a 3 y el índice de ADR D-13…D-32 →
+%   docs/informe/chapters/07-arquitectura.tex:38-41
+% EVIDENCIA: 19 primitivas, cuatro relaciones AA medidas, cinco kits de interfaz, 0 pantallas
+%   artesanales → docs/informe/chapters/09-diseno-ui-ux.tex:10-24; frontend/src/app/shared/ui/index.ts:1-19
+% EVIDENCIA: diez definiciones semilla y el motor de fórmulas (analizador → parser → AST en JSONB →
+%   evaluador acotado en rust_decimal) → services/simulator/src/domain/seeds/mod.rs:144-155;
+%   services/simulator/src/domain/formula/mod.rs:1-25
+% EVIDENCIA: vocabulario cerrado de bloques validado en el servidor →
+%   services/learning/src/articles/body-doc.validator.ts:1-20
+% EVIDENCIA: 326/326 pruebas unitarias en 45 archivos de prueba, 61 de 61 pruebas de extremo a
+%   extremo pasando (la del cuestionario conserva una guarda que se salta a sí misma cuando ningún
+%   artículo de prueba lleva cuestionario), k6 con 200 usuarios virtuales y 0,00 % de fallos HTTP,
+%   Lighthouse en cinco anchos → docs/informe/chapters/11-pruebas.tex:9-16
+% EVIDENCIA: cuatro verbos de despliegue, imagen de producción, borde Caddy, 31 migraciones en
+%   siete bases de datos → docs/informe/chapters/12-despliegue.tex:9-31
+% EVIDENCIA: 5–8 sesiones moderadas, ≥ 15 respuestas a la encuesta (objetivo 20), SUS de diez
+%   ítems y encuesta de percepción de 16 ítems →
+%   docs/informe/04-instrumentos-validacion.md:17-19,282,292-309
+% EVIDENCIA: preferir no es aprender; los instrumentos no pueden demostrar una ganancia de
+%   aprendizaje → docs/informe/04-instrumentos-validacion.md:608-616
+
+\section{Objetivos}
+
+\subsection{Objetivo general}
+
+El objetivo general cabe en una sola frase porque un proyecto que necesita un
+párrafo para decir para qué sirve todavía no lo ha decidido.
+
+\begin{quote}
+Diseñar, implementar y evaluar una plataforma de educación financiera para el
+contexto colombiano (qué), como un sistema de microservicios políglota —ocho
+servicios de backend en Go, NestJS y Rust detrás de una única aplicación Angular,
+que se comunican por gRPC internamente y por REST solo en el borde—, construido
+mediante un proceso incremental que empieza por la especificación y cuyas barreras
+son ejecutables (cómo), de modo que un estudiante en Colombia pueda leer contenido
+verificado, practicar con cuestionarios calificados y calcular con aritmética
+decimal exacta sobre un sistema cuyos requisitos, comportamiento y usabilidad
+están respaldados cada uno por evidencia y no por afirmación (para qué).
+\end{quote}
+
+Los cinco objetivos que siguen descomponen esa frase. Cada uno nombra tres cosas:
+el artefacto que produce, el instrumento o método con el que lo produce y el fin
+que hace que el artefacto valga la pena. A un lector que no puede señalar un
+capítulo y una medición para un objetivo no se le ha dado un objetivo, sino un
+tema.
+
+\subsection{Objetivos específicos}
+
+\begin{itemize}
+  \item[OE1.] \label{oe1} Establecer los requisitos y la arquitectura de la
+  plataforma (qué), mediante una especificación al estilo IEEE Std 830-1998 de 127
+  requisitos funcionales y 39 criterios de aceptación numerados de forma continua a
+  lo largo de tres generaciones de funcionalidad, una descripción C4 de niveles 1 a
+  3 cuyas decisiones de planeación se elevan a registros de decisión de
+  arquitectura, y un modelo de datos con una base por servicio y su cadena de
+  migraciones (cómo), para fijar el alcance, los doce principios constitucionales y
+  el criterio por el cual cada requisito se acepta después o se declara no
+  reclamado, antes de que empiece la implementación (por qué).
+
+  \item[OE2.] \label{oe2} Diseñar la interfaz y el sistema visual (qué), mediante
+  un sistema de diseño gobernado por tokens de diseño de 19 primitivas, cinco kits
+  de interfaz de pantalla completa y una sola escala responsiva de cuatro puntos de
+  corte hasta un mínimo de 360 px, auditado por contraste WCAG 2,1 AA y por una
+  regla según la cual una cifra monetaria nunca se trunca (cómo), de modo que la
+  jerarquía la lleven la tipografía y el espacio y no la decoración, y un
+  estudiante pueda localizar el título, el monto y la acción siguiente en una sola
+  pasada (por qué).
+
+  \item[OE3.] \label{oe3} Implementar las capacidades de la plataforma (qué), como
+  ocho servicios de backend en Go, NestJS y Rust más la aplicación Angular, sobre
+  contratos gRPC, con un motor de fórmulas que analiza, persiste el árbol de
+  sintaxis abstracta como \code{JSONB} y evalúa en \code{rust_decimal}; un flujo de
+  contenido cuyo documento de bloques se valida en el servidor contra un
+  vocabulario cerrado; y diez definiciones semilla enviadas como datos (cómo), de
+  modo que un estudiante pueda registrarse, leer, practicar un cuestionario
+  aleatorizado, ejecutar una calculadora y revisar su progreso, y que ningún valor
+  monetario pueda perder un dígito en silencio (por qué).
+
+  \item[OE4.] \label{oe4} Demostrar que el sistema implementado satisface la
+  especificación (qué), mediante suites unitarias, de integración y de extremo a
+  extremo (326 pruebas unitarias y 61 especificaciones de Playwright), un perfil de
+  carga de 200 usuarios virtuales, corridas de Lighthouse en cinco anchos y
+  barreras de integración continua que rechazan un literal de coma flotante, un
+  contrato incompatible o una violación del glosario del propio informe (cómo), de
+  modo que cada uno de los 39 criterios de aceptación se resuelva en evidencia
+  reproducible o en una declaración explícita de que no se reclama (por qué).
+
+  \item[OE5.] \label{oe5} Poner la plataforma en operación y evaluarla con usuarios
+  representativos (qué), levantando la topología de contenedores con cuatro verbos,
+  sirviendo una imagen multi-etapa detrás de un proxy inverso que termina TLS y
+  aplicando un protocolo de cinco tareas observadas, la Escala de Usabilidad del
+  Sistema de diez ítems y una encuesta de percepción de 16 ítems a entre 5 y 8
+  sesiones moderadas y al menos 15 respuestas (cómo), para establecer si un
+  estudiante completa tareas reales sin ayuda y si se confía en la interfaz con
+  dinero, informando eso como usabilidad y nunca como una ganancia en
+  alfabetización financiera (por qué).
+\end{itemize}
+
+\subsection{De diez objetivos a cinco}
+
+La propuesta enunciaba diez objetivos específicos; este informe enuncia cinco, y la
+reducción es una decisión sobre qué es un objetivo, no un recorte de lo que se
+construyó. Tres de los diez eran parejas de un objetivo consigo mismo. Los dos
+primeros establecen requisitos —el segundo repite \enquote{funcionales, no
+funcionales} antes de añadir la arquitectura en la misma frase—, así que ambos se
+absorben en OE1, que lleva requisitos \emph{y} arquitectura \emph{y} modelo de
+datos en un solo enunciado con una sola medición de cierre. El séptimo y el octavo
+describen pruebas, uno nombrando los niveles (unitarias, de integración, de extremo
+a extremo) y el otro nombrando la misma integración con otras palabras; la prueba
+de integración es un paso dentro de la verificación, no un objetivo al lado de
+ella, y ambos se absorben en OE4. El noveno y el décimo describen el flujo de
+entrega, primero como \enquote{ciclos de integración continua} para garantizar la
+entrega y después como despliegue a producción a través de esos mismos ciclos.
+
+Cuatro de los diez nombraban una actividad en lugar de un resultado.
+\enquote{Utilizando herramientas de diagrama UML} dice qué herramienta va a abrir
+el autor, no qué existirá cuando el objetivo se cierre; \enquote{asegurar el
+funcionamiento adecuado} y \enquote{garantizar la entrega} son deseos, porque
+ninguno nombra un instrumento que pueda contradecirlos. Un objetivo que no puede
+fallar no es un objetivo, y una actividad no es un entregable. Seis de los diez
+eran pasos dentro de otro objetivo y no objetivos propios: la cláusula de
+experiencia de usuario del tercero pertenece al diseño; los componentes de gestión
+de eventos del quinto son una capacidad de la construcción; el frontend del sexto
+es la mitad de la construcción que OE2 diseña y OE3 implementa.
+
+La absorción, exhaustiva: los objetivos 1 y 2 en OE1; el 3 en OE1 por su
+arquitectura y en OE2 por su cláusula de interfaz; el 4 y el 5 en OE3; el 6 en OE2
+por el diseño y en OE3 por la implementación; el 7 y el 8 en OE4; el 9 en OE4,
+donde el flujo es la barrera y no la meta; y el 10 en OE5, porque una plataforma a
+la que nadie puede llegar no se puede evaluar. Se añadieron dos cosas que los diez
+no tenían. La primera es un objetivo de evaluación con instrumentos y no una
+intención: los diez podían satisfacerse con un sistema en marcha que nadie hubiera
+usado nunca. La segunda es una medición pegada a cada objetivo, que es lo que
+convierte una lista de deseos en un plan de trabajo.
+
+\subsection{Trazabilidad de los objetivos}
+
+La tabla~\ref{tab:objetivos-trazabilidad} cierra el ciclo. Para cada objetivo
+nombra el capítulo donde se informa el artefacto y la evidencia que un lector puede
+volver a ejecutar, inspeccionar o rechazar. Dos filas citan dos capítulos: el flujo
+de entrega pertenece a la verificación como barrera y a la evaluación como el
+entorno en el que las personas se encuentran con el producto, y el informe mantiene
+separadas esas dos lecturas.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cada objetivo específico, el capítulo que lo descarga y la evidencia que lo cierra.}
+  \label{tab:objetivos-trazabilidad}
+  \begin{tabular}{@{}p{1.1cm}p{3.1cm}p{1.7cm}p{8.9cm}@{}}
+    \hline
+    Obj. & Qué establece & Capítulo & Evidencia que lo cierra \\
+    \hline
+    OE1 & Requisitos, arquitectura, modelo de datos & 6, 7, 8 &
+    \code{FR-001}--\code{FR-127} y \code{SC-001}--\code{SC-039} en los tres
+    \code{specs/}; niveles C4 1--3 con el índice de ADR \code{D-13}--\code{D-32};
+    siete bases de datos PostgreSQL y 31 migraciones. \\
+    OE2 & Interfaz y sistema visual & 9 &
+    Diecinueve primitivas exportadas por \fcpath{shared/ui/index.ts}; cuatro
+    relaciones de contraste AA medidas; \fcpath{design-debt.mjs --check} informando
+    0 pantallas con clase artesanal; cinco anchos, de 360 px a 1280 px. \\
+    OE3 & Implementación & 10 &
+    Ocho servicios más la SPA; motor de fórmulas con \code{pot} exacta y
+    \code{potd} aproximada; diez definiciones semilla; vocabulario cerrado de
+    bloques validado en el servidor. \\
+    OE4 & Verificación y entrega & 11, 12 &
+    326 pruebas unitarias y 61 especificaciones de extremo a extremo, todas
+    pasando, con la del cuestionario conservando una guarda que se salta a sí misma
+    cuando ningún artículo de prueba lleva cuestionario; k6 con 200 usuarios
+    virtuales y 0,00 \% de fallos HTTP; Lighthouse en cinco anchos; trabajos de
+    integración continua para contratos, Go, Rust, TypeScript y las barreras. \\
+    OE5 & Operación y evaluación & 12, 13 &
+    Los cuatro verbos de despliegue y la imagen de producción detrás de un borde
+    TLS; cinco tareas observadas, el SUS de diez ítems y 16 ítems de encuesta,
+    administrados a 5--8 sesiones y $\geq 15$ respuestas. \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{Lo que los objetivos no afirman}
+
+Ningún objetivo de este capítulo afirma que la plataforma mejore la alfabetización
+financiera. Esa afirmación exigiría un diseño controlado —un grupo de comparación,
+una medición antes y después, y un instrumento validado para el constructo— y nada
+de lo que hay aquí lo es. Lo que OE5 mide es si un estudiante puede completar cinco
+tareas reales sin ayuda, qué opina la Escala de Usabilidad del Sistema de la
+interfaz y qué registra una encuesta de 16 ítems sobre su legibilidad, su jerarquía
+y su confianza percibidas. Son propiedades de la interacción, no del aprendizaje, y
+el capítulo~13 las informa con ese nombre. El capítulo~13 lleva esa mitad de la
+evidencia como un protocolo cuyas tablas están listas y vacías: los instrumentos
+están cerrados y fechados, y todavía no se ha informado ninguna sesión, así que la
+evidencia de OE5 está pendiente y no ausente —que es distinto de ser favorable—. Una
+puntuación de usabilidad alta es compatible con una plataforma que no enseña nada, y
+una baja con una plataforma que enseña bien; el informe conserva la distinción en
+lugar de dejar que un número en verde insinúe lo primero.
+
+De la misma disciplina se siguen dos negativas menores. Los números de OE4 son
+propiedades del artefacto: 326 pruebas que pasan dicen que el código se comporta
+como se especificó, no que alguien aprenda con él, y el capítulo~11 declara ese
+límite donde se imprimen los números. La afirmación operativa de OE5 es un
+despliegue de un solo host que sirve una dirección y termina TLS, no un despliegue
+de alta disponibilidad: hay una réplica por servicio y ninguna copia de respaldo, y
+el capítulo~12 lo registra como el estado del sistema y no como una aspiración. La
+cifra de carga de 200 usuarios virtuales es un umbral que se cumplió en un host
+compartido con siete bases de datos y un broker; no es un plan de capacidad, y
+ningún objetivo promete uno.
