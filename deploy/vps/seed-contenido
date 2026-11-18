@@ -40,6 +40,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ENV_FILE="$SCRIPT_DIR/.env.data"
 COMPOSE_FILE="$SCRIPT_DIR/compose.data.yaml"
 SQL_FILE="$ROOT_DIR/deploy/contenido-demo.sql"
+PORTADAS_FILE="$ROOT_DIR/deploy/portadas-demo.sql"
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31merror\033[0m %s\n' "$*" >&2; exit 1; }
@@ -58,6 +59,7 @@ command -v docker >/dev/null 2>&1 || die "Docker no está instalado."
 docker info >/dev/null 2>&1 || die "El demonio de Docker no responde."
 [[ -f "$ENV_FILE" ]] || die "falta $ENV_FILE — copiar .env.data.example y rellenarlo."
 [[ -f "$SQL_FILE" ]] || die "falta $SQL_FILE (el SQL compartido con dev/seed)."
+[[ -f "$PORTADAS_FILE" ]] || die "falta $PORTADAS_FILE — regenerar con 'node deploy/portadas/generar.mjs'."
 # shellcheck source=/dev/null
 source "$ENV_FILE"
 [[ -n "${PG_PASSWORD:-}" ]] || die "PG_PASSWORD no está en $ENV_FILE"
@@ -84,7 +86,8 @@ select 'categorías   ' || count(*) from categories
 union all select 'artículos    ' || count(*) from articles
 union all select 'versiones    ' || count(*) from article_versions
 union all select 'cuestionarios ' || count(*) from quizzes
-union all select 'preguntas    ' || count(*) from questions;"
+union all select 'preguntas    ' || count(*) from questions
+union all select 'portadas     ' || count(*) from articles where cover_image_id is not null;"
 
 if [[ "$comprobar_solamente" == true ]]; then
   log "qué hay AHORA MISMO en $DB (no se siembra nada)"
@@ -94,6 +97,11 @@ fi
 
 log "sembrando el catálogo de demostración (5 categorías, 5 artículos publicados, 1 cuestionario)"
 psql_learning < "$SQL_FILE"
+
+# Las portadas van aparte porque son bytes: el SQL de contenido es legible y este es un
+# `decode(hex)` de 100 KB. Los dos los genera `deploy/portadas/generar.mjs`.
+log "sembrando las portadas de los 5 artículos"
+psql_learning < "$PORTADAS_FILE"
 
 log "quedó así"
 psql_learning -tAc "$resumen_sql"

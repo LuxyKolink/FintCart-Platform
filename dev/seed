@@ -135,6 +135,17 @@ log "sembrando el catálogo (5 categorías, 5 artículos publicados, 1 cuestiona
 # (`deploy/contenido-demo.sql`): una sola copia del contenido.
 psql_exec learning < "$ROOT_DIR/deploy/contenido-demo.sql"
 
+# ── portadas de los artículos sembrados ─────────────────────────────────────
+#
+# `articles.cover_image_id` es anulable, así que un catálogo sin portadas no falla: nace
+# con un rectángulo gris donde debería haber una imagen, y quien abre la plataforma por
+# primera vez ve un producto a medio hacer. Las cinco portadas son dibujos generados por
+# `deploy/portadas/generar.mjs` (mismo fichero que usa el despliegue), no fotos: pesan
+# entre 5 y 12 KB y van en el propio SQL como `decode(hex)`, así que sembrar no depende
+# de que exista un directorio de imágenes al lado.
+log "sembrando las portadas de los 5 artículos"
+psql_exec learning < "$ROOT_DIR/deploy/portadas-demo.sql"
+
 # ── semillas del Simulador ──────────────────────────────────────────────────
 #
 # Las siete calculadoras de FR-019 y los indicadores del año. A diferencia del resto de
