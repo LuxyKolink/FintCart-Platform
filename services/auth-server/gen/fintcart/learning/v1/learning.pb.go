@@ -1518,6 +1518,164 @@ func (x *Article) GetCoverImageId() string {
 	return ""
 }
 
+// EditorialQuiz es el cuestionario tal como lo ve quien lo EDITA: incluye la clave
+// correcta de cada pregunta y por eso es un mensaje aparte de `Quiz` (ver el comentario
+// de `GetEditorialQuiz`). Los nombres de campo siguen los de `Quiz` para que un cliente
+// pueda pasar de uno a otro sin sorpresas.
+type EditorialQuiz struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	QuizId           string                 `protobuf:"bytes,1,opt,name=quiz_id,json=quizId,proto3" json:"quiz_id,omitempty"`
+	ArticleId        string                 `protobuf:"bytes,2,opt,name=article_id,json=articleId,proto3" json:"article_id,omitempty"`
+	Title            string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	PassThreshold    string                 `protobuf:"bytes,4,opt,name=pass_threshold,json=passThreshold,proto3" json:"pass_threshold,omitempty"` // [decimal]
+	Questions        []*EditorialQuestion   `protobuf:"bytes,5,rep,name=questions,proto3" json:"questions,omitempty"`
+	QuestionsToServe int32                  `protobuf:"varint,6,opt,name=questions_to_serve,json=questionsToServe,proto3" json:"questions_to_serve,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *EditorialQuiz) Reset() {
+	*x = EditorialQuiz{}
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditorialQuiz) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditorialQuiz) ProtoMessage() {}
+
+func (x *EditorialQuiz) ProtoReflect() protoreflect.Message {
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditorialQuiz.ProtoReflect.Descriptor instead.
+func (*EditorialQuiz) Descriptor() ([]byte, []int) {
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *EditorialQuiz) GetQuizId() string {
+	if x != nil {
+		return x.QuizId
+	}
+	return ""
+}
+
+func (x *EditorialQuiz) GetArticleId() string {
+	if x != nil {
+		return x.ArticleId
+	}
+	return ""
+}
+
+func (x *EditorialQuiz) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *EditorialQuiz) GetPassThreshold() string {
+	if x != nil {
+		return x.PassThreshold
+	}
+	return ""
+}
+
+func (x *EditorialQuiz) GetQuestions() []*EditorialQuestion {
+	if x != nil {
+		return x.Questions
+	}
+	return nil
+}
+
+func (x *EditorialQuiz) GetQuestionsToServe() int32 {
+	if x != nil {
+		return x.QuestionsToServe
+	}
+	return 0
+}
+
+// EditorialQuestion lleva `correct_key` —la clave de la opción correcta dentro de
+// `options`— porque sin ella la pantalla de edición no puede marcar cuál es la buena.
+type EditorialQuestion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Prompt        string                 `protobuf:"bytes,1,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	Options       []*Option              `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`
+	CorrectKey    string                 `protobuf:"bytes,3,opt,name=correct_key,json=correctKey,proto3" json:"correct_key,omitempty"`
+	Weight        string                 `protobuf:"bytes,4,opt,name=weight,proto3" json:"weight,omitempty"` // [decimal]
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditorialQuestion) Reset() {
+	*x = EditorialQuestion{}
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditorialQuestion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditorialQuestion) ProtoMessage() {}
+
+func (x *EditorialQuestion) ProtoReflect() protoreflect.Message {
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditorialQuestion.ProtoReflect.Descriptor instead.
+func (*EditorialQuestion) Descriptor() ([]byte, []int) {
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *EditorialQuestion) GetPrompt() string {
+	if x != nil {
+		return x.Prompt
+	}
+	return ""
+}
+
+func (x *EditorialQuestion) GetOptions() []*Option {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *EditorialQuestion) GetCorrectKey() string {
+	if x != nil {
+		return x.CorrectKey
+	}
+	return ""
+}
+
+func (x *EditorialQuestion) GetWeight() string {
+	if x != nil {
+		return x.Weight
+	}
+	return ""
+}
+
 type Quiz struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	QuizId        string                 `protobuf:"bytes,1,opt,name=quiz_id,json=quizId,proto3" json:"quiz_id,omitempty"`
@@ -1533,7 +1691,7 @@ type Quiz struct {
 
 func (x *Quiz) Reset() {
 	*x = Quiz{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[22]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1545,7 +1703,7 @@ func (x *Quiz) String() string {
 func (*Quiz) ProtoMessage() {}
 
 func (x *Quiz) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[22]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1558,7 +1716,7 @@ func (x *Quiz) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Quiz.ProtoReflect.Descriptor instead.
 func (*Quiz) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{22}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Quiz) GetQuizId() string {
@@ -1615,7 +1773,7 @@ type Question struct {
 
 func (x *Question) Reset() {
 	*x = Question{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[23]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1627,7 +1785,7 @@ func (x *Question) String() string {
 func (*Question) ProtoMessage() {}
 
 func (x *Question) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[23]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1640,7 +1798,7 @@ func (x *Question) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Question.ProtoReflect.Descriptor instead.
 func (*Question) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{23}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Question) GetQuestionId() string {
@@ -1688,7 +1846,7 @@ type Option struct {
 
 func (x *Option) Reset() {
 	*x = Option{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[24]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1700,7 +1858,7 @@ func (x *Option) String() string {
 func (*Option) ProtoMessage() {}
 
 func (x *Option) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[24]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1713,7 +1871,7 @@ func (x *Option) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Option.ProtoReflect.Descriptor instead.
 func (*Option) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{24}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Option) GetKey() string {
@@ -1742,7 +1900,7 @@ type StartQuizSessionRequest struct {
 
 func (x *StartQuizSessionRequest) Reset() {
 	*x = StartQuizSessionRequest{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[25]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1754,7 +1912,7 @@ func (x *StartQuizSessionRequest) String() string {
 func (*StartQuizSessionRequest) ProtoMessage() {}
 
 func (x *StartQuizSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[25]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1767,7 +1925,7 @@ func (x *StartQuizSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartQuizSessionRequest.ProtoReflect.Descriptor instead.
 func (*StartQuizSessionRequest) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{25}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *StartQuizSessionRequest) GetUserId() string {
@@ -1802,7 +1960,7 @@ type QuizSession struct {
 
 func (x *QuizSession) Reset() {
 	*x = QuizSession{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[26]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1814,7 +1972,7 @@ func (x *QuizSession) String() string {
 func (*QuizSession) ProtoMessage() {}
 
 func (x *QuizSession) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[26]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1827,7 +1985,7 @@ func (x *QuizSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuizSession.ProtoReflect.Descriptor instead.
 func (*QuizSession) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{26}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *QuizSession) GetSessionId() string {
@@ -1894,7 +2052,7 @@ type GradeRequest struct {
 
 func (x *GradeRequest) Reset() {
 	*x = GradeRequest{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[27]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1906,7 +2064,7 @@ func (x *GradeRequest) String() string {
 func (*GradeRequest) ProtoMessage() {}
 
 func (x *GradeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[27]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1919,7 +2077,7 @@ func (x *GradeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GradeRequest.ProtoReflect.Descriptor instead.
 func (*GradeRequest) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{27}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GradeRequest) GetUserId() string {
@@ -1970,7 +2128,7 @@ type GradeResponse struct {
 
 func (x *GradeResponse) Reset() {
 	*x = GradeResponse{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[28]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1982,7 +2140,7 @@ func (x *GradeResponse) String() string {
 func (*GradeResponse) ProtoMessage() {}
 
 func (x *GradeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[28]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1995,7 +2153,7 @@ func (x *GradeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GradeResponse.ProtoReflect.Descriptor instead.
 func (*GradeResponse) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{28}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GradeResponse) GetAttemptId() string {
@@ -2045,7 +2203,7 @@ type ListVersionsRequest struct {
 
 func (x *ListVersionsRequest) Reset() {
 	*x = ListVersionsRequest{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[29]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2057,7 +2215,7 @@ func (x *ListVersionsRequest) String() string {
 func (*ListVersionsRequest) ProtoMessage() {}
 
 func (x *ListVersionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[29]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2070,7 +2228,7 @@ func (x *ListVersionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVersionsRequest.ProtoReflect.Descriptor instead.
 func (*ListVersionsRequest) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{29}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListVersionsRequest) GetArticleId() string {
@@ -2111,7 +2269,7 @@ type ListVersionsResponse struct {
 
 func (x *ListVersionsResponse) Reset() {
 	*x = ListVersionsResponse{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[30]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2123,7 +2281,7 @@ func (x *ListVersionsResponse) String() string {
 func (*ListVersionsResponse) ProtoMessage() {}
 
 func (x *ListVersionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[30]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2136,7 +2294,7 @@ func (x *ListVersionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVersionsResponse.ProtoReflect.Descriptor instead.
 func (*ListVersionsResponse) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{30}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListVersionsResponse) GetItems() []*ArticleVersion {
@@ -2165,7 +2323,7 @@ type QuestionInput struct {
 
 func (x *QuestionInput) Reset() {
 	*x = QuestionInput{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[31]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2177,7 +2335,7 @@ func (x *QuestionInput) String() string {
 func (*QuestionInput) ProtoMessage() {}
 
 func (x *QuestionInput) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[31]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2190,7 +2348,7 @@ func (x *QuestionInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionInput.ProtoReflect.Descriptor instead.
 func (*QuestionInput) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{31}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *QuestionInput) GetPrompt() string {
@@ -2236,7 +2394,7 @@ type UpsertQuizRequest struct {
 
 func (x *UpsertQuizRequest) Reset() {
 	*x = UpsertQuizRequest{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[32]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2248,7 +2406,7 @@ func (x *UpsertQuizRequest) String() string {
 func (*UpsertQuizRequest) ProtoMessage() {}
 
 func (x *UpsertQuizRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[32]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2261,7 +2419,7 @@ func (x *UpsertQuizRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertQuizRequest.ProtoReflect.Descriptor instead.
 func (*UpsertQuizRequest) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{32}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *UpsertQuizRequest) GetQuizId() string {
@@ -2319,7 +2477,7 @@ type ListAttemptsRequest struct {
 
 func (x *ListAttemptsRequest) Reset() {
 	*x = ListAttemptsRequest{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[33]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2331,7 +2489,7 @@ func (x *ListAttemptsRequest) String() string {
 func (*ListAttemptsRequest) ProtoMessage() {}
 
 func (x *ListAttemptsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[33]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2344,7 +2502,7 @@ func (x *ListAttemptsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAttemptsRequest.ProtoReflect.Descriptor instead.
 func (*ListAttemptsRequest) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{33}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListAttemptsRequest) GetUserId() string {
@@ -2378,7 +2536,7 @@ type ListAttemptsResponse struct {
 
 func (x *ListAttemptsResponse) Reset() {
 	*x = ListAttemptsResponse{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[34]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2390,7 +2548,7 @@ func (x *ListAttemptsResponse) String() string {
 func (*ListAttemptsResponse) ProtoMessage() {}
 
 func (x *ListAttemptsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[34]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2403,7 +2561,7 @@ func (x *ListAttemptsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAttemptsResponse.ProtoReflect.Descriptor instead.
 func (*ListAttemptsResponse) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{34}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListAttemptsResponse) GetItems() []*ListAttemptsResponse_Attempt {
@@ -2434,7 +2592,7 @@ type ListAttemptsResponse_Attempt struct {
 
 func (x *ListAttemptsResponse_Attempt) Reset() {
 	*x = ListAttemptsResponse_Attempt{}
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[37]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2446,7 +2604,7 @@ func (x *ListAttemptsResponse_Attempt) String() string {
 func (*ListAttemptsResponse_Attempt) ProtoMessage() {}
 
 func (x *ListAttemptsResponse_Attempt) ProtoReflect() protoreflect.Message {
-	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[37]
+	mi := &file_fintcart_learning_v1_learning_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2459,7 +2617,7 @@ func (x *ListAttemptsResponse_Attempt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAttemptsResponse_Attempt.ProtoReflect.Descriptor instead.
 func (*ListAttemptsResponse_Attempt) Descriptor() ([]byte, []int) {
-	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{34, 0}
+	return file_fintcart_learning_v1_learning_proto_rawDescGZIP(), []int{36, 0}
 }
 
 func (x *ListAttemptsResponse_Attempt) GetAttemptId() string {
@@ -2626,7 +2784,21 @@ const file_fintcart_learning_v1_learning_proto_rawDesc = "" +
 	"\vcategory_id\x18\a \x01(\tR\n" +
 	"categoryId\x12\x19\n" +
 	"\bbody_doc\x18\b \x01(\tR\abodyDoc\x12$\n" +
-	"\x0ecover_image_id\x18\t \x01(\tR\fcoverImageId\"\xe7\x01\n" +
+	"\x0ecover_image_id\x18\t \x01(\tR\fcoverImageId\"\xf9\x01\n" +
+	"\rEditorialQuiz\x12\x17\n" +
+	"\aquiz_id\x18\x01 \x01(\tR\x06quizId\x12\x1d\n" +
+	"\n" +
+	"article_id\x18\x02 \x01(\tR\tarticleId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12%\n" +
+	"\x0epass_threshold\x18\x04 \x01(\tR\rpassThreshold\x12E\n" +
+	"\tquestions\x18\x05 \x03(\v2'.fintcart.learning.v1.EditorialQuestionR\tquestions\x12,\n" +
+	"\x12questions_to_serve\x18\x06 \x01(\x05R\x10questionsToServe\"\x9c\x01\n" +
+	"\x11EditorialQuestion\x12\x16\n" +
+	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x126\n" +
+	"\aoptions\x18\x02 \x03(\v2\x1c.fintcart.learning.v1.OptionR\aoptions\x12\x1f\n" +
+	"\vcorrect_key\x18\x03 \x01(\tR\n" +
+	"correctKey\x12\x16\n" +
+	"\x06weight\x18\x04 \x01(\tR\x06weight\"\xe7\x01\n" +
 	"\x04Quiz\x12\x17\n" +
 	"\aquiz_id\x18\x01 \x01(\tR\x06quizId\x12\x1d\n" +
 	"\n" +
@@ -2716,7 +2888,7 @@ const file_fintcart_learning_v1_learning_proto_rawDesc = "" +
 	"\x05score\x18\x03 \x01(\tR\x05score\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\x04 \x01(\tR\tcreatedAt\x12.\n" +
-	"\x13served_question_ids\x18\x05 \x03(\tR\x11servedQuestionIds2\xbb\x0f\n" +
+	"\x13served_question_ids\x18\x05 \x03(\tR\x11servedQuestionIds2\x96\x10\n" +
 	"\x0fLearningService\x12]\n" +
 	"\vCreateDraft\x12(.fintcart.learning.v1.CreateDraftRequest\x1a$.fintcart.learning.v1.ArticleVersion\x12]\n" +
 	"\vUpdateDraft\x12(.fintcart.learning.v1.UpdateDraftRequest\x1a$.fintcart.learning.v1.ArticleVersion\x12Q\n" +
@@ -2725,7 +2897,8 @@ const file_fintcart_learning_v1_learning_proto_rawDesc = "" +
 	"\aArchive\x12 .fintcart.learning.v1.VersionRef\x1a\x1c.fintcart.common.v1.OpResult\x12e\n" +
 	"\fListVersions\x12).fintcart.learning.v1.ListVersionsRequest\x1a*.fintcart.learning.v1.ListVersionsResponse\x12Q\n" +
 	"\n" +
-	"UpsertQuiz\x12'.fintcart.learning.v1.UpsertQuizRequest\x1a\x1a.fintcart.learning.v1.Quiz\x12h\n" +
+	"UpsertQuiz\x12'.fintcart.learning.v1.UpsertQuizRequest\x1a\x1a.fintcart.learning.v1.Quiz\x12Y\n" +
+	"\x10GetEditorialQuiz\x12 .fintcart.learning.v1.ArticleRef\x1a#.fintcart.learning.v1.EditorialQuiz\x12h\n" +
 	"\rListPublished\x12*.fintcart.learning.v1.ListPublishedRequest\x1a+.fintcart.learning.v1.ListPublishedResponse\x12M\n" +
 	"\n" +
 	"GetArticle\x12 .fintcart.learning.v1.ArticleRef\x1a\x1d.fintcart.learning.v1.Article\x12i\n" +
@@ -2755,7 +2928,7 @@ func file_fintcart_learning_v1_learning_proto_rawDescGZIP() []byte {
 	return file_fintcart_learning_v1_learning_proto_rawDescData
 }
 
-var file_fintcart_learning_v1_learning_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_fintcart_learning_v1_learning_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_fintcart_learning_v1_learning_proto_goTypes = []any{
 	(*UserRef)(nil),                      // 0: fintcart.learning.v1.UserRef
 	(*ArticleRef)(nil),                   // 1: fintcart.learning.v1.ArticleRef
@@ -2779,91 +2952,97 @@ var file_fintcart_learning_v1_learning_proto_goTypes = []any{
 	(*ListPublishedRequest)(nil),         // 19: fintcart.learning.v1.ListPublishedRequest
 	(*ListPublishedResponse)(nil),        // 20: fintcart.learning.v1.ListPublishedResponse
 	(*Article)(nil),                      // 21: fintcart.learning.v1.Article
-	(*Quiz)(nil),                         // 22: fintcart.learning.v1.Quiz
-	(*Question)(nil),                     // 23: fintcart.learning.v1.Question
-	(*Option)(nil),                       // 24: fintcart.learning.v1.Option
-	(*StartQuizSessionRequest)(nil),      // 25: fintcart.learning.v1.StartQuizSessionRequest
-	(*QuizSession)(nil),                  // 26: fintcart.learning.v1.QuizSession
-	(*GradeRequest)(nil),                 // 27: fintcart.learning.v1.GradeRequest
-	(*GradeResponse)(nil),                // 28: fintcart.learning.v1.GradeResponse
-	(*ListVersionsRequest)(nil),          // 29: fintcart.learning.v1.ListVersionsRequest
-	(*ListVersionsResponse)(nil),         // 30: fintcart.learning.v1.ListVersionsResponse
-	(*QuestionInput)(nil),                // 31: fintcart.learning.v1.QuestionInput
-	(*UpsertQuizRequest)(nil),            // 32: fintcart.learning.v1.UpsertQuizRequest
-	(*ListAttemptsRequest)(nil),          // 33: fintcart.learning.v1.ListAttemptsRequest
-	(*ListAttemptsResponse)(nil),         // 34: fintcart.learning.v1.ListAttemptsResponse
-	nil,                                  // 35: fintcart.learning.v1.GradeRequest.AnswersEntry
-	nil,                                  // 36: fintcart.learning.v1.QuestionInput.OptionsEntry
-	(*ListAttemptsResponse_Attempt)(nil), // 37: fintcart.learning.v1.ListAttemptsResponse.Attempt
-	(*v1.PageRequest)(nil),               // 38: fintcart.common.v1.PageRequest
-	(*v1.PageResponse)(nil),              // 39: fintcart.common.v1.PageResponse
-	(*v1.OpResult)(nil),                  // 40: fintcart.common.v1.OpResult
+	(*EditorialQuiz)(nil),                // 22: fintcart.learning.v1.EditorialQuiz
+	(*EditorialQuestion)(nil),            // 23: fintcart.learning.v1.EditorialQuestion
+	(*Quiz)(nil),                         // 24: fintcart.learning.v1.Quiz
+	(*Question)(nil),                     // 25: fintcart.learning.v1.Question
+	(*Option)(nil),                       // 26: fintcart.learning.v1.Option
+	(*StartQuizSessionRequest)(nil),      // 27: fintcart.learning.v1.StartQuizSessionRequest
+	(*QuizSession)(nil),                  // 28: fintcart.learning.v1.QuizSession
+	(*GradeRequest)(nil),                 // 29: fintcart.learning.v1.GradeRequest
+	(*GradeResponse)(nil),                // 30: fintcart.learning.v1.GradeResponse
+	(*ListVersionsRequest)(nil),          // 31: fintcart.learning.v1.ListVersionsRequest
+	(*ListVersionsResponse)(nil),         // 32: fintcart.learning.v1.ListVersionsResponse
+	(*QuestionInput)(nil),                // 33: fintcart.learning.v1.QuestionInput
+	(*UpsertQuizRequest)(nil),            // 34: fintcart.learning.v1.UpsertQuizRequest
+	(*ListAttemptsRequest)(nil),          // 35: fintcart.learning.v1.ListAttemptsRequest
+	(*ListAttemptsResponse)(nil),         // 36: fintcart.learning.v1.ListAttemptsResponse
+	nil,                                  // 37: fintcart.learning.v1.GradeRequest.AnswersEntry
+	nil,                                  // 38: fintcart.learning.v1.QuestionInput.OptionsEntry
+	(*ListAttemptsResponse_Attempt)(nil), // 39: fintcart.learning.v1.ListAttemptsResponse.Attempt
+	(*v1.PageRequest)(nil),               // 40: fintcart.common.v1.PageRequest
+	(*v1.PageResponse)(nil),              // 41: fintcart.common.v1.PageResponse
+	(*v1.OpResult)(nil),                  // 42: fintcart.common.v1.OpResult
 }
 var file_fintcart_learning_v1_learning_proto_depIdxs = []int32{
 	5,  // 0: fintcart.learning.v1.GetArticleImageResponse.image:type_name -> fintcart.learning.v1.ArticleImage
 	10, // 1: fintcart.learning.v1.ListCategoriesResponse.items:type_name -> fintcart.learning.v1.Category
-	38, // 2: fintcart.learning.v1.ListPublishedRequest.page:type_name -> fintcart.common.v1.PageRequest
+	40, // 2: fintcart.learning.v1.ListPublishedRequest.page:type_name -> fintcart.common.v1.PageRequest
 	21, // 3: fintcart.learning.v1.ListPublishedResponse.items:type_name -> fintcart.learning.v1.Article
-	39, // 4: fintcart.learning.v1.ListPublishedResponse.page:type_name -> fintcart.common.v1.PageResponse
-	23, // 5: fintcart.learning.v1.Quiz.questions:type_name -> fintcart.learning.v1.Question
-	24, // 6: fintcart.learning.v1.Question.options:type_name -> fintcart.learning.v1.Option
-	23, // 7: fintcart.learning.v1.QuizSession.questions:type_name -> fintcart.learning.v1.Question
-	35, // 8: fintcart.learning.v1.GradeRequest.answers:type_name -> fintcart.learning.v1.GradeRequest.AnswersEntry
-	38, // 9: fintcart.learning.v1.ListVersionsRequest.page:type_name -> fintcart.common.v1.PageRequest
-	15, // 10: fintcart.learning.v1.ListVersionsResponse.items:type_name -> fintcart.learning.v1.ArticleVersion
-	39, // 11: fintcart.learning.v1.ListVersionsResponse.page:type_name -> fintcart.common.v1.PageResponse
-	36, // 12: fintcart.learning.v1.QuestionInput.options:type_name -> fintcart.learning.v1.QuestionInput.OptionsEntry
-	31, // 13: fintcart.learning.v1.UpsertQuizRequest.questions:type_name -> fintcart.learning.v1.QuestionInput
-	38, // 14: fintcart.learning.v1.ListAttemptsRequest.page:type_name -> fintcart.common.v1.PageRequest
-	37, // 15: fintcart.learning.v1.ListAttemptsResponse.items:type_name -> fintcart.learning.v1.ListAttemptsResponse.Attempt
-	39, // 16: fintcart.learning.v1.ListAttemptsResponse.page:type_name -> fintcart.common.v1.PageResponse
-	16, // 17: fintcart.learning.v1.LearningService.CreateDraft:input_type -> fintcart.learning.v1.CreateDraftRequest
-	17, // 18: fintcart.learning.v1.LearningService.UpdateDraft:input_type -> fintcart.learning.v1.UpdateDraftRequest
-	7,  // 19: fintcart.learning.v1.LearningService.SubmitForReview:input_type -> fintcart.learning.v1.VersionRef
-	18, // 20: fintcart.learning.v1.LearningService.ApproveAndPublish:input_type -> fintcart.learning.v1.ApprovePublishRequest
-	7,  // 21: fintcart.learning.v1.LearningService.Archive:input_type -> fintcart.learning.v1.VersionRef
-	29, // 22: fintcart.learning.v1.LearningService.ListVersions:input_type -> fintcart.learning.v1.ListVersionsRequest
-	32, // 23: fintcart.learning.v1.LearningService.UpsertQuiz:input_type -> fintcart.learning.v1.UpsertQuizRequest
-	19, // 24: fintcart.learning.v1.LearningService.ListPublished:input_type -> fintcart.learning.v1.ListPublishedRequest
-	1,  // 25: fintcart.learning.v1.LearningService.GetArticle:input_type -> fintcart.learning.v1.ArticleRef
-	2,  // 26: fintcart.learning.v1.LearningService.UploadArticleImage:input_type -> fintcart.learning.v1.UploadArticleImageRequest
-	3,  // 27: fintcart.learning.v1.LearningService.GetArticleImage:input_type -> fintcart.learning.v1.ArticleImageRef
-	4,  // 28: fintcart.learning.v1.LearningService.SetArticleCover:input_type -> fintcart.learning.v1.SetArticleCoverRequest
-	8,  // 29: fintcart.learning.v1.LearningService.GetQuiz:input_type -> fintcart.learning.v1.QuizRef
-	25, // 30: fintcart.learning.v1.LearningService.StartQuizSession:input_type -> fintcart.learning.v1.StartQuizSessionRequest
-	27, // 31: fintcart.learning.v1.LearningService.GradeAndStoreAttempt:input_type -> fintcart.learning.v1.GradeRequest
-	33, // 32: fintcart.learning.v1.LearningService.ListAttempts:input_type -> fintcart.learning.v1.ListAttemptsRequest
-	0,  // 33: fintcart.learning.v1.LearningService.AnonymizeAttempts:input_type -> fintcart.learning.v1.UserRef
-	11, // 34: fintcart.learning.v1.LearningService.CreateCategory:input_type -> fintcart.learning.v1.CreateCategoryRequest
-	12, // 35: fintcart.learning.v1.LearningService.UpdateCategory:input_type -> fintcart.learning.v1.UpdateCategoryRequest
-	9,  // 36: fintcart.learning.v1.LearningService.DeactivateCategory:input_type -> fintcart.learning.v1.CategoryRef
-	13, // 37: fintcart.learning.v1.LearningService.ListCategories:input_type -> fintcart.learning.v1.ListCategoriesRequest
-	15, // 38: fintcart.learning.v1.LearningService.CreateDraft:output_type -> fintcart.learning.v1.ArticleVersion
-	15, // 39: fintcart.learning.v1.LearningService.UpdateDraft:output_type -> fintcart.learning.v1.ArticleVersion
-	40, // 40: fintcart.learning.v1.LearningService.SubmitForReview:output_type -> fintcart.common.v1.OpResult
-	40, // 41: fintcart.learning.v1.LearningService.ApproveAndPublish:output_type -> fintcart.common.v1.OpResult
-	40, // 42: fintcart.learning.v1.LearningService.Archive:output_type -> fintcart.common.v1.OpResult
-	30, // 43: fintcart.learning.v1.LearningService.ListVersions:output_type -> fintcart.learning.v1.ListVersionsResponse
-	22, // 44: fintcart.learning.v1.LearningService.UpsertQuiz:output_type -> fintcart.learning.v1.Quiz
-	20, // 45: fintcart.learning.v1.LearningService.ListPublished:output_type -> fintcart.learning.v1.ListPublishedResponse
-	21, // 46: fintcart.learning.v1.LearningService.GetArticle:output_type -> fintcart.learning.v1.Article
-	5,  // 47: fintcart.learning.v1.LearningService.UploadArticleImage:output_type -> fintcart.learning.v1.ArticleImage
-	6,  // 48: fintcart.learning.v1.LearningService.GetArticleImage:output_type -> fintcart.learning.v1.GetArticleImageResponse
-	40, // 49: fintcart.learning.v1.LearningService.SetArticleCover:output_type -> fintcart.common.v1.OpResult
-	22, // 50: fintcart.learning.v1.LearningService.GetQuiz:output_type -> fintcart.learning.v1.Quiz
-	26, // 51: fintcart.learning.v1.LearningService.StartQuizSession:output_type -> fintcart.learning.v1.QuizSession
-	28, // 52: fintcart.learning.v1.LearningService.GradeAndStoreAttempt:output_type -> fintcart.learning.v1.GradeResponse
-	34, // 53: fintcart.learning.v1.LearningService.ListAttempts:output_type -> fintcart.learning.v1.ListAttemptsResponse
-	40, // 54: fintcart.learning.v1.LearningService.AnonymizeAttempts:output_type -> fintcart.common.v1.OpResult
-	10, // 55: fintcart.learning.v1.LearningService.CreateCategory:output_type -> fintcart.learning.v1.Category
-	10, // 56: fintcart.learning.v1.LearningService.UpdateCategory:output_type -> fintcart.learning.v1.Category
-	40, // 57: fintcart.learning.v1.LearningService.DeactivateCategory:output_type -> fintcart.common.v1.OpResult
-	14, // 58: fintcart.learning.v1.LearningService.ListCategories:output_type -> fintcart.learning.v1.ListCategoriesResponse
-	38, // [38:59] is the sub-list for method output_type
-	17, // [17:38] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	41, // 4: fintcart.learning.v1.ListPublishedResponse.page:type_name -> fintcart.common.v1.PageResponse
+	23, // 5: fintcart.learning.v1.EditorialQuiz.questions:type_name -> fintcart.learning.v1.EditorialQuestion
+	26, // 6: fintcart.learning.v1.EditorialQuestion.options:type_name -> fintcart.learning.v1.Option
+	25, // 7: fintcart.learning.v1.Quiz.questions:type_name -> fintcart.learning.v1.Question
+	26, // 8: fintcart.learning.v1.Question.options:type_name -> fintcart.learning.v1.Option
+	25, // 9: fintcart.learning.v1.QuizSession.questions:type_name -> fintcart.learning.v1.Question
+	37, // 10: fintcart.learning.v1.GradeRequest.answers:type_name -> fintcart.learning.v1.GradeRequest.AnswersEntry
+	40, // 11: fintcart.learning.v1.ListVersionsRequest.page:type_name -> fintcart.common.v1.PageRequest
+	15, // 12: fintcart.learning.v1.ListVersionsResponse.items:type_name -> fintcart.learning.v1.ArticleVersion
+	41, // 13: fintcart.learning.v1.ListVersionsResponse.page:type_name -> fintcart.common.v1.PageResponse
+	38, // 14: fintcart.learning.v1.QuestionInput.options:type_name -> fintcart.learning.v1.QuestionInput.OptionsEntry
+	33, // 15: fintcart.learning.v1.UpsertQuizRequest.questions:type_name -> fintcart.learning.v1.QuestionInput
+	40, // 16: fintcart.learning.v1.ListAttemptsRequest.page:type_name -> fintcart.common.v1.PageRequest
+	39, // 17: fintcart.learning.v1.ListAttemptsResponse.items:type_name -> fintcart.learning.v1.ListAttemptsResponse.Attempt
+	41, // 18: fintcart.learning.v1.ListAttemptsResponse.page:type_name -> fintcart.common.v1.PageResponse
+	16, // 19: fintcart.learning.v1.LearningService.CreateDraft:input_type -> fintcart.learning.v1.CreateDraftRequest
+	17, // 20: fintcart.learning.v1.LearningService.UpdateDraft:input_type -> fintcart.learning.v1.UpdateDraftRequest
+	7,  // 21: fintcart.learning.v1.LearningService.SubmitForReview:input_type -> fintcart.learning.v1.VersionRef
+	18, // 22: fintcart.learning.v1.LearningService.ApproveAndPublish:input_type -> fintcart.learning.v1.ApprovePublishRequest
+	7,  // 23: fintcart.learning.v1.LearningService.Archive:input_type -> fintcart.learning.v1.VersionRef
+	31, // 24: fintcart.learning.v1.LearningService.ListVersions:input_type -> fintcart.learning.v1.ListVersionsRequest
+	34, // 25: fintcart.learning.v1.LearningService.UpsertQuiz:input_type -> fintcart.learning.v1.UpsertQuizRequest
+	1,  // 26: fintcart.learning.v1.LearningService.GetEditorialQuiz:input_type -> fintcart.learning.v1.ArticleRef
+	19, // 27: fintcart.learning.v1.LearningService.ListPublished:input_type -> fintcart.learning.v1.ListPublishedRequest
+	1,  // 28: fintcart.learning.v1.LearningService.GetArticle:input_type -> fintcart.learning.v1.ArticleRef
+	2,  // 29: fintcart.learning.v1.LearningService.UploadArticleImage:input_type -> fintcart.learning.v1.UploadArticleImageRequest
+	3,  // 30: fintcart.learning.v1.LearningService.GetArticleImage:input_type -> fintcart.learning.v1.ArticleImageRef
+	4,  // 31: fintcart.learning.v1.LearningService.SetArticleCover:input_type -> fintcart.learning.v1.SetArticleCoverRequest
+	8,  // 32: fintcart.learning.v1.LearningService.GetQuiz:input_type -> fintcart.learning.v1.QuizRef
+	27, // 33: fintcart.learning.v1.LearningService.StartQuizSession:input_type -> fintcart.learning.v1.StartQuizSessionRequest
+	29, // 34: fintcart.learning.v1.LearningService.GradeAndStoreAttempt:input_type -> fintcart.learning.v1.GradeRequest
+	35, // 35: fintcart.learning.v1.LearningService.ListAttempts:input_type -> fintcart.learning.v1.ListAttemptsRequest
+	0,  // 36: fintcart.learning.v1.LearningService.AnonymizeAttempts:input_type -> fintcart.learning.v1.UserRef
+	11, // 37: fintcart.learning.v1.LearningService.CreateCategory:input_type -> fintcart.learning.v1.CreateCategoryRequest
+	12, // 38: fintcart.learning.v1.LearningService.UpdateCategory:input_type -> fintcart.learning.v1.UpdateCategoryRequest
+	9,  // 39: fintcart.learning.v1.LearningService.DeactivateCategory:input_type -> fintcart.learning.v1.CategoryRef
+	13, // 40: fintcart.learning.v1.LearningService.ListCategories:input_type -> fintcart.learning.v1.ListCategoriesRequest
+	15, // 41: fintcart.learning.v1.LearningService.CreateDraft:output_type -> fintcart.learning.v1.ArticleVersion
+	15, // 42: fintcart.learning.v1.LearningService.UpdateDraft:output_type -> fintcart.learning.v1.ArticleVersion
+	42, // 43: fintcart.learning.v1.LearningService.SubmitForReview:output_type -> fintcart.common.v1.OpResult
+	42, // 44: fintcart.learning.v1.LearningService.ApproveAndPublish:output_type -> fintcart.common.v1.OpResult
+	42, // 45: fintcart.learning.v1.LearningService.Archive:output_type -> fintcart.common.v1.OpResult
+	32, // 46: fintcart.learning.v1.LearningService.ListVersions:output_type -> fintcart.learning.v1.ListVersionsResponse
+	24, // 47: fintcart.learning.v1.LearningService.UpsertQuiz:output_type -> fintcart.learning.v1.Quiz
+	22, // 48: fintcart.learning.v1.LearningService.GetEditorialQuiz:output_type -> fintcart.learning.v1.EditorialQuiz
+	20, // 49: fintcart.learning.v1.LearningService.ListPublished:output_type -> fintcart.learning.v1.ListPublishedResponse
+	21, // 50: fintcart.learning.v1.LearningService.GetArticle:output_type -> fintcart.learning.v1.Article
+	5,  // 51: fintcart.learning.v1.LearningService.UploadArticleImage:output_type -> fintcart.learning.v1.ArticleImage
+	6,  // 52: fintcart.learning.v1.LearningService.GetArticleImage:output_type -> fintcart.learning.v1.GetArticleImageResponse
+	42, // 53: fintcart.learning.v1.LearningService.SetArticleCover:output_type -> fintcart.common.v1.OpResult
+	24, // 54: fintcart.learning.v1.LearningService.GetQuiz:output_type -> fintcart.learning.v1.Quiz
+	28, // 55: fintcart.learning.v1.LearningService.StartQuizSession:output_type -> fintcart.learning.v1.QuizSession
+	30, // 56: fintcart.learning.v1.LearningService.GradeAndStoreAttempt:output_type -> fintcart.learning.v1.GradeResponse
+	36, // 57: fintcart.learning.v1.LearningService.ListAttempts:output_type -> fintcart.learning.v1.ListAttemptsResponse
+	42, // 58: fintcart.learning.v1.LearningService.AnonymizeAttempts:output_type -> fintcart.common.v1.OpResult
+	10, // 59: fintcart.learning.v1.LearningService.CreateCategory:output_type -> fintcart.learning.v1.Category
+	10, // 60: fintcart.learning.v1.LearningService.UpdateCategory:output_type -> fintcart.learning.v1.Category
+	42, // 61: fintcart.learning.v1.LearningService.DeactivateCategory:output_type -> fintcart.common.v1.OpResult
+	14, // 62: fintcart.learning.v1.LearningService.ListCategories:output_type -> fintcart.learning.v1.ListCategoriesResponse
+	41, // [41:63] is the sub-list for method output_type
+	19, // [19:41] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_fintcart_learning_v1_learning_proto_init() }
@@ -2877,7 +3056,7 @@ func file_fintcart_learning_v1_learning_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fintcart_learning_v1_learning_proto_rawDesc), len(file_fintcart_learning_v1_learning_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   38,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

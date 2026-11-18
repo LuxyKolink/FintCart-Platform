@@ -246,3 +246,28 @@ func (h *Handler) UpdateQuiz(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, quizToDTO(resp))
 }
+
+// GetArticleQuiz ≡ `GET /editorial/articles/{articleId}/quiz` (FR-009).
+//
+// Es la lectura que faltaba para poder corregir un cuestionario ya guardado. Sin ella, la
+// pantalla de edición arrancaba vacía y guardar creaba un SEGUNDO cuestionario para el
+// mismo artículo; el índice único de `quizzes (article_id)` impide ya el duplicado, pero
+// un índice sin lectura solo cambiaría un duplicado silencioso por un error opaco.
+//
+// Se busca por artículo y no por `quiz_id` porque quien reabre un borrador no conoce el
+// identificador del cuestionario: no viaja en la versión ni en el catálogo.
+//
+// 404 si el artículo no existe o no tiene cuestionario: para el editor son la misma
+// situación —formulario vacío— y por eso el borde no las separa. `writeGRPCError` ya
+// traduce `NotFound` a 404, así que no hay código de estado que inventar aquí.
+func (h *Handler) GetArticleQuiz(w http.ResponseWriter, r *http.Request) {
+	resp, err := h.clients.Learning.GetEditorialQuiz(r.Context(), &learningv1.ArticleRef{
+		ArticleId: chi.URLParam(r, "articleId"),
+	})
+	if err != nil {
+		h.writeGRPCError(w, r, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, editorialQuizToDTO(resp))
+}

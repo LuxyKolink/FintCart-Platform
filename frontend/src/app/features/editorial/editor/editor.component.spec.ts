@@ -18,7 +18,7 @@ import type { BodyDocNode } from '../../../shared/body-doc';
 import { CalculatorsApiService } from '../../calculators/calculators-api.service';
 import { LearningApiService } from '../../learning/learning-api.service';
 import { EditorialApiService, EditorialError } from '../editorial-api.service';
-import type { ArticleVersion, Quiz } from '../editorial.types';
+import type { ArticleVersion, EditorialQuiz, Quiz } from '../editorial.types';
 import { EditorComponent } from './editor.component';
 
 const IMAGEN_ID = 'b'.repeat(64);
@@ -37,6 +37,10 @@ class EditorialFalsa {
   public readonly portadas: { articleId: string; imageId: string }[] = [];
   public readonly subidas: { articleId: string; archivo: File }[] = [];
   public readonly cuestionarios: unknown[] = [];
+  public readonly actualizaciones: { quizId: string; body: unknown }[] = [];
+  /** El cuestionario que la lectura editorial devuelve; `null` = el artículo no tiene. */
+  public cuestionarioGuardado: EditorialQuiz | null = null;
+  public readonly consultasCuestionario: string[] = [];
   public versiones: ArticleVersion[] = [VERSION];
   public fallaPortada = false;
   public fallaCuestionario = false;
@@ -78,8 +82,21 @@ class EditorialFalsa {
         });
   }
 
-  public updateQuiz(): Observable<Quiz> {
-    throw new Error('esta prueba no actualiza cuestionarios');
+  public updateQuiz(quizId: string, body: unknown): Observable<Quiz> {
+    this.actualizaciones.push({ quizId, body });
+    return of({
+      quiz_id: quizId,
+      article_id: 'art-1',
+      title: 'Cuestionario',
+      pass_threshold: '70',
+      questions_to_serve: 5,
+      questions: [],
+    });
+  }
+
+  public getArticleQuiz(articleId: string): Observable<EditorialQuiz | null> {
+    this.consultasCuestionario.push(articleId);
+    return of(this.cuestionarioGuardado);
   }
 }
 
@@ -378,5 +395,100 @@ describe('fc-editor', () => {
 
     expect(texto()).toContain('Revisa los datos ingresados e intenta de nuevo.');
     expect(fixture.nativeElement.querySelector('.fc-editor__quiz fc-banner')).not.toBeNull();
+  });
+
+  // ── el cuestionario que ya existe ────────────────────────────────────────────
+
+  /** Un cuestionario guardado de dos preguntas, con la correcta de la primera en «b». */
+  function cuestionarioGuardado(): EditorialQuiz {
+    return {
+      quiz_id: 'q-1',
+      article_id: 'art-1',
+      title: 'Finanzas básicas',
+      pass_threshold: '70',
+      questions_to_serve: 2,
+      questions: [
+        {
+          prompt: '¿Qué es el interés compuesto?',
+          options: [
+            { key: 'a', text: 'Un interés que no cambia' },
+            { key: 'b', text: 'Interés sobre intereses' },
+          ],
+          correct_key: 'b',
+          weight: '1',
+        },
+        {
+          prompt: '¿Qué es el GMF?',
+          options: [
+            { key: 'a', text: 'El cuatro por mil' },
+            { key: 'b', text: 'Un impuesto anual' },
+          ],
+          correct_key: 'a',
+          weight: '2',
+        },
+      ],
+    };
+  }
+
+  it('reabrir un borrador con cuestionario lo carga en vez de dejar el formulario vacío', async () => {
+    await montar('editar');
+    // Se monta primero y luego se fija la respuesta, para que la prueba diga explícitamente
+    // qué devuelve la lectura editorial.
+    api.cuestionarioGuardado = cuestionarioGuardado();
+    fixture.destroy();
+    await montar('editar');
+
+    expect(api.consultasCuestionario).toEqual(['art-1']);
+    expect(campo('Título del cuestionario').value).toBe('Finanzas básicas');
+    expect(texto()).toContain('¿Qué es el interés compuesto?');
+    expect(texto()).toContain('Interés sobre intereses');
+    // Dos preguntas guardadas, dos pasos: la navegación dice «de 2», no «de 1».
+    expect(texto()).toContain('Pregunta 1 de 2');
+    // La correcta de la pregunta abierta es la «b», y el marcador la enseña marcada.
+    const radios = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.fc-editor__option-radio'),
+    ) as HTMLInputElement[];
+    const marcadas = radios.filter((r) => r.checked);
+    expect(marcadas.length).toBe(1);
+    expect(marcadas[0].getAttribute('aria-label')).toBe('Opción B correcta');
+    // Y el botón ya no ofrece crear: ofrece actualizar el que existe.
+    expect(texto()).toContain('Actualizar cuestionario');
+  });
+
+  it('guardar un cuestionario cargado ACTUALIZA el existente y no crea otro', async () => {
+    await montar('editar');
+    api.cuestionarioGuardado = cuestionarioGuardado();
+    fixture.destroy();
+    await montar('editar');
+
+    escribir('Título del cuestionario', 'Finanzas básicas, revisado');
+    boton('Actualizar cuestionario').click();
+    fixture.detectChanges();
+
+    expect(api.cuestionarios).toEqual([]);
+    expect(api.actualizaciones.length).toBe(1);
+    expect(api.actualizaciones[0].quizId).toBe('q-1');
+    const enviado = api.actualizaciones[0].body as {
+      title: string;
+      questions_to_serve: number;
+      questions: { prompt: string; correct_key: string; weight: string }[];
+    };
+    expect(enviado.title).toBe('Finanzas básicas, revisado');
+    // Las preguntas que ya estaban viajan intactas: enunciado, clave correcta y peso.
+    expect(enviado.questions.length).toBe(2);
+    expect(enviado.questions[0].prompt).toBe('¿Qué es el interés compuesto?');
+    expect(enviado.questions[0].correct_key).toBe('b');
+    expect(enviado.questions[1].correct_key).toBe('a');
+    expect(enviado.questions[1].weight).toBe('2');
+  });
+
+  it('un artículo sin cuestionario deja el formulario vacío y ofrece crearlo', async () => {
+    await montar('editar');
+
+    // La lectura se hizo —no se asumió nada— y volvió vacía.
+    expect(api.consultasCuestionario).toEqual(['art-1']);
+    expect(campo('Título del cuestionario').value).toBe('');
+    expect(texto()).toContain('Crear cuestionario');
+    expect(texto()).toContain('Pregunta 1 de 1');
   });
 });

@@ -175,6 +175,35 @@ func quizToDTO(q *learningv1.Quiz) Quiz {
 	}
 }
 
+// editorialQuizToDTO traduce la lectura editorial del cuestionario (FR-009).
+//
+// Es el único mapeo del borde que emite `correct_key`, y va emparejado con el mensaje
+// `EditorialQuiz` del contrato —que tampoco es el que ve el alumno—, para que publicar una
+// solución requiera cambiar de tipo, no añadir un campo.
+func editorialQuizToDTO(q *learningv1.EditorialQuiz) EditorialQuiz {
+	questions := make([]EditorialQuestion, 0, len(q.GetQuestions()))
+	for _, question := range q.GetQuestions() {
+		options := make([]Option, 0, len(question.GetOptions()))
+		for _, opt := range question.GetOptions() {
+			options = append(options, Option{Key: opt.GetKey(), Text: opt.GetText()})
+		}
+		questions = append(questions, EditorialQuestion{
+			Prompt:     question.GetPrompt(),
+			Options:    options,
+			CorrectKey: question.GetCorrectKey(),
+			Weight:     question.GetWeight(),
+		})
+	}
+	return EditorialQuiz{
+		QuizID:           q.GetQuizId(),
+		ArticleID:        q.GetArticleId(),
+		Title:            q.GetTitle(),
+		PassThreshold:    q.GetPassThreshold(),
+		QuestionsToServe: q.GetQuestionsToServe(),
+		Questions:        questions,
+	}
+}
+
 // rawJSON convierte el documento de bloques —que viaja como texto JSON en el proto— en
 // un `json.RawMessage` para que el borde lo emita como documento y no como cadena.
 //

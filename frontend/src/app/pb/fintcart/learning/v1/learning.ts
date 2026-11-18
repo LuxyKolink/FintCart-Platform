@@ -42,6 +42,16 @@ export interface ArticleImageRef {
   image_id: string;
 }
 
+/**
+ * `image_id` vacío = quitar la portada (ver `SetArticleCover`). Los dos identificadores
+ * son obligatorios en su forma: el artículo es un UUID y la imagen un SHA-256 de 64
+ * dígitos hexadecimales; un valor con otra forma es `INVALID_ARGUMENT`, no un 404.
+ */
+export interface SetArticleCoverRequest {
+  article_id: string;
+  image_id: string;
+}
+
 export interface ArticleImage {
   image_id: string;
   article_id: string;
@@ -154,6 +164,24 @@ export interface ArticleVersion {
    * un mensaje de error, un lugar donde arreglarlo.
    */
   body_doc: string;
+  /**
+   * Portada del ARTÍCULO —no de esta versión—: `articles.cover_image_id`, es decir el
+   * SHA-256 de la imagen que se sirve con `GET /media/images/{image_id}`. VACÍO ⇒ el
+   * artículo no tiene portada, que es el estado por defecto: es opcional y solo la fija
+   * el flujo editorial (`SetArticleCover`).
+   *
+   * VIVE AQUÍ, además de en `Article`, porque esta es la vista que el EDITOR consume.
+   * El editor de artículos se nutre de las respuestas de versión (`CreateDraft`,
+   * `UpdateDraft`, `ListVersions`), y `Article` es la proyección PUBLICADA, que ni
+   * siquiera se puede pedir mientras el artículo está en borrador. Sin este campo,
+   * reabrir un borrador con portada dejaría el bloque de portada vacío y el usuario
+   * leería un dato falso sobre su propio artículo.
+   *
+   * Es el MISMO valor que el campo 9 de `Article`, un atributo del artículo repetido en
+   * dos vistas, no dos atributos que puedan divergir: publicar una revisión del cuerpo no
+   * cambia la portada.
+   */
+  cover_image_id: string;
 }
 
 export interface CreateDraftRequest {
@@ -236,6 +264,45 @@ export interface Article {
    * Vacío ⇒ la versión es anterior al documento de bloques y el lector cae a `body`.
    */
   body_doc: string;
+  /**
+   * Portada opcional del catálogo: `article_images.id`, que ES el SHA-256 del contenido y
+   * por tanto se sirve tal cual con `GET /media/images/{image_id}`.
+   *
+   * VACÍO si el artículo no tiene portada — que es el estado por defecto, porque la portada
+   * es opcional y solo la fija el flujo editorial. Va al final y con número nuevo (9) para
+   * no alterar los campos existentes: un consumidor anterior a este campo lo ignora.
+   * No sustituye a las imágenes del CUERPO, que viven en los nodos `imagen` de `body_doc`
+   * y pertenecen a una versión concreta; la portada pertenece al artículo.
+   */
+  cover_image_id: string;
+}
+
+/**
+ * EditorialQuiz es el cuestionario tal como lo ve quien lo EDITA: incluye la clave
+ * correcta de cada pregunta y por eso es un mensaje aparte de `Quiz` (ver el comentario
+ * de `GetEditorialQuiz`). Los nombres de campo siguen los de `Quiz` para que un cliente
+ * pueda pasar de uno a otro sin sorpresas.
+ */
+export interface EditorialQuiz {
+  quiz_id: string;
+  article_id: string;
+  title: string;
+  /** [decimal] */
+  pass_threshold: string;
+  questions: EditorialQuestion[];
+  questions_to_serve: number;
+}
+
+/**
+ * EditorialQuestion lleva `correct_key` —la clave de la opción correcta dentro de
+ * `options`— porque sin ella la pantalla de edición no puede marcar cuál es la buena.
+ */
+export interface EditorialQuestion {
+  prompt: string;
+  options: Option[];
+  correct_key: string;
+  /** [decimal] */
+  weight: string;
 }
 
 export interface Quiz {
@@ -676,6 +743,82 @@ export const ArticleImageRef: MessageFns<ArticleImageRef> = {
   },
   fromPartial<I extends Exact<DeepPartial<ArticleImageRef>, I>>(object: I): ArticleImageRef {
     const message = createBaseArticleImageRef();
+    message.image_id = object.image_id ?? "";
+    return message;
+  },
+};
+
+function createBaseSetArticleCoverRequest(): SetArticleCoverRequest {
+  return { article_id: "", image_id: "" };
+}
+
+export const SetArticleCoverRequest: MessageFns<SetArticleCoverRequest> = {
+  encode(message: SetArticleCoverRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.article_id !== "") {
+      writer.uint32(10).string(message.article_id);
+    }
+    if (message.image_id !== "") {
+      writer.uint32(18).string(message.image_id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetArticleCoverRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSetArticleCoverRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.article_id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.image_id = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SetArticleCoverRequest {
+    return {
+      article_id: isSet(object.article_id) ? globalThis.String(object.article_id) : "",
+      image_id: isSet(object.image_id) ? globalThis.String(object.image_id) : "",
+    };
+  },
+
+  toJSON(message: SetArticleCoverRequest): unknown {
+    const obj: any = {};
+    if (message.article_id !== "") {
+      obj.article_id = message.article_id;
+    }
+    if (message.image_id !== "") {
+      obj.image_id = message.image_id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetArticleCoverRequest>, I>>(base?: I): SetArticleCoverRequest {
+    return SetArticleCoverRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetArticleCoverRequest>, I>>(object: I): SetArticleCoverRequest {
+    const message = createBaseSetArticleCoverRequest();
+    message.article_id = object.article_id ?? "";
     message.image_id = object.image_id ?? "";
     return message;
   },
@@ -1625,6 +1768,7 @@ function createBaseArticleVersion(): ArticleVersion {
     published_at: "",
     body: "",
     body_doc: "",
+    cover_image_id: "",
   };
 }
 
@@ -1659,6 +1803,9 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
     }
     if (message.body_doc !== "") {
       writer.uint32(82).string(message.body_doc);
+    }
+    if (message.cover_image_id !== "") {
+      writer.uint32(90).string(message.cover_image_id);
     }
     return writer;
   },
@@ -1750,6 +1897,14 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
           message.body_doc = reader.string();
           continue;
         }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.cover_image_id = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1771,6 +1926,7 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
       published_at: isSet(object.published_at) ? globalThis.String(object.published_at) : "",
       body: isSet(object.body) ? globalThis.String(object.body) : "",
       body_doc: isSet(object.body_doc) ? globalThis.String(object.body_doc) : "",
+      cover_image_id: isSet(object.cover_image_id) ? globalThis.String(object.cover_image_id) : "",
     };
   },
 
@@ -1806,6 +1962,9 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
     if (message.body_doc !== "") {
       obj.body_doc = message.body_doc;
     }
+    if (message.cover_image_id !== "") {
+      obj.cover_image_id = message.cover_image_id;
+    }
     return obj;
   },
 
@@ -1824,6 +1983,7 @@ export const ArticleVersion: MessageFns<ArticleVersion> = {
     message.published_at = object.published_at ?? "";
     message.body = object.body ?? "";
     message.body_doc = object.body_doc ?? "";
+    message.cover_image_id = object.cover_image_id ?? "";
     return message;
   },
 };
@@ -2350,6 +2510,7 @@ function createBaseArticle(): Article {
     quiz_ids: [],
     category_id: "",
     body_doc: "",
+    cover_image_id: "",
   };
 }
 
@@ -2378,6 +2539,9 @@ export const Article: MessageFns<Article> = {
     }
     if (message.body_doc !== "") {
       writer.uint32(66).string(message.body_doc);
+    }
+    if (message.cover_image_id !== "") {
+      writer.uint32(74).string(message.cover_image_id);
     }
     return writer;
   },
@@ -2453,6 +2617,14 @@ export const Article: MessageFns<Article> = {
           message.body_doc = reader.string();
           continue;
         }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.cover_image_id = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -2472,6 +2644,7 @@ export const Article: MessageFns<Article> = {
       quiz_ids: globalThis.Array.isArray(object?.quiz_ids) ? object.quiz_ids.map((e: any) => globalThis.String(e)) : [],
       category_id: isSet(object.category_id) ? globalThis.String(object.category_id) : "",
       body_doc: isSet(object.body_doc) ? globalThis.String(object.body_doc) : "",
+      cover_image_id: isSet(object.cover_image_id) ? globalThis.String(object.cover_image_id) : "",
     };
   },
 
@@ -2501,6 +2674,9 @@ export const Article: MessageFns<Article> = {
     if (message.body_doc !== "") {
       obj.body_doc = message.body_doc;
     }
+    if (message.cover_image_id !== "") {
+      obj.cover_image_id = message.cover_image_id;
+    }
     return obj;
   },
 
@@ -2517,6 +2693,257 @@ export const Article: MessageFns<Article> = {
     message.quiz_ids = object.quiz_ids?.map((e) => e) || [];
     message.category_id = object.category_id ?? "";
     message.body_doc = object.body_doc ?? "";
+    message.cover_image_id = object.cover_image_id ?? "";
+    return message;
+  },
+};
+
+function createBaseEditorialQuiz(): EditorialQuiz {
+  return { quiz_id: "", article_id: "", title: "", pass_threshold: "", questions: [], questions_to_serve: 0 };
+}
+
+export const EditorialQuiz: MessageFns<EditorialQuiz> = {
+  encode(message: EditorialQuiz, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.quiz_id !== "") {
+      writer.uint32(10).string(message.quiz_id);
+    }
+    if (message.article_id !== "") {
+      writer.uint32(18).string(message.article_id);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.pass_threshold !== "") {
+      writer.uint32(34).string(message.pass_threshold);
+    }
+    for (const v of message.questions) {
+      EditorialQuestion.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.questions_to_serve !== 0) {
+      writer.uint32(48).int32(message.questions_to_serve);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EditorialQuiz {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEditorialQuiz();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.quiz_id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.article_id = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.title = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.pass_threshold = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.questions.push(EditorialQuestion.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.questions_to_serve = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EditorialQuiz {
+    return {
+      quiz_id: isSet(object.quiz_id) ? globalThis.String(object.quiz_id) : "",
+      article_id: isSet(object.article_id) ? globalThis.String(object.article_id) : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      pass_threshold: isSet(object.pass_threshold) ? globalThis.String(object.pass_threshold) : "",
+      questions: globalThis.Array.isArray(object?.questions)
+        ? object.questions.map((e: any) => EditorialQuestion.fromJSON(e))
+        : [],
+      questions_to_serve: isSet(object.questions_to_serve) ? globalThis.Number(object.questions_to_serve) : 0,
+    };
+  },
+
+  toJSON(message: EditorialQuiz): unknown {
+    const obj: any = {};
+    if (message.quiz_id !== "") {
+      obj.quiz_id = message.quiz_id;
+    }
+    if (message.article_id !== "") {
+      obj.article_id = message.article_id;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.pass_threshold !== "") {
+      obj.pass_threshold = message.pass_threshold;
+    }
+    if (message.questions?.length) {
+      obj.questions = message.questions.map((e) => EditorialQuestion.toJSON(e));
+    }
+    if (message.questions_to_serve !== 0) {
+      obj.questions_to_serve = Math.round(message.questions_to_serve);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EditorialQuiz>, I>>(base?: I): EditorialQuiz {
+    return EditorialQuiz.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EditorialQuiz>, I>>(object: I): EditorialQuiz {
+    const message = createBaseEditorialQuiz();
+    message.quiz_id = object.quiz_id ?? "";
+    message.article_id = object.article_id ?? "";
+    message.title = object.title ?? "";
+    message.pass_threshold = object.pass_threshold ?? "";
+    message.questions = object.questions?.map((e) => EditorialQuestion.fromPartial(e)) || [];
+    message.questions_to_serve = object.questions_to_serve ?? 0;
+    return message;
+  },
+};
+
+function createBaseEditorialQuestion(): EditorialQuestion {
+  return { prompt: "", options: [], correct_key: "", weight: "" };
+}
+
+export const EditorialQuestion: MessageFns<EditorialQuestion> = {
+  encode(message: EditorialQuestion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.prompt !== "") {
+      writer.uint32(10).string(message.prompt);
+    }
+    for (const v of message.options) {
+      Option.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.correct_key !== "") {
+      writer.uint32(26).string(message.correct_key);
+    }
+    if (message.weight !== "") {
+      writer.uint32(34).string(message.weight);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EditorialQuestion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEditorialQuestion();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.prompt = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.options.push(Option.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.correct_key = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.weight = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EditorialQuestion {
+    return {
+      prompt: isSet(object.prompt) ? globalThis.String(object.prompt) : "",
+      options: globalThis.Array.isArray(object?.options) ? object.options.map((e: any) => Option.fromJSON(e)) : [],
+      correct_key: isSet(object.correct_key) ? globalThis.String(object.correct_key) : "",
+      weight: isSet(object.weight) ? globalThis.String(object.weight) : "",
+    };
+  },
+
+  toJSON(message: EditorialQuestion): unknown {
+    const obj: any = {};
+    if (message.prompt !== "") {
+      obj.prompt = message.prompt;
+    }
+    if (message.options?.length) {
+      obj.options = message.options.map((e) => Option.toJSON(e));
+    }
+    if (message.correct_key !== "") {
+      obj.correct_key = message.correct_key;
+    }
+    if (message.weight !== "") {
+      obj.weight = message.weight;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EditorialQuestion>, I>>(base?: I): EditorialQuestion {
+    return EditorialQuestion.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EditorialQuestion>, I>>(object: I): EditorialQuestion {
+    const message = createBaseEditorialQuestion();
+    message.prompt = object.prompt ?? "";
+    message.options = object.options?.map((e) => Option.fromPartial(e)) || [];
+    message.correct_key = object.correct_key ?? "";
+    message.weight = object.weight ?? "";
     return message;
   },
 };

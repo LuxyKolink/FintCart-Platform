@@ -95,6 +95,35 @@ export interface Question {
   weight: string;
 }
 
+/**
+ * Pregunta tal como la devuelve la lectura EDITORIAL: con su respuesta correcta.
+ *
+ * No lleva `question_id` a propósito, igual que el contrato: el editor reemplaza el
+ * cuestionario completo, así que la identidad de cada pregunta no le sirve para nada.
+ */
+export interface EditorialQuestion {
+  prompt: string;
+  options: Option[];
+  /** Clave de la opción correcta dentro de `options` («a», «b», …). */
+  correct_key: string;
+  weight: string;
+}
+
+/**
+ * Cuestionario para EDITARLO (FR-009): lo que abre la pantalla al reabrir un borrador.
+ *
+ * Es un tipo aparte de `Quiz` porque lleva `correct_key`: el cuestionario que se sirve a
+ * quien responde nunca puede contenerlo, y tipos distintos hacen imposible confundirlos.
+ */
+export interface EditorialQuiz {
+  quiz_id: string;
+  article_id: string;
+  title: string;
+  pass_threshold: string;
+  questions_to_serve: number;
+  questions: EditorialQuestion[];
+}
+
 export interface Quiz {
   quiz_id: string;
   article_id: string;

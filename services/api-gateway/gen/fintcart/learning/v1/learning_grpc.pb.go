@@ -27,6 +27,7 @@ const (
 	LearningService_Archive_FullMethodName              = "/fintcart.learning.v1.LearningService/Archive"
 	LearningService_ListVersions_FullMethodName         = "/fintcart.learning.v1.LearningService/ListVersions"
 	LearningService_UpsertQuiz_FullMethodName           = "/fintcart.learning.v1.LearningService/UpsertQuiz"
+	LearningService_GetEditorialQuiz_FullMethodName     = "/fintcart.learning.v1.LearningService/GetEditorialQuiz"
 	LearningService_ListPublished_FullMethodName        = "/fintcart.learning.v1.LearningService/ListPublished"
 	LearningService_GetArticle_FullMethodName           = "/fintcart.learning.v1.LearningService/GetArticle"
 	LearningService_UploadArticleImage_FullMethodName   = "/fintcart.learning.v1.LearningService/UploadArticleImage"
@@ -66,8 +67,26 @@ type LearningServiceClient interface {
 	// Cuestionarios del flujo editorial (FR-009): reemplazo COMPLETO del cuestionario y
 	// sus preguntas en una sola llamada, no un CRUD por pregunta — evita dejar un
 	// cuestionario a medio editar visible entre dos llamadas. `quiz_id` vacío crea uno
-	// nuevo.
+	// nuevo, y solo puede haber uno por artículo (índice único): reintentar el alta de un
+	// cuestionario que ya existe es `already_exists`, no un segundo cuestionario.
 	UpsertQuiz(ctx context.Context, in *UpsertQuizRequest, opts ...grpc.CallOption) (*Quiz, error)
+	// Lectura EDITORIAL del cuestionario de un artículo (FR-009).
+	//
+	// Existe porque el editor tiene que poder REABRIR un cuestionario y corregirlo, y para
+	// eso necesita las respuestas correctas: sin ellas, la pantalla arrancaría con el
+	// formulario vacío y el siguiente guardado habría perdido las soluciones del autor.
+	//
+	// Devuelve un mensaje propio —`EditorialQuiz`— y NO `Quiz`. Un `Quiz` con un campo
+	// `correct_key` opcional habría puesto las soluciones dentro del objeto que también
+	// sirve `GetQuiz`, y bastaría con que un handler nuevo copiara un campo de más para
+	// publicarlas: el mismo motivo por el que Aprendizaje tiene `findQuiz` y
+	// `findGradingKey` en vez de uno que devuelva todo. Aquí el mensaje de lectura del
+	// alumno no puede expresar una respuesta correcta, así que no hay nada que filtrar.
+	//
+	// `not_found` si el artículo no existe o no tiene cuestionario: «no tiene» y «no
+	// existe» son la misma respuesta para quien pregunta, y el editor las trata igual
+	// (formulario vacío).
+	GetEditorialQuiz(ctx context.Context, in *ArticleRef, opts ...grpc.CallOption) (*EditorialQuiz, error)
 	// Catálogo y lectura (FR-010, FR-011). Incrementa estadística de vista (FR-018).
 	ListPublished(ctx context.Context, in *ListPublishedRequest, opts ...grpc.CallOption) (*ListPublishedResponse, error)
 	GetArticle(ctx context.Context, in *ArticleRef, opts ...grpc.CallOption) (*Article, error)
@@ -188,6 +207,16 @@ func (c *learningServiceClient) UpsertQuiz(ctx context.Context, in *UpsertQuizRe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Quiz)
 	err := c.cc.Invoke(ctx, LearningService_UpsertQuiz_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *learningServiceClient) GetEditorialQuiz(ctx context.Context, in *ArticleRef, opts ...grpc.CallOption) (*EditorialQuiz, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EditorialQuiz)
+	err := c.cc.Invoke(ctx, LearningService_GetEditorialQuiz_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -357,8 +386,26 @@ type LearningServiceServer interface {
 	// Cuestionarios del flujo editorial (FR-009): reemplazo COMPLETO del cuestionario y
 	// sus preguntas en una sola llamada, no un CRUD por pregunta — evita dejar un
 	// cuestionario a medio editar visible entre dos llamadas. `quiz_id` vacío crea uno
-	// nuevo.
+	// nuevo, y solo puede haber uno por artículo (índice único): reintentar el alta de un
+	// cuestionario que ya existe es `already_exists`, no un segundo cuestionario.
 	UpsertQuiz(context.Context, *UpsertQuizRequest) (*Quiz, error)
+	// Lectura EDITORIAL del cuestionario de un artículo (FR-009).
+	//
+	// Existe porque el editor tiene que poder REABRIR un cuestionario y corregirlo, y para
+	// eso necesita las respuestas correctas: sin ellas, la pantalla arrancaría con el
+	// formulario vacío y el siguiente guardado habría perdido las soluciones del autor.
+	//
+	// Devuelve un mensaje propio —`EditorialQuiz`— y NO `Quiz`. Un `Quiz` con un campo
+	// `correct_key` opcional habría puesto las soluciones dentro del objeto que también
+	// sirve `GetQuiz`, y bastaría con que un handler nuevo copiara un campo de más para
+	// publicarlas: el mismo motivo por el que Aprendizaje tiene `findQuiz` y
+	// `findGradingKey` en vez de uno que devuelva todo. Aquí el mensaje de lectura del
+	// alumno no puede expresar una respuesta correcta, así que no hay nada que filtrar.
+	//
+	// `not_found` si el artículo no existe o no tiene cuestionario: «no tiene» y «no
+	// existe» son la misma respuesta para quien pregunta, y el editor las trata igual
+	// (formulario vacío).
+	GetEditorialQuiz(context.Context, *ArticleRef) (*EditorialQuiz, error)
 	// Catálogo y lectura (FR-010, FR-011). Incrementa estadística de vista (FR-018).
 	ListPublished(context.Context, *ListPublishedRequest) (*ListPublishedResponse, error)
 	GetArticle(context.Context, *ArticleRef) (*Article, error)
@@ -434,6 +481,9 @@ func (UnimplementedLearningServiceServer) ListVersions(context.Context, *ListVer
 }
 func (UnimplementedLearningServiceServer) UpsertQuiz(context.Context, *UpsertQuizRequest) (*Quiz, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpsertQuiz not implemented")
+}
+func (UnimplementedLearningServiceServer) GetEditorialQuiz(context.Context, *ArticleRef) (*EditorialQuiz, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetEditorialQuiz not implemented")
 }
 func (UnimplementedLearningServiceServer) ListPublished(context.Context, *ListPublishedRequest) (*ListPublishedResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPublished not implemented")
@@ -619,6 +669,24 @@ func _LearningService_UpsertQuiz_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(LearningServiceServer).UpsertQuiz(ctx, req.(*UpsertQuizRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LearningService_GetEditorialQuiz_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArticleRef)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LearningServiceServer).GetEditorialQuiz(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LearningService_GetEditorialQuiz_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LearningServiceServer).GetEditorialQuiz(ctx, req.(*ArticleRef))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -909,6 +977,10 @@ var LearningService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpsertQuiz",
 			Handler:    _LearningService_UpsertQuiz_Handler,
+		},
+		{
+			MethodName: "GetEditorialQuiz",
+			Handler:    _LearningService_GetEditorialQuiz_Handler,
 		},
 		{
 			MethodName: "ListPublished",

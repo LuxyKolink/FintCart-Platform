@@ -1,12 +1,13 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, of, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
   ArticleImage,
   ArticleVersion,
   CreateDraftRequest,
+  EditorialQuiz,
   ListVersionsFilter,
   OpAck,
   Page,
@@ -126,8 +127,48 @@ export class EditorialApiService {
     );
   }
 
+  /**
+   * El cuestionario que ya tiene un artículo, para EDITARLO (FR-009).
+   *
+   * `null` en vez de un error cuando el artículo todavía no tiene cuestionario: el 404 es
+   * aquí una respuesta normal —la pantalla abre el formulario vacío—, no un fallo que el
+   * autor deba leer. Cualquier otro error sí se propaga: confundir «no hay» con «no se
+   * pudo leer» haría que un guardado posterior creyera que el cuestionario no existe.
+   */
+  public getArticleQuiz(articleId: string): Observable<EditorialQuiz | null> {
+    return this.http
+      .get<EditorialQuiz>(`${environment.apiBaseUrl}/editorial/articles/${articleId}/quiz`)
+      .pipe(
+        catchError((err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status === 404) {
+            return of(null);
+          }
+          return throwError(() => this.classify(err));
+        }),
+      );
+  }
+
   public createQuiz(body: UpsertQuizRequest): Observable<Quiz> {
-    return this.request(this.http.post<Quiz>(`${environment.apiBaseUrl}/editorial/quizzes`, body));
+    return this.request(
+      this.http.post<Quiz>(`${environment.apiBaseUrl}/editorial/quizzes`, body).pipe(
+        // 409 aquí tiene un solo significado: el artículo YA tiene cuestionario (lo impone
+        // el índice único). El mensaje genérico de los 4xx —«revisa los datos»— mandaría al
+        // autor a mirar un formulario que está bien; lo que falta es recargar para editar
+        // el cuestionario que ya existe.
+        catchError((err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status === 409) {
+            return throwError(
+              () =>
+                new EditorialError(
+                  'invalid',
+                  'Este artículo ya tiene un cuestionario guardado: recarga la página para editarlo.',
+                ),
+            );
+          }
+          return throwError(() => err);
+        }),
+      ),
+    );
   }
 
   public updateQuiz(quizId: string, body: UpsertQuizRequest): Observable<Quiz> {

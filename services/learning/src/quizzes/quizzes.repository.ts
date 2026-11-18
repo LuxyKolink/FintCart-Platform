@@ -23,7 +23,7 @@ import type { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../common/database.module';
 import { parseCount, type Count } from '../common/counts';
 import { parseScore } from '../common/decimal-str';
-import { DomainError, notFound, storageError } from '../common/errors';
+import { conflict, DomainError, notFound, storageError } from '../common/errors';
 import type { Page } from '../common/pagination';
 import { execTx } from '../common/tx';
 import type { ServedQuestion } from './sessions.repository';
@@ -50,6 +50,32 @@ export interface Quiz {
   readonly passThreshold: Decimal;
   readonly questions: readonly QuizQuestion[];
   /** Cuántas preguntas se sirven por intento (FR-037). Cardinal, no decimal. */
+  readonly questionsToServe: Count;
+}
+
+/** Pregunta tal como se le entrega a quien va a EDITARLA: CON la clave correcta. */
+export interface EditorialQuestion {
+  readonly prompt: string;
+  readonly options: readonly QuizOption[];
+  /** Clave de la opción correcta dentro de `options`. */
+  readonly correctKey: string;
+  readonly weight: Decimal;
+}
+
+/**
+ * Cuestionario tal como lo ve quien lo edita (FR-009).
+ *
+ * Es un tipo PROPIO, no un `Quiz` con un campo opcional. `Quiz` es lo que se sirve a
+ * quien va a responder, y su comentario dice que la clave correcta no puede estar ahí;
+ * separando los dos tipos, el objeto que la contiene no puede llegar por descuido a una
+ * respuesta del alumno. Mismo razonamiento que `findQuiz` / `findGradingKey`.
+ */
+export interface EditorialQuiz {
+  readonly quizId: string;
+  readonly articleId: string;
+  readonly title: string;
+  readonly passThreshold: Decimal;
+  readonly questions: readonly EditorialQuestion[];
   readonly questionsToServe: Count;
 }
 
@@ -125,6 +151,26 @@ SELECT id, article_id, title, pass_threshold::text AS pass_threshold, questions_
 /** El `correct_key` NO se selecciona aquí. Ver la cabecera del archivo. */
 const FIND_QUESTIONS_SQL = `
 SELECT id, prompt, options, weight::text AS weight
+  FROM questions
+ WHERE quiz_id = $1
+ ORDER BY position, id`;
+
+/**
+ * El cuestionario de un artículo, para EDITARLO, con las claves de corrección.
+ *
+ * Se busca por `article_id` y no por `quiz_id` porque quien reabre un borrador no conoce
+ * el identificador del cuestionario: no viaja en la versión ni en el catálogo, y ese es
+ * justo el hueco que hacía que la pantalla arrancara vacía y el siguiente guardado creara
+ * un duplicado. El `UNIQUE (article_id)` de la migración `20261117180000` garantiza que
+ * esto devuelva como mucho una fila.
+ */
+const FIND_EDITORIAL_QUIZ_SQL = `
+SELECT id, article_id, title, pass_threshold::text AS pass_threshold, questions_to_serve
+  FROM quizzes WHERE article_id = $1`;
+
+/** Igual que `FIND_QUESTIONS_SQL`, pero con `correct_key`: solo la usa el editor. */
+const FIND_EDITORIAL_QUESTIONS_SQL = `
+SELECT id, prompt, options, correct_key, weight::text AS weight
   FROM questions
  WHERE quiz_id = $1
  ORDER BY position, id`;
@@ -250,6 +296,10 @@ interface QuestionRow {
   readonly weight: string;
 }
 
+interface EditorialQuestionRow extends QuestionRow {
+  readonly correct_key: string;
+}
+
 interface GradingKeyRow {
   readonly id: string;
   readonly correct_key: string;
@@ -324,6 +374,39 @@ export class QuizzesRepository {
       };
     } catch (err) {
       throw storageError(`leer el cuestionario ${quizId}`, err);
+    }
+  }
+
+  /**
+   * El cuestionario de un artículo tal como lo ve quien lo EDITA, con las claves.
+   *
+   * Devuelve `null` cuando el artículo no existe o todavía no tiene cuestionario: las
+   * dos cosas son la misma respuesta para el editor, que en ambos casos abre un
+   * formulario vacío. Distinguirlas obligaría a la pantalla a decidir qué hacer con una
+   * diferencia que no cambia nada de lo que el autor puede escribir.
+   */
+  public async findEditorialQuizByArticle(articleId: string): Promise<EditorialQuiz | null> {
+    try {
+      const quiz = await this.pool.query<QuizRow>(FIND_EDITORIAL_QUIZ_SQL, [articleId]);
+      const row = quiz.rows[0];
+      if (row === undefined) {
+        return null;
+      }
+
+      const questions = await this.pool.query<EditorialQuestionRow>(
+        FIND_EDITORIAL_QUESTIONS_SQL,
+        [row.id],
+      );
+      return {
+        quizId: row.id,
+        articleId: row.article_id,
+        title: row.title,
+        passThreshold: parseScore(row.pass_threshold),
+        questions: questions.rows.map(toEditorialQuestion),
+        questionsToServe: row.questions_to_serve,
+      };
+    } catch (err) {
+      throw storageError(`leer el cuestionario del artículo ${articleId}`, err);
     }
   }
 
@@ -430,6 +513,16 @@ export class QuizzesRepository {
     } catch (err) {
       if (err instanceof DomainError) {
         throw err;
+      }
+      // 23505 sobre `quizzes_article_uniq`: el artículo ya tiene cuestionario. Es un
+      // conflicto con el estado actual, no un fallo de persistencia — el llamador puede
+      // arreglarlo reenviando el mismo cuerpo como actualización, y decirle «error
+      // interno» le ocultaría lo único que necesita saber.
+      if (isUniqueViolation(err) && input.quizId === '') {
+        throw conflict(
+          `el artículo ${input.articleId} ya tiene un cuestionario: actualízalo en vez de crear otro`,
+          err,
+        );
       }
       throw storageError(
         input.quizId === '' ? `crear el cuestionario de ${input.articleId}` : `editar el cuestionario ${input.quizId}`,
@@ -589,6 +682,16 @@ function toAttemptSummary(row: AttemptRow): AttemptSummary {
     // RFC-3339 UTC, como exige el contrato. `toISOString()` siempre emite `Z`.
     createdAt: row.created_at.toISOString(),
     servedQuestionIds: (row.served_snapshot ?? []).map((entry) => entry.question_id),
+  };
+}
+
+/** Igual que `toQuestion`, pero conserva `correct_key`: es la lectura del editor. */
+function toEditorialQuestion(row: EditorialQuestionRow): EditorialQuestion {
+  return {
+    prompt: row.prompt,
+    options: toQuestion(row).options,
+    correctKey: row.correct_key,
+    weight: parseScore(row.weight),
   };
 }
 

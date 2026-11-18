@@ -132,6 +132,8 @@ type fakeLearning struct {
 	lastPublish      *learningv1.ApprovePublishRequest
 	lastVersions     *learningv1.ListVersionsRequest
 	lastQuiz         *learningv1.UpsertQuizRequest
+	lastEditorial    *learningv1.ArticleRef
+	editorialQuiz    *learningv1.EditorialQuiz
 	lastListPub      *learningv1.ListPublishedRequest
 	lastListCat      *learningv1.ListCategoriesRequest
 	lastCreateCat    *learningv1.CreateCategoryRequest
@@ -193,6 +195,17 @@ func (f *fakeLearning) UpsertQuiz(_ context.Context, in *learningv1.UpsertQuizRe
 		quizID = "quiz-nuevo"
 	}
 	return &learningv1.Quiz{QuizId: quizID, ArticleId: in.GetArticleId(), Title: in.GetTitle(), PassThreshold: in.GetPassThreshold()}, nil
+}
+
+func (f *fakeLearning) GetEditorialQuiz(_ context.Context, in *learningv1.ArticleRef, _ ...grpc.CallOption) (*learningv1.EditorialQuiz, error) {
+	f.lastEditorial = in
+	if f.editorialQuiz == nil {
+		// El caso «el artículo aún no tiene cuestionario»: `nil` en el doble significa
+		// NOT_FOUND, que es lo que devuelve Aprendizaje y lo que el editor interpreta
+		// como «puedes crearlo».
+		return nil, status.Error(codes.NotFound, "el artículo no tiene cuestionario")
+	}
+	return f.editorialQuiz, nil
 }
 
 func (f *fakeLearning) ListPublished(_ context.Context, in *learningv1.ListPublishedRequest, _ ...grpc.CallOption) (*learningv1.ListPublishedResponse, error) {
@@ -789,6 +802,42 @@ func TestUpsertQuizCreatesAndUpdates(t *testing.T) {
 	rec = h.do(t, http.MethodPut, "/editorial/quizzes/quiz-1", body, true)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "quiz-1", h.learning.lastQuiz.GetQuizId())
+}
+
+// TestGetArticleQuizReturnsCorrectKeys cubre T167/FR-009: la lectura del cuestionario
+// que ya existe, buscada por ARTÍCULO (el editor reabre un borrador y no conoce el
+// `quiz_id`) y con la clave correcta dentro, que es lo que distingue esta ruta de la del
+// estudiante. Sin ella el formulario arrancaba vacío y volver a guardar creaba un segundo
+// cuestionario por artículo.
+func TestGetArticleQuizReturnsCorrectKeys(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t, withRoles(handler.RoleEditor))
+
+	// 404 cuando aún no hay cuestionario: el mismo código para «artículo inexistente»,
+	// porque el editor solo necesita saber que puede crearlo.
+	rec := h.do(t, http.MethodGet, "/editorial/articles/art-1/quiz", "", true)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	require.Equal(t, "art-1", h.learning.lastEditorial.GetArticleId())
+
+	h.learning.editorialQuiz = &learningv1.EditorialQuiz{
+		QuizId:           "q-1",
+		ArticleId:        "art-1",
+		Title:            "Cuestionario",
+		PassThreshold:    "70.00",
+		QuestionsToServe: 5,
+		Questions: []*learningv1.EditorialQuestion{{
+			Prompt:     "P1",
+			Options:    []*learningv1.Option{{Key: "a", Text: "A"}, {Key: "b", Text: "B"}},
+			CorrectKey: "b",
+			Weight:     "1.00",
+		}},
+	}
+
+	rec = h.do(t, http.MethodGet, "/editorial/articles/art-1/quiz", "", true)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, rec.Body.String(), `"quiz_id":"q-1"`)
+	require.Contains(t, rec.Body.String(), `"correct_key":"b"`)
+	require.Contains(t, rec.Body.String(), `"questions_to_serve":5`)
 }
 
 // TestRevokedSessionIsRejectedImmediately cubre FR-004.

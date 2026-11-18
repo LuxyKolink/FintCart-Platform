@@ -1396,3 +1396,47 @@ lee ya está atascado.
 que no estaba en ninguna parte del repositorio: cómo se arranca, cómo se apaga y cómo se desactiva
 el arranque automático, además del motivo de que viniera activado —el instalador de Docker sin
 root ejecuta `enable --now` por su cuenta, y el proyecto solo hablaba de arrancarlo—.
+
+## Hallazgo 46 — Un `computed` sobre un `FormArray` congela la vista: el cuestionario se leía y no se veía
+
+**Qué pasó.** Al añadir la lectura del cuestionario del artículo —el arreglo del duplicado que
+cuenta T174—, reabrir un borrador con cuestionario pintaba el formulario así: **título, umbral y
+peso con sus valores**, y **el enunciado y las dos opciones vacíos**, con la marca de «correcta»
+en la opción A aunque el servidor decía `"correct_key":"b"`. La red estaba bien: el
+`GET /editorial/articles/{id}/quiz` respondía `200` con la pregunta completa.
+
+**Evidencia.** Leído el formulario en la consola del navegador, no el DOM:
+
+```
+form: 1 {"prompt":"¿Cuánto es 2 + 2?","options":[{"text":"3"},{"text":"4"}],
+         "correctIndex":1,"weight":"1"}
+DOM:  enunciado "" | Opción A "" | Opción B "" | Peso "1" | marcada: Opción A
+```
+
+El formulario tenía los datos y la vista mostraba otros. Los campos que sí se pintaban —título,
+umbral, peso— son los que se cargan con `patchValue` sobre controles que **ya existían**; los que
+no, los que viven en un grupo **recién construido**.
+
+**Qué significa.** Dos ataduras a cosas que no avisan, y se suman:
+
+1. `preguntaActual` era un `computed(() => this.questions.at(this.paso()))`. Un `computed` solo se
+   recalcula cuando cambia alguna **señal**, y el banco de preguntas es un `FormArray`, que muta
+   sin avisar a ninguna. Reconstruido el banco con `paso` en `0`, el `computed` seguía devolviendo
+   la pregunta que había al arrancar: el grupo vacío de la pantalla nueva.
+2. La tarjeta se ataba con `[formGroupName]="paso()"`, que se resuelve por **índice**. Reemplazar
+   el control de la posición `0` no cambia el nombre «0», así que la directiva conservaba el grupo
+   viejo — y con él, el radio marcado por defecto.
+
+Es el defecto que más se parece a otra cosa: una captura no lo distingue de un fallo de carga, y
+los campos vacíos acusaban al servidor. Lo que lo separó fue leer el **formulario** y no la
+pantalla: el dato había llegado, el que no se había enterado era el dibujo. Y no lo cubre ninguna
+prueba de este repositorio en este entorno: la unidad del editor no corre porque Karma no captura
+un navegador aquí (ver T174), y la de extremo a extremo crea un cuestionario **nuevo**, camino en
+el que el grupo nace vacío y el defecto no se ve.
+
+**Qué se hace.** `preguntaActual()` es un método —lee el `FormArray` en cada llamada, porque
+cachear una estructura mutable es afirmar algo falso— y la plantilla ata el **grupo**
+(`[formGroup]="preguntaActual()"`), no su índice, para que reemplazarlo sea un cambio visible.
+Comprobado en el navegador, que es donde estaba el fallo: reabrir carga enunciado, opciones, la
+marca en B y el botón «Actualizar cuestionario»; añadir una segunda pregunta, retroceder,
+avanzar y guardar conserva las dos, y reabrir otra vez las devuelve en su paso.

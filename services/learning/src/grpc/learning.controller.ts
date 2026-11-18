@@ -26,6 +26,7 @@ import type {
   Article as ArticlePb,
   ArticleVersion as ArticleVersionPb,
   CreateDraftRequest,
+  EditorialQuiz as EditorialQuizPb,
   GradeRequest,
   GradeResponse as GradeResponsePb,
   ListAttemptsRequest,
@@ -49,6 +50,7 @@ import {
   articleToPb,
   attemptsToPb,
   catalogToPb,
+  editorialQuizToPb,
   gradeToPb,
   okResult,
   parseBodyDoc,
@@ -97,6 +99,20 @@ export class LearningController {
   public async getQuiz(request: QuizRef): Promise<QuizPb> {
     return this.guard('GetQuiz', async () =>
       quizToPb(await this.quizzes.getQuiz(request.quiz_id ?? '')),
+    );
+  }
+
+  /**
+   * Cuestionario de un artículo para EDITARLO (FR-009), con las claves de corrección.
+   *
+   * Método propio y no un flag de `GetQuiz`: ver `EditorialQuiz` en el contrato. `not_found`
+   * cuando el artículo no tiene cuestionario es la respuesta que el editor espera —abre un
+   * formulario vacío— y no un error.
+   */
+  @GrpcMethod(SERVICE, 'GetEditorialQuiz')
+  public async getEditorialQuiz(request: ArticleRef): Promise<EditorialQuizPb> {
+    return this.guard('GetEditorialQuiz', async () =>
+      editorialQuizToPb(await this.quizzes.getEditorialQuiz(request.article_id ?? '')),
     );
   }
 

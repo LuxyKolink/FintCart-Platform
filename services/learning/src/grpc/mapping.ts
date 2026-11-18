@@ -22,12 +22,14 @@ import type { AttemptsPage, GradeResult } from '../grading/grading.service';
 import type { VersionsPage } from '../publishing/publishing.service';
 import type { VersionRow } from '../publishing/publishing.repository';
 import type { BodyDocNode } from '../articles/body-doc';
-import type { Quiz, QuizQuestion } from '../quizzes/quizzes.repository';
+import type { EditorialQuiz, Quiz, QuizQuestion } from '../quizzes/quizzes.repository';
 import type { StartedSession } from '../quizzes/session.service';
 import type {
   Article as ArticlePb,
   ArticleVersion as ArticleVersionPb,
   Category as CategoryPb,
+  EditorialQuestion as EditorialQuestionPb,
+  EditorialQuiz as EditorialQuizPb,
   GradeResponse as GradeResponsePb,
   ListAttemptsResponse as ListAttemptsResponsePb,
   ListPublishedResponse as ListPublishedResponsePb,
@@ -148,6 +150,34 @@ export function quizToPb(quiz: Quiz): QuizPb {
     title: quiz.title,
     pass_threshold: format(quiz.passThreshold),
     questions: quiz.questions.map(questionToPb),
+    questions_to_serve: quiz.questionsToServe,
+  };
+}
+
+/** Pregunta del cuestionario → `EditorialQuestion`, con su clave correcta. */
+function editorialQuestionToPb(question: EditorialQuiz['questions'][number]): EditorialQuestionPb {
+  return {
+    prompt: question.prompt,
+    options: question.options.map((option) => ({ key: option.key, text: option.text })),
+    correct_key: question.correctKey,
+    weight: format(question.weight),
+  };
+}
+
+/**
+ * Cuestionario editable → `EditorialQuiz`.
+ *
+ * Es la ÚNICA conversión del servicio que emite `correct_key`, y por eso el mensaje de
+ * destino es distinto de `Quiz`: así la respuesta que ve el alumno no comparte tipo con
+ * la que ve el editor, y una copia de más no puede publicar soluciones.
+ */
+export function editorialQuizToPb(quiz: EditorialQuiz): EditorialQuizPb {
+  return {
+    quiz_id: quiz.quizId,
+    article_id: quiz.articleId,
+    title: quiz.title,
+    pass_threshold: format(quiz.passThreshold),
+    questions: quiz.questions.map(editorialQuestionToPb),
     questions_to_serve: quiz.questionsToServe,
   };
 }

@@ -26,8 +26,27 @@ service LearningService {
   // Cuestionarios del flujo editorial (FR-009): reemplazo COMPLETO del cuestionario y
   // sus preguntas en una sola llamada, no un CRUD por pregunta — evita dejar un
   // cuestionario a medio editar visible entre dos llamadas. `quiz_id` vacío crea uno
-  // nuevo.
+  // nuevo, y solo puede haber uno por artículo (índice único): reintentar el alta de un
+  // cuestionario que ya existe es `already_exists`, no un segundo cuestionario.
   rpc UpsertQuiz(UpsertQuizRequest) returns (Quiz);
+
+  // Lectura EDITORIAL del cuestionario de un artículo (FR-009).
+  //
+  // Existe porque el editor tiene que poder REABRIR un cuestionario y corregirlo, y para
+  // eso necesita las respuestas correctas: sin ellas, la pantalla arrancaría con el
+  // formulario vacío y el siguiente guardado habría perdido las soluciones del autor.
+  //
+  // Devuelve un mensaje propio —`EditorialQuiz`— y NO `Quiz`. Un `Quiz` con un campo
+  // `correct_key` opcional habría puesto las soluciones dentro del objeto que también
+  // sirve `GetQuiz`, y bastaría con que un handler nuevo copiara un campo de más para
+  // publicarlas: el mismo motivo por el que Aprendizaje tiene `findQuiz` y
+  // `findGradingKey` en vez de uno que devuelva todo. Aquí el mensaje de lectura del
+  // alumno no puede expresar una respuesta correcta, así que no hay nada que filtrar.
+  //
+  // `not_found` si el artículo no existe o no tiene cuestionario: «no tiene» y «no
+  // existe» son la misma respuesta para quien pregunta, y el editor las trata igual
+  // (formulario vacío).
+  rpc GetEditorialQuiz(ArticleRef) returns (EditorialQuiz);
 
   // Catálogo y lectura (FR-010, FR-011). Incrementa estadística de vista (FR-018).
   rpc ListPublished(ListPublishedRequest) returns (ListPublishedResponse);
@@ -286,6 +305,28 @@ message Article {
   // No sustituye a las imágenes del CUERPO, que viven en los nodos `imagen` de `body_doc`
   // y pertenecen a una versión concreta; la portada pertenece al artículo.
   string cover_image_id = 9;
+}
+
+// EditorialQuiz es el cuestionario tal como lo ve quien lo EDITA: incluye la clave
+// correcta de cada pregunta y por eso es un mensaje aparte de `Quiz` (ver el comentario
+// de `GetEditorialQuiz`). Los nombres de campo siguen los de `Quiz` para que un cliente
+// pueda pasar de uno a otro sin sorpresas.
+message EditorialQuiz {
+  string quiz_id = 1;
+  string article_id = 2;
+  string title = 3;
+  string pass_threshold = 4; // [decimal]
+  repeated EditorialQuestion questions = 5;
+  int32 questions_to_serve = 6;
+}
+
+// EditorialQuestion lleva `correct_key` —la clave de la opción correcta dentro de
+// `options`— porque sin ella la pantalla de edición no puede marcar cuál es la buena.
+message EditorialQuestion {
+  string prompt = 1;
+  repeated Option options = 2;
+  string correct_key = 3;
+  string weight = 4; // [decimal]
 }
 
 message Quiz {

@@ -38,7 +38,7 @@ import { LearningApiService } from '../../learning/learning-api.service';
 import { Category } from '../../learning/learning.types';
 import { scoreValidator } from '../decimal-validators';
 import { EditorialApiService, EditorialError } from '../editorial-api.service';
-import { ArticleVersion, Quiz } from '../editorial.types';
+import { ArticleVersion, EditorialQuestion, EditorialQuiz } from '../editorial.types';
 
 type LoadState = 'ready' | 'loading' | 'not-found';
 type SaveState = 'idle' | 'saving' | 'saved';
@@ -121,8 +121,32 @@ function letraDe(indice: number): string {
   return indice < 26 ? String.fromCharCode(65 + indice) : `#${indice + 1}`;
 }
 
-function newOptionGroup(fb: FormBuilder): OptionGroup {
-  return fb.nonNullable.group({ text: ['', [textoRequerido]] });
+function newOptionGroup(fb: FormBuilder, text = ''): OptionGroup {
+  return fb.nonNullable.group({ text: [text, [textoRequerido]] });
+}
+
+/**
+ * Una pregunta TAL COMO LLEGA del servidor, convertida al formulario.
+ *
+ * El índice de la correcta se deriva de su clave, no se guarda: el formulario numera por
+ * posición y el contrato por letra, y esa conversión es la misma que hace el guardado al
+ * revés (`claveDe`). Una clave que no esté entre las opciones —no debería ocurrir, el
+ * servidor la valida al escribir— deja `0` en vez de reventar la pantalla: el autor ve el
+ * formulario, y guardar corregirá la marca.
+ */
+function grupoDesde(fb: FormBuilder, pregunta: EditorialQuestion): QuestionGroup {
+  const indice = pregunta.options.findIndex((opcion) => opcion.key === pregunta.correct_key);
+  return fb.nonNullable.group({
+    prompt: [pregunta.prompt, [textoRequerido]],
+    options: fb.array(
+      pregunta.options.length >= MIN_OPCIONES
+        ? pregunta.options.map((opcion) => newOptionGroup(fb, opcion.text))
+        : [newOptionGroup(fb), newOptionGroup(fb)],
+      opcionesSuficientes,
+    ),
+    correctIndex: [indice >= 0 ? indice : 0],
+    weight: [pregunta.weight, [scoreValidator({ required: true })]],
+  });
 }
 
 function newQuestionGroup(fb: FormBuilder): QuestionGroup {
@@ -178,7 +202,15 @@ export class EditorComponent implements OnInit {
   protected readonly loadState = signal<LoadState>('ready');
   protected readonly version = signal<ArticleVersion | null>(null);
   protected readonly articleId = signal<string | null>(null);
-  protected readonly quiz = signal<Quiz | null>(null);
+  /**
+   * El cuestionario GUARDADO del artículo, o `null` si todavía no hay ninguno.
+   *
+   * Solo se recuerda su identificador: es lo único que la pantalla necesita para decidir
+   * entre crear y actualizar, y el resto de lo que devuelve el servidor ya está en el
+   * formulario. El cuestionario que ve el alumno no puede llevar las respuestas correctas,
+   * así que guardar el objeto entero aquí solo invitaría a leer campos que no vienen.
+   */
+  protected readonly quiz = signal<{ readonly quiz_id: string } | null>(null);
 
   protected readonly categories = signal<Category[]>([]);
 
@@ -249,8 +281,19 @@ export class EditorComponent implements OnInit {
   /** Por qué no se puede guardar todavía, junto a la acción que no se ejecutó. */
   protected readonly quizValidationMessage = signal<string | null>(null);
 
-  /** La pregunta del paso actual (el formulario se dibuja por índice). */
-  protected readonly preguntaActual = computed<QuestionGroup>(() => this.questions.at(this.paso()));
+  /**
+   * La pregunta del paso actual, leída del `FormArray` en cada llamada.
+   *
+   * Deliberadamente NO es un `computed`: un `computed` solo se recalcula cuando cambia alguna
+   * señal, y el banco de preguntas es un `FormArray`, que muta sin avisar a ninguna. Cacheado,
+   * devolvía la pregunta que había al principio —y al reabrir un borrador eso significaba
+   * pintar el grupo vacío de arranque mientras el formulario ya tenía la pregunta del
+   * servidor—. La plantilla se ata al GRUPO (`[formGroup]`), no a su índice, por el mismo
+   * motivo: cambiar el contenido de la posición 0 no cambia el nombre «0».
+   */
+  protected preguntaActual(): QuestionGroup {
+    return this.questions.at(this.paso());
+  }
 
   /**
    * UN SOLO formulario para toda la pantalla.
@@ -400,10 +443,66 @@ export class EditorComponent implements OnInit {
         this.articleForm.patchValue({ body_doc: documento }, { emitEvent: false });
         this.bodyDoc.set(documento);
         this.sinGuardar.set(false);
+        // El cuestionario va DESPUÉS de la versión: sin esta lectura, reabrir un borrador
+        // dejaba el formulario vacío y el siguiente guardado creaba un segundo cuestionario
+        // para el mismo artículo —el `article_id` viajaba en la ruta, el `quiz_id` no
+        // existía en ninguna parte—. Ahora el índice único lo impide, así que omitir la
+        // lectura solo cambiaría el duplicado silencioso por un 409 sin explicación.
+        this.loadQuiz(found.article_id);
         this.loadState.set('ready');
       },
       error: () => this.loadState.set('not-found'),
     });
+  }
+
+  /**
+   * Trae el cuestionario que el artículo ya tiene y lo pone en el formulario (FR-009).
+   *
+   * Un 404 no es un fallo: es un artículo sin cuestionario todavía, y ese es exactamente el
+   * estado en el que el formulario debe quedarse vacío para que el autor lo escriba.
+   */
+  private loadQuiz(articleId: string): void {
+    this.api.getArticleQuiz(articleId).subscribe({
+      next: (quiz) => {
+        // `null` es el 404 (artículo sin cuestionario). Se compara de forma laxa a
+        // propósito: un cliente que devuelva `undefined` significa lo mismo —no hay nada
+        // guardado— y tratarlo como «hay cuestionario» rompería el formulario.
+        if (quiz) {
+          this.cargarCuestionarioEnFormulario(quiz);
+        }
+      },
+      // Un fallo de LECTURA no bloquea la pantalla: el autor puede seguir escribiendo el
+      // artículo. Se avisa junto al cuestionario —donde está el riesgo— y no se inventa un
+      // formulario vacío silencioso, que es lo que provocaría el duplicado.
+      error: () =>
+        this.quizErrorMessage.set(
+          'No pudimos leer el cuestionario guardado de este artículo. Recarga la página antes de guardarlo.',
+        ),
+    });
+  }
+
+  private cargarCuestionarioEnFormulario(quiz: EditorialQuiz): void {
+    this.quiz.set({ quiz_id: quiz.quiz_id });
+    // `emitEvent: false`: abrir el cuestionario guardado no es editarlo.
+    this.quizForm.patchValue(
+      {
+        title: quiz.title,
+        passThreshold: quiz.pass_threshold,
+        questionsToServe: String(quiz.questions_to_serve),
+      },
+      { emitEvent: false },
+    );
+    this.questions.clear();
+    for (const pregunta of quiz.questions) {
+      this.questions.push(grupoDesde(this.fb, pregunta));
+    }
+    // El servidor exige al menos una pregunta; un cuestionario guardado sin preguntas no
+    // existe, pero si llegara uno el formulario no puede quedarse sin pasos.
+    if (this.questions.length === 0) {
+      this.questions.push(newQuestionGroup(this.fb));
+    }
+    this.paso.set(0);
+    this.quizForm.markAsPristine();
   }
 
   protected get questions(): FormArray<QuestionGroup> {

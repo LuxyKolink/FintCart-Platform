@@ -201,6 +201,32 @@ type Option struct {
 	Text string `json:"text"`
 }
 
+// EditorialQuiz ≡ `GET /editorial/articles/{articleId}/quiz`: el cuestionario tal como
+// lo ve quien lo EDITA (FR-009).
+//
+// Lleva `correct_key` y por eso es un tipo propio, no un `Quiz` con un campo opcional:
+// el `Quiz` de lectura del alumno no puede expresar una respuesta correcta, y así no hay
+// nada que filtrar al responder.
+type EditorialQuiz struct {
+	QuizID        string `json:"quiz_id"`
+	ArticleID     string `json:"article_id"`
+	Title         string `json:"title"`
+	PassThreshold string `json:"pass_threshold"`
+	// QuestionsToServe (FR-037) se expone para que el editor precargue el valor al
+	// reabrir: sin él, guardar desde la pantalla lo reiniciaría al defecto.
+	QuestionsToServe int32               `json:"questions_to_serve"`
+	Questions        []EditorialQuestion `json:"questions"`
+}
+
+// EditorialQuestion ≡ una pregunta de `EditorialQuiz`, con `CorrectKey`: la clave de la
+// opción correcta dentro de `Options`.
+type EditorialQuestion struct {
+	Prompt     string   `json:"prompt"`
+	Options    []Option `json:"options"`
+	CorrectKey string   `json:"correct_key"`
+	Weight     string   `json:"weight"`
+}
+
 // QuizGradeResult ≡ `components.schemas.QuizGradeResult`.
 //
 // `Score` es `string` porque es una calificación (`NUMERIC(6,2)` en la base). Es el

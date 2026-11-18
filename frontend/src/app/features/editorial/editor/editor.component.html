@@ -323,7 +323,7 @@
                 avanzar cambia el contenido entero de la región y, sin el aviso, quien usa un
                 lector de pantalla no sabría que está en otra pregunta.
               -->
-              <div class="fc-quiz__paso" formArrayName="questions">
+              <div class="fc-quiz__paso">
                 <div class="fc-quiz__paso-cabecera">
                   <p class="fc-quiz__progreso" role="status">
                     Pregunta {{ paso() + 1 }} de {{ questions.length }}
@@ -336,7 +336,7 @@
                   ></fc-progress-bar>
                 </div>
 
-                <fieldset class="fc-editor__question" [formGroupName]="paso()">
+                <fieldset class="fc-editor__question" [formGroup]="preguntaActual()">
                   <legend class="fc-editor__legend">Pregunta {{ paso() + 1 }}</legend>
 
                   <!-- La pregunta es el título del paso: el enunciado se escribe en el campo

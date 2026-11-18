@@ -12,7 +12,7 @@ import type { Count } from '../common/counts';
 import { format, parseScore } from '../common/decimal-str';
 import { invalidArgument, notFound } from '../common/errors';
 
-import type { Quiz, QuestionInput, UpsertQuizInput } from './quizzes.repository';
+import type { EditorialQuiz, Quiz, QuestionInput, UpsertQuizInput } from './quizzes.repository';
 import { QuizzesRepository } from './quizzes.repository';
 
 /** Un UUID canónico en cualquiera de sus versiones. */
@@ -42,6 +42,29 @@ export class QuizzesService {
     const quiz = await this.repository.findQuiz(quizId);
     if (quiz === null) {
       throw notFound(`no existe el cuestionario ${quizId}`);
+    }
+    return quiz;
+  }
+
+  /**
+   * El cuestionario de un artículo, para EDITARLO (FR-009).
+   *
+   * Es la lectura que faltaba: sin ella, reabrir un borrador con cuestionario dejaba el
+   * formulario vacío y el autor volvía a escribirlo — o guardaba, creando un segundo
+   * cuestionario para el mismo artículo. Por eso también vive aquí la comprobación de
+   * «este artículo ya tiene cuestionario», que antes no tenía dónde aparecer.
+   *
+   * @throws {DomainError} `invalid_argument` si el id no es un UUID, `not_found` si el
+   *   artículo no existe o no tiene cuestionario.
+   */
+  public async getEditorialQuiz(articleId: string): Promise<EditorialQuiz> {
+    if (!UUID.test(articleId)) {
+      throw invalidArgument(`article_id no es un UUID: ${JSON.stringify(articleId)}`);
+    }
+
+    const quiz = await this.repository.findEditorialQuizByArticle(articleId);
+    if (quiz === null) {
+      throw notFound(`el artículo ${articleId} no tiene cuestionario`);
     }
     return quiz;
   }

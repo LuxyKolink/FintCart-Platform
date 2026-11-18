@@ -248,6 +248,10 @@ func (h *Handler) Routes(deps Deps) http.Handler {
 			// SOLO coordinador porque un editor también necesita ver sus propios
 			// borradores.
 			r.Get("/editorial/versions", h.ListVersions)
+			// El cuestionario ya guardado de un artículo (FR-009). Ruta de AUTOR, no de
+			// lector: devuelve las respuestas correctas, que es lo que hace falta para
+			// corregirlo. Va en el grupo de editores y no en el público por el mismo motivo.
+			r.Get("/editorial/articles/{articleId}/quiz", h.GetArticleQuiz)
 			r.Post("/editorial/quizzes", h.CreateQuiz)
 			r.Put("/editorial/quizzes/{quizId}", h.UpdateQuiz)
 		})

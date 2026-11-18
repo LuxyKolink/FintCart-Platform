@@ -120,6 +120,34 @@ components:
         # artículo está en borrador. AUSENTE si el artículo no tiene portada; el cliente
         # debe tratar la ausencia como «sin miniatura», no como un dato que falta.
         cover_image_id: { type: string, description: 'SHA-256 hexadecimal (64) de la portada del ARTÍCULO; ausente si no hay.' }
+    # Cuestionario tal como lo ve quien lo EDITA (FR-009). Es un esquema aparte del de
+    # lectura pública por `correct_key`: el que se sirve al alumno no puede expresar una
+    # respuesta correcta, así que publicarla exige cambiar de esquema, no añadir un campo.
+    EditorialQuiz:
+      type: object
+      properties:
+        quiz_id: { type: string, format: uuid }
+        article_id: { type: string, format: uuid }
+        title: { type: string }
+        pass_threshold: { $ref: '#/components/schemas/DecimalString' }
+        questions_to_serve: { type: integer, minimum: 1 }
+        questions:
+          type: array
+          items: { $ref: '#/components/schemas/EditorialQuestion' }
+    EditorialQuestion:
+      type: object
+      properties:
+        prompt: { type: string }
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              text: { type: string }
+        # Clave de la opción correcta dentro de `options` («a», «b», …).
+        correct_key: { type: string }
+        weight: { $ref: '#/components/schemas/DecimalString' }
     QuizGradeResult:
       type: object
       properties:
@@ -423,8 +451,37 @@ paths:
   /editorial/quizzes:
     post:
       summary: Crear un cuestionario para un artículo (FR-009, rol editor)
+      description: >
+        Un artículo tiene UN cuestionario: el índice único `quizzes (article_id)` lo
+        impone. Si el artículo ya tiene uno, responde `409` — hay que actualizarlo con
+        `PUT /editorial/quizzes/{quizId}`, no crear otro. Para saber cuál es el existente,
+        `GET /editorial/articles/{articleId}/quiz`.
       responses:
         '201': { description: Cuestionario creado }
+        '409': { description: El artículo ya tiene un cuestionario }
+  /editorial/articles/{articleId}/quiz:
+    get:
+      summary: Cuestionario de un artículo para EDITARLO (FR-009, rol editor)
+      description: >
+        Lectura de autor: incluye `correct_key` de cada pregunta, porque sin las
+        soluciones la pantalla de edición no puede marcar cuál es la buena y el siguiente
+        guardado habría creado un cuestionario nuevo (el defecto que este camino cierra).
+
+        Se busca por ARTÍCULO y no por cuestionario a propósito: quien reabre un borrador
+        no conoce el `quiz_id`, que no viaja ni en la versión ni en el catálogo.
+
+        `404` tanto si el artículo no existe como si no tiene cuestionario: para el editor
+        es la misma situación —un formulario vacío— y distinguirlas no cambiaría nada de lo
+        que puede escribir.
+      parameters:
+        - { name: articleId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cuestionario del artículo, con sus respuestas correctas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditorialQuiz' }
+        '404': { description: El artículo no existe o no tiene cuestionario }
   /editorial/quizzes/{quizId}:
     put:
       summary: Reemplazar completo un cuestionario existente y sus preguntas (FR-009)
