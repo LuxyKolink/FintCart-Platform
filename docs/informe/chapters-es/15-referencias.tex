@@ -1,0 +1,20 @@
+% TRANSLATION UNIT: translate this file only.
+% ===========================================================================
+%  15 — Referencias
+%  El título de \section es el nombre canónico del capítulo y no se traduce.
+% ===========================================================================
+
+\section{Referencias}
+
+% ENTREGADO: '\nocite{*}' se retiró el 2026-11-02, cuando los dieciséis capítulos tuvieron
+% prosa y por tanto citas reales. Mientras duró el borrador imprimía las 46 entradas del
+% '.bib' aunque el texto no citara ninguna, y una bibliografía que lista obras que nadie
+% cita es relleno: el lector no puede distinguir lo que se leyó de lo que se acumuló.
+%
+% La lista completa de las 46 —con su veredicto de acceso— sigue viva en
+% 'refs/fuentes-acceso.md', que es donde debe estar: como registro de procedencia, no como
+% decoración al final del documento. Aquí se imprime lo que el texto cita, y nada más.
+
+% Imprime la bibliografía de refs/referencias.bib (APA 7 vía biblatex).
+% heading=none evita un segundo encabezado «Referencias» bajo el título de la sección.
+\printbibliography[heading=none]
