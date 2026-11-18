@@ -142,23 +142,40 @@ const loadGlossary = () => {
 const deaccent = (s) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-const containsTerm = (text, term) => {
+// El plural español no es una «s» final: `migración` → `migraciones`, y en una
+// frase nominal el plural puede caer en la primera palabra (`definición semilla`
+// → `definiciones semilla`). Sin esto, una traducción correcta se reporta como
+// término ausente y el verificador acusa a quien tradujo bien.
+const pluralTail = (lang) => (lang === 'es' ? '(?:e?s)?' : 's?');
+
+const containsTerm = (text, term, lang = 'en') => {
   const base = term.replace(/[*_`]/g, '').split(/[/(]/)[0].trim();
   const words = base.split(/\s+/).map((w) => escapeRe(w));
-  const re = new RegExp(`(?<![a-záéíóúñ])${words.join('[\\s-]+')}s?(?![a-záéíóúñ])`, 'i');
+  const tail = pluralTail(lang);
+  const re = new RegExp(
+    `(?<![a-záéíóúñ])${words.join(`${tail}[\\s-]+`)}${tail}(?![a-záéíóúñ])`,
+    'i',
+  );
   return re.test(text);
 };
 
+// Un nombre de fichero no es un uso del concepto: `design-debt.mjs` dentro de
+// \fcpath no pide «deuda de diseño» en la traducción.
+const stripCode = (t) =>
+  t
+    .replace(/\\(?:fcpath|code)\{((?:[^{}]|\{[^{}]*\})*)\}/g, ' ')
+    .replace(/\\verb\*?([^a-zA-Z\s])([\s\S]*?)\1/g, ' ');
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const glossaryViolations = (enText, esText) => {
+const glossaryViolations = (enText, esText, pairs = loadGlossary()) => {
   const out = [];
-  const plainEn = withoutMath(enText).replace(/\\[a-zA-Z]+\*?/g, ' ');
-  const plainEs = deaccent(withoutMath(esText).replace(/\\[a-zA-Z]+\*?/g, ' '));
-  for (const { en, es } of loadGlossary()) {
-    if (!containsTerm(plainEn, en)) continue;
+  const plainEn = stripCode(withoutMath(enText)).replace(/\\[a-zA-Z]+\*?/g, ' ');
+  const plainEs = deaccent(stripCode(withoutMath(esText)).replace(/\\[a-zA-Z]+\*?/g, ' '));
+  for (const { en, es } of pairs) {
+    if (!containsTerm(plainEn, en, 'en')) continue;
     const alternatives = es.split(/[;/]/).map((s) => s.trim()).filter(Boolean);
-    if (!alternatives.some((alt) => containsTerm(plainEs, deaccent(alt)))) {
+    if (!alternatives.some((alt) => containsTerm(plainEs, deaccent(alt), 'es'))) {
       out.push(`${en} → se esperaba «${es}»`);
     }
   }
@@ -250,6 +267,26 @@ We measured $x^3$ in Figure~\ref{fig:b} and ran frontend/src.
 El cuestionario puntúa 65,01 \% sobre 1.472 intentos, véase \code{design-debt.mjs}.
 `;
 
+// El glosario se prueba con su propia lista, no con la real: así el selftest no se
+// rompe cuando alguien añade una fila. Los dos casos que aquí se fijan son los que
+// el primer capítulo tradujo encontró en el verificador, no en el texto.
+const GLOSARIO_PRUEBA = [
+  { en: 'migration', es: 'migración' },
+  { en: 'design debt', es: 'deuda de diseño' },
+  { en: 'seed definition', es: 'definición semilla' },
+  { en: 'student', es: 'estudiante' },
+];
+const SELFTEST_GL_EN = String.raw`Two migrations, ten seed definitions, a student and \code{design-debt.mjs}.
+`;
+// Pasa: el plural español (`migraciones`) y el fichero dentro de \code, que no es
+// un uso del concepto.
+const SELFTEST_GL_ES_OK = String.raw`Dos migraciones, diez definiciones semilla, un estudiante y \code{design-debt.mjs}.
+`;
+// Falla por dos: `definiciones base` pierde el término y `usuario` no es `estudiante`.
+// El singular `migración` no falla, que es la tolerancia que acaba de añadirse.
+const SELFTEST_GL_ES_BAD = String.raw`Dos migración, diez definiciones base, un usuario y \code{design-debt.mjs}.
+`;
+
 const selftest = () => {
   const ok = compare(SELFTEST_EN, SELFTEST_ES_OK, { glossary: false });
   const bad = compare(SELFTEST_EN, SELFTEST_ES_BAD, { glossary: false });
@@ -258,11 +295,18 @@ const selftest = () => {
   for (const needle of ['claves \\cite/\\ref/\\label', 'matemáticas distintas', 'fcpath', 'números ausentes', 'frases que siguen en inglés']) {
     if (!bad.some((b) => b.includes(needle))) fails.push(`el par roto no detectó «${needle}»`);
   }
+  const glOk = glossaryViolations(SELFTEST_GL_EN, SELFTEST_GL_ES_OK, GLOSARIO_PRUEBA);
+  if (glOk.length) fails.push(`el glosario rechazó un plural y un fichero: ${glOk.join(' | ')}`);
+  const glBad = glossaryViolations(SELFTEST_GL_EN, SELFTEST_GL_ES_BAD, GLOSARIO_PRUEBA);
+  if (glBad.length !== 2) fails.push(`el glosario no señaló los dos singulares: ${glBad.join(' | ') || 'ninguno'}`);
   if (fails.length) {
     for (const f of fails) console.log(`SELFTEST FALLA ${f}`);
     return 1;
   }
-  console.log('SELFTEST OK — el par correcto pasa y el roto falla por las cinco razones previstas');
+  console.log(
+    'SELFTEST OK — el par correcto pasa, el roto falla por las cinco razones previstas, y el\n' +
+      'glosario acepta el plural y el nombre de fichero sin aceptar el término perdido',
+  );
   return 0;
 };
 

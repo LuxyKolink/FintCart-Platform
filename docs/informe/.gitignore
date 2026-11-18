@@ -10,6 +10,7 @@
 *.fdb_latexmk
 *.synctex.gz
 main.pdf
+main-es.pdf
 
 # Additional aux files (lists, bibliography log, etc.)
 *.blg
