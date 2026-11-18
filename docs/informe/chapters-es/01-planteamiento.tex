@@ -1,0 +1,206 @@
+% TRANSLATION UNIT: translate this file only.
+% ===========================================================================
+%  01 — Planteamiento del problema
+%  El título de \section es el nombre canónico del capítulo y no se traduce;
+%  el cuerpo, sí.
+% ===========================================================================
+
+\section{Planteamiento del problema}
+
+% HECHO: Planteamiento escrito en inglés y traducido. El problema se enuncia como
+% una condición medida (Banco de la República, febrero de 2024: 16,4 % acierta
+% las tres preguntas básicas), se estrecha después a lo que un proyecto de
+% software puede atender y a lo que no afirma, la pregunta de investigación se
+% enuncia una vez, y la arquitectura se justifica desde la forma del problema y
+% no desde la moda. El árbol de causas y efectos es la
+% figura~\ref{fig:arbol-causas-efectos}. No queda ningún \todo; ninguna
+% afirmación excede la evidencia inventariada abajo.
+
+% ---------------------------------------------------------------------------
+% INVENTARIO DE AFIRMACIONES — cada afirmación en prosa está listada aquí con su
+% evidencia. La prosa de abajo hace solo estas afirmaciones.
+% ---------------------------------------------------------------------------
+% EVIDENCIA: el 16,4 % de los colombianos acierta las tres preguntas básicas
+%   (interés compuesto, inflación, diversificación del riesgo) → resumen de
+%   banrep2024financial, leído en la página del registro de banrep.gov.co; el PDF
+%   completo se sirve mediante un botón accionado por script, sin URL al fichero
+%   (fuentes-acceso.md:85). La fecha 2024-02-29 y el marco de «entorno de
+%   inflación alta» son el registro de publicación.
+% EVIDENCIA: las cinco causas y los cinco efectos del árbol son síntesis del
+%   propio autor, expuestas en la propuesta → docs/anteproyecto/situacion-problema.md,
+%   docs/anteproyecto/justificacion.md y la fuente de la figura
+%   docs/informe/figures/fig-arbol-causas-efectos.dot.
+% EVIDENCIA: lo que la plataforma no afirma (ningún efecto causal sobre el 16,4 %,
+%   ningún experimento controlado de resultados de aprendizaje, ningún cambio de
+%   comportamiento) y lo que sí afirma (enseñar, practicar, mantener, en español y
+%   en contexto colombiano) → docs/anteproyecto/alcance.md y una evaluación de un
+%   artefacto, no de un ensayo pedagógico (docs/informe/04-instrumentos-validacion.md).
+% EVIDENCIA: el contenido cambia a un ritmo distinto del código que lo sirve;
+%   FR-007/FR-008/FR-013 exigen redacción, revisión, publicación y versionado →
+%   specs/001-fintcart-platform/spec.md:136-152.
+% EVIDENCIA: el dinero y las tasas no pueden ser nunca coma flotante; FR-028 es el
+%   requisito de precisión arbitraria no negociable y FR-019/FR-021 atan a él las
+%   calculadoras → specs/001-fintcart-platform/spec.md:177-191 (FR-019/FR-021), :191 (FR-028).
+% EVIDENCIA: las partes evolucionan de forma independiente porque cada dominio es
+%   un servicio separado con su propia base de datos; la consistencia entre
+%   servicios, solo por saga → .specify/memory/constitution.md:76,89,120,136
+%   (reiterado como requisitos en el capítulo 06).
+
+% ---------------------------------------------------------------------------
+% CUERPO
+% ---------------------------------------------------------------------------
+
+La alfabetización financiera es un déficit medible, no una preocupación difusa.
+El instrumento más difundido hace tres preguntas ---sobre interés compuesto,
+inflación y diversificación del riesgo--- y solo se cuenta como financieramente
+alfabetizada a una persona que acierte las tres. En Colombia, la medición
+nacional más reciente del Banco de la República, publicada en febrero de 2024 y
+enmarcada explícitamente en un entorno de inflación alta, informa que el
+16,4 \% de la población supera ese umbral \parencite{banrep2024financial}. La
+cifra y su fecha se leen de la página de registro público de la publicación; el
+PDF completo solo se sirve mediante un botón accionado por script, sin URL
+directa al fichero, así que este capítulo usa la medición reportada y no
+construye ningún argumento sobre el cuerpo del informe. Leído sin adornos, el
+número dice que menos de uno de cada seis colombianos maneja correctamente las
+tres operaciones sobre las que descansa casi toda decisión financiera ordinaria:
+la capitalización del interés, la erosión del poder adquisitivo y la
+diversificación del riesgo. La carencia no es cuestión de temperamento ni de
+gusto; es una medición de lo que una población puede y no puede hacer con el
+dinero, y es la condición a la que este proyecto responde. Importa también que
+la medición exista: un problema que se cuenta se puede atender
+deliberadamente, y el conteo convierte una intuición amplia ---que mucha gente
+maneja mal el dinero--- en un hecho concreto y verificable sobre una población.
+
+Detrás de ese número hay causas y efectos que conviene dibujar antes de
+discutirlos, porque el dibujo mantiene el argumento honesto sobre qué es causa,
+qué es problema y qué es consecuencia. La figura~\ref{fig:arbol-causas-efectos}
+los ordena como un árbol: cinco causas a la izquierda, cinco efectos a la
+derecha y la condición medida en el centro. Las causas son que los conceptos
+financieros no se enseñan en primer lugar (inflación, tasas, interés); que la
+enseñanza se queda en lo teórico, sin práctica ni simulación; que los hábitos
+se forman por imitación y no por decisión; que las herramientas disponibles
+están en inglés o son ajenas al contexto colombiano; y que el contenido se
+actualiza solo en papel. Cada causa nombra una palanca que una plataforma
+digital puede en principio accionar: puede enseñar los conceptos, hacer
+inmediata la práctica, ofrecer un lugar donde ensayar decisiones, hablar la
+lengua y la moneda del usuario y mantener su material al día. El árbol es el
+diagnóstico de la propia propuesta, dibujado en un solo sitio, y se reproduce
+aquí porque el documento que sigue apunta al lado izquierdo del árbol ---las
+causas--- y no al derecho, que ningún software puede deshacer por sí solo. Los
+efectos son el espejo de esas causas en la vida de las personas: decisiones de
+crédito y de ahorro que empobrecen en lugar de construir; ingreso real
+erosionado por una inflación que no se entiende; ausencia de planeación para la
+jubilación y para el riesgo; una brecha que se ensancha entre quienes dominan
+las finanzas y quienes no; y dependencia de terceros para las decisiones
+económicas cotidianas. En el centro está el problema mismo: baja alfabetización
+financiera en la población colombiana, 16,4 \% con conocimientos básicos.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig-arbol-causas-efectos.png}
+  \caption{Árbol de causas y efectos del problema.}
+  \label{fig:arbol-causas-efectos}
+\end{figure}
+
+El árbol es el problema entero, y es más grande que cualquier artefacto. La
+alfabetización financiera es un resultado social de largo plazo moldeado por la
+escuela, los hogares, la regulación y el acceso a la financiación formal;
+ninguna plataforma, por bien hecha que esté, puede subir el 16,4 \% por sí sola,
+y este proyecto no afirma que lo hará. Tres negativas delimitan la afirmación.
+El proyecto no afirma que subirá la alfabetización medida de Colombia, porque
+eso exigiría una evaluación de resultados de aprendizaje en una población
+controlada, que esta tesis no realiza. No afirma que cambiará el comportamiento
+financiero, afirmación que reclamaría datos de comportamiento que el proyecto ni
+recoge ni evalúa. Y no afirma que reemplazará el asesoramiento financiero ni que
+decidirá en nombre de sus estudiantes: las calculadoras calculan y la decisión
+sigue siendo del estudiante. Lo que sí afirma es más estrecho y, por eso mismo,
+defendible: la construcción del instrumento a través del cual se puede entregar
+y mantener al día una educación financiera precisa, contextualizada e
+interactiva en el contexto colombiano. En concreto, la plataforma acomete cuatro
+cosas y no más: enseña conceptos financieros mediante artículos legibles y
+revisados; permite al estudiante practicar lo que esos artículos explican,
+ejecutando calculadoras sobre cifras realistas en pesos colombianos; mantiene
+ese material al día mediante un flujo de publicación en el que un editor escribe
+y un coordinador editorial aprueba; y hace todo esto en español y en el contexto
+monetario colombiano, de modo que ni la lengua ni la moneda se interpongan entre
+el estudiante y el concepto. La porción del problema que el software puede
+atender de verdad es la disponibilidad y el mantenimiento de buen material ---las
+causas de la izquierda del árbol, que tienen que ver con contenido, práctica,
+lengua y frescura---, no el resultado social de la derecha.
+
+De ese estrechamiento se sigue la pregunta de investigación, y se enuncia aquí
+una sola vez, completa: cómo construir una plataforma de educación financiera
+sobre una arquitectura de microservicios que sostenga el aprendizaje, la
+práctica y el mantenimiento del contenido en el contexto colombiano. La
+arquitectura se nombra en la pregunta a propósito: no es un añadido del problema
+sino parte de su forma, porque las tres tareas recién enumeradas ---enseñar,
+practicar con exactitud y mantener el contenido--- tiran de un solo sistema en
+tres direcciones distintas, y la pregunta indaga cómo una estructura puede
+sostenerlas juntas sin que ninguna degrade a las demás. El resto de este
+documento responde a la pregunta con un artefacto, no con un experimento. La
+respuesta es una plataforma implementada, construida contra una especificación
+escrita y medida con pruebas unitarias, de integración y de extremo a extremo;
+el capítulo 5 registra el método, el 6 los requisitos, los capítulos 7 y 8 la
+arquitectura y el modelo de datos, el 10 la implementación, y los capítulos 11 a
+13 la verificación y los resultados medidos. Lo que el documento
+deliberadamente no contiene es un ensayo de resultados de aprendizaje. Si la
+plataforma mueve el 16,4 \% es una pregunta que el artefacto vuelve respondible,
+no una pregunta que esta tesis responda. Por artefacto se entiende la plataforma
+misma ---sus fuentes, especificaciones, migraciones y pruebas---, que existen y
+se pueden inspeccionar en el repositorio que acompaña a este documento.
+
+La arquitectura se sigue del mismo estrechamiento, y se elige porque el problema
+tiene tres rasgos estructurales que una aplicación única e indivisa sirve mal.
+No son tres justificaciones en busca de una tecnología; son tres restricciones
+que cualquier solución honesta al problema debe respetar, y se corresponden una
+a una con los requisitos del capítulo 6.
+
+Primero, el contenido cambia a un ritmo distinto del código que lo sirve. Un
+artículo no es software: se redacta, se revisa y se retira al ritmo de un
+currículo, mientras que el código que lo renderiza cambia al ritmo de un equipo
+de ingeniería. Los artículos se redactan, se revisan, se publican y se corrigen,
+y cada corrección debe dejar rastro de quién la escribió y quién la aprobó; los
+requisitos que codifican esto ---curación por un editor y un coordinador
+editorial, versionado y flujo de publicación--- son \code{FR-007},
+\code{FR-008} y \code{FR-013} del capítulo 6. El contenido acoplado a su
+despliegue no puede aceptar una corrección sin desplegar todo el sistema, así
+que el problema exige que el contenido sea datos con su propio ciclo de vida,
+servidos por un servicio que se pueda reemplazar sin tocar el resto. Es la
+primera razón por la que la plataforma no es una aplicación única e indivisa.
+
+Segundo, parte de lo que la plataforma calcula tiene que ser exacto, y la
+exactitud es la única propiedad que un entorno de ejecución de propósito general
+regala si nadie lo impide. El dinero y las tasas de interés no son cantidades
+que puedan redondearse por coma flotante binaria: un error de redondeo en una
+proyección de ahorro es una respuesta equivocada vestida de correcta, y en una
+plataforma cuyo propósito entero es enseñar, una respuesta sutilmente equivocada
+es peor que ninguna respuesta. El requisito que lo fija, \code{FR-028}, no es
+negociable, y las calculadoras que ejecuta el estudiante (\code{FR-019},
+\code{FR-021}) lo heredan. Es una exigencia computacional, no estilística, y se
+gana su propio servicio: el servicio simulador, donde se analizan y se evalúan
+las fórmulas, debe construirse de modo que la exactitud no pueda entregarse en
+silencio. Un servicio que debe ser exacto es un servicio que debe estar aislado
+de las partes que solo tienen que ser rápidas.
+
+Tercero, las partes evolucionan de forma independiente porque son dominios
+distintos, con dueños distintos y modos de fallo distintos. El catálogo de
+artículos, la evaluación de fórmulas, la identidad de los estudiantes y la
+entrega de notificaciones cambian por razones distintas y a velocidades
+distintas, y un fallo en uno ---un servidor de correo caído, por ejemplo--- no
+debería poder tumbar la lectura de un artículo. Mantenerlos como servicios
+separados, cada uno con su propia base de datos, es lo que permite corregir una
+parte sin arrastrar las demás, y es lo que la constitución del repositorio
+codifica como no negociable ---una base de datos por servicio, sin acceso
+cruzado entre servicios y consistencia solo mediante el patrón saga, reiterado
+como requisitos en el capítulo 6---. La misma separación es lo que hace el
+sistema mantenible a largo plazo, que es justamente la propiedad que exige la
+quinta causa del árbol: contenido que envejece.
+
+Ninguna de esas tres presiones tiene que ver con la moda. Los microservicios no
+se adoptan aquí porque sean contemporáneos ni porque la industria hable de
+ellos; se adoptan porque un problema cuyo contenido, cuyo cálculo y cuyos
+dominios exigen cada uno una disciplina distinta es precisamente el problema que
+un conjunto de servicios desplegables de forma independiente existe para
+resolver. Los capítulos que siguen convierten este planteamiento en ese sistema,
+y el lector se encontrará cada una de las tres presiones otra vez como requisito
+concreto en el capítulo 6 y como servicio concreto en el capítulo 7.
