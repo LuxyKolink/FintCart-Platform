@@ -1,0 +1,229 @@
+% TRANSLATION UNIT: translate this file only.
+% ===========================================================================
+%  02 — Justificación
+%  El título de \section es el nombre canónico del capítulo y no se traduce;
+%  el cuerpo, sí.
+% ===========================================================================
+
+% HECHO: justificación escrita en inglés y traducida, con cuatro hilos y una
+% sección explícita de negativas. Fuentes: banrep2024financial (solo el resumen;
+% la cifra y la fecha se leen en la página de la institución) y
+% lusardi2019financial (solo la conclusión sobre adaptación al público, ya
+% revisada en el capítulo 04). Ninguna afirmación descansa en una fuente cuyo
+% cuerpo no se haya leído.
+%
+% INVENTARIO DE AFIRMACIONES — cada afirmación en prosa, con su evidencia.
+% EVIDENCIA: el 16,4 % acierta las tres preguntas básicas → resumen de
+%   banrep2024financial, página leída el 2026-10-27; la cifra y la fecha de
+%   publicación (2024-02-29) se ven en la página; el cuerpo del documento de
+%   trabajo NO es recuperable (refs/fuentes-acceso.md:85).
+% EVIDENCIA: diez definiciones semilla, cuatro colombianas → services/simulator/src/domain/
+%   seeds/mod.rs:145-155 (drafts()); colombia.rs:1-3,212,302.
+% EVIDENCIA: 24 % E.A. equivale a 1,809 % mensual, no a 2 % → seeds/colombia.rs:17-19.
+% EVIDENCIA: exención del GMF de 350 UVT leída de @UVT; la tasa 0,004 es literal de
+%   la ley (Estatuto Tributario art. 872) → seeds/colombia.rs:44-56,212-230.
+% EVIDENCIA: CDT pactado en días y cotizado en E.A.; el interés simple sobreestima
+%   el rendimiento → seeds/colombia.rs:23-25,57-62,280-283.
+% EVIDENCIA: el código nativo tomaba la UVT como parámetro por llamada, así que la
+%   calculadora estaba equivocada en silencio cada 1 de enero → seeds/colombia.rs:31-38.
+% EVIDENCIA: financial_indicators: NUMERIC(20,6), DATERANGE, EXCLUDE USING gist
+%   → services/simulator/migrations/20260902121500_financial_indicators.up.sql:1-44.
+% EVIDENCIA: las calculadoras son datos; la versión se publica aparte → migraciones
+%   20260902120000_calculators.up.sql, 20260902130000_calculator_published_version.up.sql.
+% EVIDENCIA: RPC del constructor (Upsert/Validate/Submit/Approve/Reject) →
+%   contracts/proto/fintcart/simulator/v1/simulator.proto:32-54.
+% EVIDENCIA: catálogo de categorías y body_doc versionado → services/learning/
+%   migrations/20260902100000_add_categories.up.sql:13-34.
+% EVIDENCIA: las compensaciones de saga existen y están probadas → services/orchestrator/
+%   internal/server/saga.go, saga_anonymization_test.go, saga_grading_test.go,
+%   saga_registration_test.go.
+% EVIDENCIA: f32/f64 prohibidos como error duro en la CI → .github/workflows/ci.yml
+%   (clippy), reportado en el capítulo 11.
+% EVIDENCIA: la suite de regresión ata las semillas al oráculo nativo → tests/seed_regression.rs.
+% EVIDENCIA: cuatro verbos de desarrollo, cero pasos manuales → dev/build:20-26, dev/up:15-38,
+%   dev/migrate, dev/down; la CI verifica que los tres verbos siguen corriendo sin tocar.
+% EVIDENCIA: ocho servicios, ninguno de los cuales factura → dev/docker-compose.yaml; services/.
+% EVIDENCIA: maquetación probada hasta 360 px → frontend/e2e/visual/*.spec.ts WIDTHS.
+
+\section{Justificación}
+
+Este capítulo expone por qué vale la pena construir la plataforma, para quién y
+sobre qué evidencia. El capítulo~04 establece que la alfabetización financiera es
+baja donde se mide, que la educación mueve el conocimiento con más fiabilidad que
+el comportamiento y que la entrega digital tiene apoyo más firme que la
+gamificación, así que nada de eso se vuelve a argumentar aquí. Lo que queda es más
+estrecho: que este artefacto, construido aquí y ahora, permite a un lector o a una
+institución hacer algo que de otro modo no podría hacer. La propuesta planteó
+cuatro hilos ---relevancia social, implicaciones prácticas, valor teórico y
+conveniencia--- y se toman en ese orden. Cada afirmación se ata a algo que existe
+en el repositorio y no a algo planeado, y el capítulo cierra enumerando lo que el
+trabajo no afirma, porque el límite es parte del argumento.
+
+\subsection{Relevancia social}
+
+El Banco de la República publicó en febrero de 2024 un documento de trabajo sobre
+alfabetización financiera y bienestar financiero en Colombia bajo inflación alta.
+Su resumen informa que el 16,4~\% de los colombianos acierta las tres preguntas
+conocidas como las tres básicas ---interés compuesto, inflación y diversificación
+del riesgo--- \parencite{banrep2024financial}. La cifra y la fecha están en la
+página de la institución; el cuerpo del documento no, porque su PDF se sirve
+mediante un script que el archivo no recuperó. Por eso este capítulo cita el
+número y no el diseño muestral del estudio, y lo dice en lugar de insinuar una
+lectura que no hizo. Dieciséis de cada cien no es un déficit marginal: para cinco
+de cada seis personas la aritmética que hay detrás del costo de un préstamo o del
+rendimiento de un depósito no está disponible, así que la decisión se toma sobre
+el precio y no sobre la tasa.
+
+Ese déficit es el origen de la primera decisión de diseño del proyecto. Una
+aplicación extranjera de finanzas personales se construye en torno a los
+instrumentos de su propio país: una cuenta de retiro con beneficio tributario, una
+hipoteca con impuesto predial en depósito, una calificación crediticia nacional.
+Un lector colombiano no tiene ninguno de esos. Lo que tiene es un crédito de
+consumo cuya tasa la Superintendencia Financiera obliga al prestamista a publicar
+como \emph{efectiva anual} mientras la cuota se liquida a una tasa periódica
+nominal; una cuenta a la que le cobran cuatro pesos por mil en cada retiro, con
+una exención mensual medida en UVT; una UVT que cambia cada enero; y un CDT
+pactado en días pero cotizado en términos efectivos anuales. El simulador trae
+diez definiciones semilla, cuatro de ellas colombianas
+(\fcpath{services/simulator/src/domain/seeds/colombia.rs});
+la tabla~\ref{tab:semillas-co} dice qué calcula cada una y qué mala lectura evita.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Las cuatro definiciones semilla colombianas y la mala lectura que evita cada una.}
+  \label{tab:semillas-co}
+  \begin{tabular}{@{}p{2.5cm}p{5.4cm}p{7.8cm}@{}}
+    \hline
+    Semilla & Qué calcula & El error que evita \\
+    \hline
+    \code{ea_a_mv} & La tasa periódica nominal implícita en una tasa efectiva
+    anual. & Dividir un 24~\% E.A. entre doce y cotizar 2~\% mensual, cuando
+    la tasa mensual equivalente es 1,809~\%. \\
+    \code{mv_a_ea} & La tasa efectiva anual implícita en una tasa periódica
+    nominal, para poder comparar dos ofertas. & Tratar una cotización mensual y
+    una anual como si fueran la misma unidad. \\
+    \code{gmf} & El gravamen de cuatro por mil sobre un movimiento, neto de la
+    exención mensual de 350 UVT, con la UVT leída del indicador \code{@UVT}. & Un
+    saldo proyectado como si los retiros fueran gratis, y una exención calculada
+    con la UVT del año pasado. \\
+    \code{cdt_dias} & El rendimiento de un CDT pactado a un plazo en días, a una
+    tasa efectiva anual, con retención en la fuente. & \code{capital * tasa *
+    dias / 365}, que es interés simple y sobreestima el rendimiento de un plazo
+    largo. \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Leída en conjunto, la tabla hace el argumento que una traducción no puede hacer:
+una interfaz localizada traduce las etiquetas, no la aritmética. Ninguna
+herramienta extranjera calcula el gravamen de cuatro por mil, porque ninguna
+autoridad tributaria extranjera lo impone, y ninguna mide una exención en una
+unidad que se republica cada año. El par de convenciones de tasa es el caso más
+filoso: una misma institución describe el mismo préstamo en dos unidades, y la
+conversión es justamente el concepto que al estudiante le falta. Es la lección de
+diseño de que los programas deben adaptarse a un público identificado
+\parencite{lusardi2019financial}, aplicada al instrumento y no al mensaje. La
+plataforma además no cobra nada, y la topología es la evidencia: ocho servicios,
+ninguno de los cuales factura ni hace publicidad. El acceso es un navegador y una
+interfaz en español, y la maquetación está probada hasta 360~px, así que cabe en
+el teléfono que un estudiante lleva encima. Eso es una afirmación sobre el
+alcance, no sobre los resultados.
+
+\subsection{Implicaciones prácticas}
+
+El segundo hilo es lo que una institución puede hacer con el artefacto; cada
+capacidad reemplaza un cuello de botella distinto. Primero, publicar contenido
+curado sin un despliegue. El feature 002 reemplazó la categoría de texto libre y
+el cuerpo en texto plano por un catálogo gestionado de categorías y un documento
+de bloques versionado
+(\fcpath{services/learning/migrations/20260902100000_add_categories.up.sql}), con
+editores redactando y un coordinador editorial publicando, de modo que un artículo
+lo revisa y lo publica quien responde por él y no hace falta un despliegue para
+corregir un párrafo.
+
+Segundo, añadir una calculadora sin desplegar. Una calculadora es dato: una fila
+de identidad más una versión inmutable de la definición, creada en la superficie
+del constructor, validada antes de guardarse, enviada a revisión y aprobada por el
+coordinador editorial (\code{simulator.proto:32-54}). Una fórmula nueva entra al
+catálogo como una fila que pasó la misma validación que todas las demás, no como
+una entrega que pasó una revisión de código. Las definiciones semilla están
+escritas en ese lenguaje y las analiza ese validador, así que las calculadoras
+incorporadas no quedan exentas de las comprobaciones que imponen a los usuarios.
+
+Tercero, mantener los indicadores anuales al día con vigencias. La UVT y el salario
+mínimo se republican cada año, y la implementación anterior tomaba la UVT como un
+parámetro que suministraba quien llamaba, lo que dejaba la calculadora equivocada
+en silencio desde el 1 de enero en adelante cuando quien llamaba no la había
+actualizado. Ahora los indicadores viven en \code{financial_indicators} con valores
+\code{NUMERIC(20,6)} y una vigencia \code{DATERANGE}, y una restricción de
+exclusión de la base de datos prohíbe periodos solapados para el mismo indicador
+(\fcpath{20260902121500_financial_indicators.up.sql:44}). Como cada simulación
+guardada conserva los valores de indicador que usó, una corrida de 2026 se puede
+seguir explicando en 2029: la versión de la definición y los valores son
+recuperables. Para una institución, esa es la diferencia entre un número que
+publicó y un número que puede defender.
+
+\subsection{Valor teórico}
+
+La contribución teórica es pequeña, e inflarla sería la deshonestidad más fácil
+que hay aquí. El proyecto no propone ninguna teoría del aprendizaje, no afirma que
+los microservicios enseñen mejor y no añade nada a la evidencia de que la
+gamificación motiva. Lo que demuestra es más estrecho: que las restricciones que
+normalmente justifica la regulación bancaria ---aritmética decimal exacta, una base
+de datos por servicio, compensación en lugar de transacciones distribuidas--- se
+trasladan a un producto educativo sin que el producto se vuelva un banco, y que
+esas restricciones son lo que hace confiables sus números y no lo que cuestan.
+
+Los valores monetarios son \code{rust_decimal} en cada capa, y el trabajo de
+integración continua que corre \code{clippy} convierte el uso de \code{f32} o
+\code{f64} en un error duro y no en un comentario de revisión. La propiedad del
+dato es una frontera de esquema, no una convención: el simulador no sabe nada de
+artículos y el servicio de aprendizaje no sabe nada de tasas. Las operaciones que
+cruzan servicios se compensan en lugar de suponerse atómicas, y las
+compensaciones tienen sus propias pruebas para registro, calificación y
+anonimización (\fcpath{services/orchestrator/internal/server/}). El beneficio no es
+decorativo: un estudiante que ve una cifra redondeada aprende una regla que
+fallará en la caja, y existe una suite de regresión de semillas para que ninguna
+edición futura pueda mover en silencio un resultado ya publicado
+(\fcpath{services/simulator/tests/seed_regression.rs}). El rigor de ingeniería es
+aquí disciplina ordinaria aplicada donde el público no puede comprobar la
+aritmética por sí mismo.
+
+\subsection{Conveniencia y practicidad}
+
+La plataforma se reproduce a partir de cuatro verbos y un entorno de contenedores.
+\code{dev/build} construye las imágenes e imprime la orden siguiente, \code{dev/up}
+levanta la topología y espera los chequeos de salud, \code{dev/migrate} aplica
+cada migración y \code{dev/down} la retira. Ningún paso manual los separa, y esa
+afirmación está probada: un trabajo de integración continua corre los verbos para
+confirmar que el flujo documentado no se ha desviado de los scripts. Un lector que
+quiera comprobar una cifra de este informe puede levantar el mismo stack, correr
+la suite que la produjo y discrepar del resultado.
+
+El software también es medible desde fuera. Las suites de verificación, el perfil
+de carga, las sondas visuales en cinco anchos y las aserciones de accesibilidad se
+describen en el capítulo~11 con detalle suficiente para volver a correrlas; los
+instrumentos con sujetos humanos ---consentimiento informado, encuesta de
+percepción y una sesión moderada con la Escala de Usabilidad del Sistema--- existen
+como paquete cerrado y no como promesa. Un lector, por tanto, no tiene que confiar
+en la impresión del autor sobre una pantalla, y el autor no tiene que defender una
+impresión que una herramienta podría haber zanjado.
+
+\subsection{Lo que este trabajo no afirma}
+
+El último movimiento es la resta. Esta plataforma no reemplaza la educación
+financiera formal, y nada en los capítulos anteriores sugiere que una aplicación de
+navegador pueda hacer lo que hacen un currículo, un docente y el tiempo. No asesora
+a nadie sobre su dinero: no recomienda ningún producto, no clasifica ninguna opción
+y no le dice a ningún estudiante qué hacer con su salario. Una plataforma que
+simula no es una plataforma que recomienda. Calcula las consecuencias de los
+supuestos que el estudiante aporta, muestra la aritmética y se detiene, porque los
+supuestos son de la persona y la responsabilidad de la decisión no se transfiere
+con el resultado. Tampoco afirma que moverá el comportamiento: el capítulo~04
+reportó que la educación financiera mejora el conocimiento con más fiabilidad que
+el comportamiento, y este capítulo no eleva ese hallazgo a promesa sobre los
+hábitos. No reclama nada sobre las tasas nacionales de alfabetización, ni que un
+estudiante que la use esté mejor que uno que no. Ofrece diez calculadoras, cuatro
+de ellas calibradas localmente, una manera de publicarlas y actualizarlas sin un
+despliegue, y un stack que un lector puede reconstruir y volver a medir. Es poco lo
+que hay que defender, y es lo que la evidencia sostiene.
