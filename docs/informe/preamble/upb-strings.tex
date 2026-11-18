@@ -28,6 +28,14 @@
 % ---- Front matter headings / lists -----------------------------------------
 \newcommand{\fcContenido}{Contenido}
 \newcommand{\fcListaTablas}{Lista de tablas}
+
+% Babel en español llama «Cuadro» a los flotantes de tabla, y la prosa del informe
+% dice «tabla». Se alinea el rótulo con la prosa y con el título de la lista.
+% Solo surte efecto cuando el documento se compone en español (main-es.tex).
+\addto\captionsspanish{%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\listtablename}{Lista de tablas}%
+}
 \newcommand{\fcListaFiguras}{Lista de figuras}
 
 % ---- Resumen (Spanish) -----------------------------------------------------

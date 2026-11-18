@@ -61,5 +61,5 @@
 | frontend | frontend | Se queda. |
 | script | script | Se queda: un guion no es un script de shell. |
 | linter | linter | Se queda. |
-| build | compilación; construcción | Como sustantivo, «compilación» cuando nombra la orden (`npm run build`); «construcción» cuando nombra el trabajo de construir el sistema. «Compilar» como verbo. |
+| `build` | compilación; construcción | Como sustantivo, «compilación» cuando nombra la orden (`npm run build`); «construcción» cuando nombra el trabajo de construir el sistema. «Compilar» como verbo. No se comprueba automáticamente: en prosa «build» también es verbo y la barrera acusaría a «builds the images». |
 | benchmark | referencia de rendimiento | No «benchmark» en prosa. |
