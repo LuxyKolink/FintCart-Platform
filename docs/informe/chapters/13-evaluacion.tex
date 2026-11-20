@@ -10,7 +10,7 @@
 % only a participant can fill; nothing in this chapter is estimated.
 
 % EVIDENCE INVENTORY (every number maps to an artifact):
-% EVIDENCE: 329 unit tests in 45 spec files, coverage 79.34 / 62.71 / 75.32 / 79.18 →
+% EVIDENCE: 331 unit tests in 45 spec files, coverage 79.01 / 62.31 / 74.89 / 78.91 →
 %   frontend `npm test` (Karma), 2026-11-10; tables tab:unit-coverage and tab:e2e of chapter 11.
 % EVIDENCE: 61 Playwright specs, all passing, at five widths →
 %   chapter 11, section "End-to-end tests".
@@ -74,7 +74,7 @@ names the artifact, so that the verdict can be re-derived rather than believed.
     \hline
     Property & Instrument & Result & Evidence \\
     \hline
-    Behavior matches specification & Karma unit suite; 61 Playwright specs & 329 of 329; 61
+    Behavior matches specification & Karma unit suite; 61 Playwright specs & 331 of 331; 61
     passing, zero skips & Tables~\ref{tab:unit-coverage} and~\ref{tab:e2e} \\
     Formula exactness after reseeding & Seed regression against the retired native code & 28
     test functions, no divergence & \fcpath{seed_regression.rs} \\
@@ -97,8 +97,8 @@ names the artifact, so that the verdict can be re-derived rather than believed.
 
 The behavioural evidence is the ordinary kind and needs only one remark: it is
 large enough to be a regression net rather than a demonstration. Three hundred and
-twenty-six unit tests across forty-five spec files, with coverage at 79.34~\% of
-statements and 62.71~\% of branches, plus sixty-one end-to-end specs that drive a
+thirty-one unit tests across forty-five spec files, with coverage at 79.01~\% of
+statements and 62.31~\% of branches, plus sixty-one end-to-end specs that drive a
 real stack — gateway, services, mail — rather than a frontend-only server. The one
 spec that does not pass is not red: it skips itself when the fixture article
 carries no quiz, and the chapter~11 table declares it rather than counting it as

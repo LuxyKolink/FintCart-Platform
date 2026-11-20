@@ -50,7 +50,7 @@
 %   specs/002-calculator-builder-content-admin/success-criteria.md:301-312.
 % EVIDENCE: 12 of 14 SC-013…SC-026 meet; 2 not claimed →
 %   specs/002-calculator-builder-content-admin/success-criteria.md:313-315.
-% EVIDENCE: 20 e2e spec files; 45 frontend unit spec files (329 test cases) →
+% EVIDENCE: 20 e2e spec files; 45 frontend unit spec files (331 test cases) →
 %   find frontend/e2e -name '*.spec.ts'; find frontend/src -name '*.spec.ts'.
 % EVIDENCE: CI enforces the non-negotiables (buf breaking, golangci float ban,
 %   clippy f32/f64 ban, npm lint number ban) → .github/workflows/ci.yml.
@@ -479,7 +479,7 @@ so that a reader can open the artifact and reproduce the verdict.
     \code{a11y.spec.ts}, \fcpath{offline-assets.spec.ts}, \fcpath{zoom-200.spec.ts}, and the six
     \fcpath{visual/*.spec.ts} files & Keyboard, labels, contrast, no external assets, zoom, and
     kit parity across 19 screens & FR-083--FR-097, FR-118--FR-120; SC-026--SC-033, SC-038 \\
-    \fcpath{frontend/src/**/*.spec.ts} (45 files, 329 test cases) & Unit-level behavior, including
+    \fcpath{frontend/src/**/*.spec.ts} (45 files, 331 test cases) & Unit-level behavior, including
     decimal formatting in \fcpath{result-format.spec.ts} and \fcpath{format-decimal.spec.ts} &
     FR-028, FR-109; SC-035 \\
     \fcpath{services/simulator/tests/seed_regression.rs} & Ten seeds reproduce the retired native

@@ -6,8 +6,8 @@
 % ===========================================================================
 
 % EVIDENCE INVENTORY (every number below maps to a real artifact):
-% EVIDENCE: 329/329 unit tests passing → frontend `npm test` (Karma/ChromeHeadless); CI job "TS — frontend" runs `npm test` (.github/workflows/ci.yml).
-% EVIDENCE: coverage 79.34 % statements (1,836/2,314), 62.71 % branches (587/936), 75.32 % functions (528/701), 79.18 % lines (1,761/2,224) → Karma coverage report, frontend, measured 2026-11-17 with CHROME_BIN pointing at Playwright's Chromium.
+% EVIDENCE: 331/331 unit tests passing → frontend `npm test` (Karma/ChromeHeadless); CI job "TS — frontend" runs `npm test` (.github/workflows/ci.yml).
+% EVIDENCE: coverage 79.01 % statements (1,856/2,349), 62.31 % branches (597/958), 74.89 % functions (537/717), 78.91 % lines (1,781/2,257) → Karma coverage report, frontend, measured 2026-11-20 in a node:22-bookworm container with Debian's Chromium (the host's Chrome 151 stalls every navigation, so the suite is run in a container and this is the run that counts).
 % EVIDENCE: 61 Playwright specs, all passing, the quiz spec keeping a conditional guard that was not triggered → frontend/e2e/** run against the full stack on 2026-11-17 (frontend/playwright.config.ts, testDir ./e2e).
 % EVIDENCE: five widths 360/480/768/1024/1280 → WIDTHS array in frontend/e2e/visual/*.spec.ts; breakpoint tokens in frontend/src/styles/tokens/breakpoints.css.
 % EVIDENCE: 334 getByRole/getByLabel locators (157 getByRole, 177 getByLabel) across 20 spec files, of 499 locator expressions → grep over frontend/e2e, measured 2026-11-17.
@@ -67,7 +67,7 @@ input is a silent failure wearing a green badge.
 
 \subsection{Unit tests and coverage}
 
-The frontend unit suite runs on Karma in headless Chrome: 329 of 329 tests pass. Coverage is
+The frontend unit suite runs on Karma in headless Chrome: 331 of 331 tests pass. Coverage is
 measured at the same time and reported without a gate, for a reason that has to be stated plainly.
 The numbers are recorded in Table~\ref{tab:unit-coverage}.
 
@@ -77,10 +77,10 @@ The numbers are recorded in Table~\ref{tab:unit-coverage}.
     \hline
     Measure & Covered & Rate \\
     \hline
-    Statements & 1,836 / 2,314 & 79.34~\% \\
-    Branches    & 587 / 936      & 62.71~\% \\
-    Functions   & 528 / 701      & 75.32~\% \\
-    Lines       & 1,761 / 2,224  & 79.18~\% \\
+    Statements & 1,856 / 2,349 & 79.01~\% \\
+    Branches    & 597 / 958      & 62.31~\% \\
+    Functions   & 537 / 717      & 74.89~\% \\
+    Lines       & 1,781 / 2,257  & 78.91~\% \\
     \hline
   \end{tabular}
   \caption{Frontend unit coverage (Karma, ChromeHeadless), measured 2026-11-17.}
@@ -91,7 +91,7 @@ No coverage threshold is enforced, and the chapter must say why rather than let 
 discovered by a reviewer. A build-breaking percentage on this suite would only teach the people
 writing it to write filler tests — assertions that touch lines without asserting anything about
 them — because that is the cheapest way to move a coverage number. Coverage is therefore read as a
-diagnostic, not a contract: the branch figure of 62.71~\% says where behavior is least exercised and
+diagnostic, not a contract: the branch figure of 62.31~\% says where behavior is least exercised and
 points the next suite at those paths, while the gate that actually fails the build is the set of
 behaviors the tests assert. This is a deliberate asymmetry, and it is a limitation, reported as such
 in the final section.
@@ -228,7 +228,7 @@ the verification is bounded by the precision of the prose that reports it.
 \subsection{What each gate proves, and what it cannot}
 
 Each number above proves one narrow thing and, by construction, nothing else. A green unit suite
-proves that 329 tests pass; it does not prove that any page renders. The project has a concrete
+proves that 331 tests pass; it does not prove that any page renders. The project has a concrete
 witness for that distinction: a logo mask once passed the build and broke the development server,
 because the build compiled the template and never painted it. The build is a necessary gate and a
 false comfort, and visual capture — actually reading a rendered screen — is the only gate that

@@ -47,7 +47,7 @@
 % EVIDENCE: npm run lint chains eslint, oxlint, security-barrier, formula-help and events-barrier → frontend/package.json scripts.
 % EVIDENCE: k6 has no host binary and runs as the grafana/k6 image; --network host reaches localhost → docs/informe/01-entorno-y-herramientas.md:134; the 200-VU profile with an external account pool is in deploy/loadtest/README.md.
 % EVIDENCE: prose-barrier.mjs exits 0 with no ERROR on the current chapters; design-debt.mjs --check reports 0 inline styles, 0 artisanal-class screens and styles.scss retired, exit 0 → both run on 2026-11-03.
-% EVIDENCE: 329 unit tests and 61 e2e specs (all passing), five widths per visual spec → docs/informe/chapters/11-pruebas.tex (tab:unit-coverage, tab:e2e).
+% EVIDENCE: 331 unit tests and 61 e2e specs (all passing), five widths per visual spec → docs/informe/chapters/11-pruebas.tex (tab:unit-coverage, tab:e2e).
 % EVIDENCE: a clean ng build does not prove a page renders: the logo mask passed the build and broke the development server → specs/003-design-system-frontend/plan.md (lesson recorded for this report).
 % EVIDENCE: the 200-VU k6 run was a single run against a development host, and the same script against dev/up measures the laptop → deploy/loadtest/README.md first table.
 % EVIDENCE: the survey asks for no name and no email; the capture sheets have no identifying column → 04-instrumentos-validacion.md:151-158, 278-291, 480-561.
@@ -250,7 +250,7 @@ dev/build && dev/up && dev/migrate && dev/seed
 
 # Frontend suites
 # Karma needs a Chromium binary; on a host without Chrome, point it at any Chromium
-cd frontend && CHROME_BIN=/path/to/chrome npm test   # 329 tests
+cd frontend && CHROME_BIN=/path/to/chrome npm test   # 331 tests
 cd frontend && npx playwright test   # 59 specs, five widths
 
 # Load profile (k6 has no host binary; it runs as a container)
