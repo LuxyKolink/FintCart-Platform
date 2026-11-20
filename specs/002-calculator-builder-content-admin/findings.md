@@ -1440,3 +1440,62 @@ cachear una estructura mutable es afirmar algo falso— y la plantilla ata el **
 Comprobado en el navegador, que es donde estaba el fallo: reabrir carga enunciado, opciones, la
 marca en B y el botón «Actualizar cuestionario»; añadir una segunda pregunta, retroceder,
 avanzar y guardar conserva las dos, y reabrir otra vez las devuelve en su paso.
+
+## Hallazgo 47 — Dos pruebas del cuestionario estuvieron rotas sin que nadie lo supiera, porque no había dónde ejecutarlas
+
+**Qué pasó.** El primer `ng test` completo que este repositorio consigue terminar —331 pruebas, en un
+contenedor— devolvió **2 fallos**, y los dos eran del par que añadió T174 para el cuestionario único
+por artículo. No eran fallos del producto: eran fallos de las pruebas, que nunca se habían ejecutado.
+
+**Los dos, y por qué.**
+
+1. `Cannot configure the test module when the test module has already been instantiated`. Cada una
+   hacía `await montar('editar')`, fijaba después `api.cuestionarioGuardado` y volvía a llamar a
+   `montar('editar')` para que el editor viera el cuestionario guardado. Angular instancia el
+   `TestBed` en el primer `createComponent` y **no lo reconfigura**: el segundo `configureTestingModule`
+   lanza. La intención era buena —preparar la respuesta antes de montar— y el camino elegido, el único
+   que había, era el equivocado. `montar` acepta ahora un preparador que recibe la API falsa **antes**
+   de configurar el módulo, y las dos pruebas lo usan.
+2. `Expected '…Pregunta 1Enunciado Op …' to contain '¿Qué es el interés compuesto?'`. El enunciado y
+   las opciones son **campos**, no texto: `textContent` solo devuelve los rótulos. La prueba se
+   escribió de memoria sobre cómo imaginaba el DOM.
+
+**Qué significa.** Dos días antes, T174 dejó constancia de que la unidad del editor no se podía
+ejecutar aquí y que las pruebas quedaban «escritas y compiladas». Escritas y compiladas **no es
+ejecutadas**, y en medio de esa distancia caben dos pruebas que no podían pasar nunca. El informe
+mismo lo dice en otro sitio y con otras palabras: `npm run build` no demuestra que una página se
+renderice. La variante para las pruebas es peor, porque un `tsc` verde se parece mucho a una suite
+verde. Lo que cerró la distancia no fue CI —que sigue sin correrlas— sino encontrar que el mismo
+`ng test` sí termina dentro de un contenedor con el Chromium de Debian.
+
+**Qué se hace.** La receta queda en `headless-chrome-karma.md` y en T175: copia en el sistema de
+archivos raíz (no en `/tmp`, que es tmpfs y cuenta como RAM), `node_modules` del host montado de solo
+lectura (no `npm ci`), Chromium por apt, `CHROME_BIN` a un envoltorio con `--no-sandbox`, y el CLI por
+ruta en vez de `npx`. **331 de 331**, y de ahí salen las cifras de cobertura que imprime el informe:
+79,01 % de sentencias (1.856/2.349), 62,31 % de ramas (597/958), 74,89 % de funciones (537/717) y
+78,91 % de líneas (1.781/2.257).
+
+## Hallazgo 48 — «Ver la calculadora» llevaba a un 404 en la bandeja de curaduría
+
+**Qué pasó.** El coordinador editorial abre `/editorial/calculadoras`, ve una propuesta en revisión
+ajena y pulsa «Ver la calculadora»: la ficha pública responde **404**. La pantalla desde la que se
+aprueba no dejaba leer lo que se estaba aprobando.
+
+**Por qué.** El enlace apunta a `/calculadoras/:id`, y la lectura pública del Simulador sirve lo
+`publicada` **o lo propio del actor** (FR-051). Una propuesta está en `en_revision` y es de otro
+autor, así que no cae en ninguna de las dos ramas. No es un fallo del filtro: es el filtro haciendo
+su trabajo sobre una pantalla que pedía otra cosa.
+
+**Qué se descartó.** (a) Relajar la lectura del Simulador para que un coordinador viera lo que está
+en revisión: metería autorización de usuario en un servicio que hoy no la tiene —el puerto no recibe
+roles— y abriría por la puerta de atrás lo que FR-051 cierra. (b) Un `GetCalculatorForReview` propio,
+como el `GetEditorialQuiz` del hallazgo que lo precede: correcto, pero una RPC, un método de borde y
+stubs para enseñar algo que la bandeja **ya tiene**. (c) Pasar la definición por el router: se pierde
+al recargar.
+
+**Qué se hace.** La definición se despliega en la propia bandeja: entradas con tipo, unidad, cotas y
+requerido; salidas con su escala; expresiones; y reglas con su mensaje. `GET /editorial/calculators`
+ya devuelve `Calculator.definition` completa, así que no hay llamada nueva ni cambio de contrato. El
+botón deja de ser un enlace y pasa a ser el despliegue —porque después de leer llega el decidir, y el
+control que abre algo tiene que estar donde se ve lo que abre—. Dos pruebas nuevas: que no queda
+ningún enlace a la ficha pública y que el despliegue muestra expresión y cotas.
