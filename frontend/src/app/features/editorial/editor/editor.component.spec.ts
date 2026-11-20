@@ -126,8 +126,20 @@ describe('fc-editor', () => {
   let fixture: ComponentFixture<EditorComponent>;
   let api: EditorialFalsa;
 
-  async function montar(modo: 'crear' | 'editar'): Promise<void> {
+  /**
+   * Monta el editor. `preparar` recibe la API falsa ANTES de configurar el módulo de pruebas:
+   * una prueba que necesite que la primera llamada devuelva algo concreto tiene que decirlo
+   * aquí, porque volver a llamar a `montar` después lanzaría «Cannot configure the test module
+   * when the test module has already been instantiated» —el módulo ya está instanciado y
+   * Angular no lo reconfigura—. Lo aprendió esta suite: dos pruebas del cuestionario hacían
+   * justo eso y no se ejecutaron nunca hasta que se pudo lanzar Karma en un contenedor.
+   */
+  async function montar(
+    modo: 'crear' | 'editar',
+    preparar?: (falsa: EditorialFalsa) => void,
+  ): Promise<void> {
     api = new EditorialFalsa();
+    preparar?.(api);
     await TestBed.configureTestingModule({
       imports: [EditorComponent],
       providers: [
@@ -431,17 +443,19 @@ describe('fc-editor', () => {
   }
 
   it('reabrir un borrador con cuestionario lo carga en vez de dejar el formulario vacío', async () => {
-    await montar('editar');
-    // Se monta primero y luego se fija la respuesta, para que la prueba diga explícitamente
-    // qué devuelve la lectura editorial.
-    api.cuestionarioGuardado = cuestionarioGuardado();
-    fixture.destroy();
-    await montar('editar');
+    // La respuesta de la lectura editorial se fija ANTES de montar (ver `montar`): así el
+    // editor ve el cuestionario guardado en su primera carga, que es el caso que se prueba.
+    await montar('editar', (falsa) => {
+      falsa.cuestionarioGuardado = cuestionarioGuardado();
+    });
 
     expect(api.consultasCuestionario).toEqual(['art-1']);
     expect(campo('Título del cuestionario').value).toBe('Finanzas básicas');
-    expect(texto()).toContain('¿Qué es el interés compuesto?');
-    expect(texto()).toContain('Interés sobre intereses');
+    // El enunciado y las opciones son CAMPOS, no texto: asomarse a `textContent` para
+    // comprobarlos daba un fallo que no describía nada de la pantalla —el texto visible era
+    // «Pregunta 1Enunciado Op…», el rótulo— y no el contenido cargado.
+    expect(campo('Enunciado').value).toBe('¿Qué es el interés compuesto?');
+    expect(campo('Opción B').value).toBe('Interés sobre intereses');
     // Dos preguntas guardadas, dos pasos: la navegación dice «de 2», no «de 1».
     expect(texto()).toContain('Pregunta 1 de 2');
     // La correcta de la pregunta abierta es la «b», y el marcador la enseña marcada.
@@ -456,10 +470,9 @@ describe('fc-editor', () => {
   });
 
   it('guardar un cuestionario cargado ACTUALIZA el existente y no crea otro', async () => {
-    await montar('editar');
-    api.cuestionarioGuardado = cuestionarioGuardado();
-    fixture.destroy();
-    await montar('editar');
+    await montar('editar', (falsa) => {
+      falsa.cuestionarioGuardado = cuestionarioGuardado();
+    });
 
     escribir('Título del cuestionario', 'Finanzas básicas, revisado');
     boton('Actualizar cuestionario').click();

@@ -20,6 +20,10 @@ import { ReviewCalculatorsComponent } from './review-calculators.component';
  *   · El **403** de FR-053 se explica con un aviso propio y no con el error genérico: los datos
  *     no son el problema, y el mensaje dice quién puede aprobar.
  *   · La calculadora aprobada o rechazada SALE de la bandeja: ya no está pendiente.
+ *   · **La definición se lee en la bandeja**, no en la ficha pública: un enlace a
+ *     `/calculadoras/:id` daba 404 en las propuestas de otro autor, porque esa lectura solo
+ *     sirve lo publicado (FR-051). La prueba fija las dos mitades: no hay enlace, y la
+ *     definición se despliega con sus expresiones y sus cotas.
  */
 describe('ReviewCalculatorsComponent', () => {
   let api: { listForReview: jasmine.Spy; approve: jasmine.Spy; reject: jasmine.Spy };
@@ -94,6 +98,29 @@ describe('ReviewCalculatorsComponent', () => {
     const fixture = await render();
     expect(text(fixture)).toContain('Cuota mensual');
     expect(text(fixture)).toContain('2 decimales');
+  });
+
+  it('no manda a la ficha pública, que no sirve una propuesta', async () => {
+    const fixture = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    // Lo que daba 404: un ancla a la calculadora fuera de la bandeja.
+    expect(root.querySelector('a[href*="/calculadoras"]')).toBeNull();
+    expect(text(fixture)).not.toContain('Ver la calculadora');
+  });
+
+  it('despliega la definición con sus expresiones y sus cotas', async () => {
+    const fixture = await render();
+    // Cerrada por defecto: la bandeja enseña el mínimo y no una pared de fórmulas.
+    expect(text(fixture)).not.toContain('monto * 2');
+
+    await pulsar(fixture, 'Ver la definición');
+
+    expect(text(fixture)).toContain('monto * 2');
+    expect(text(fixture)).toContain('sin límites');
+
+    await pulsar(fixture, 'Ocultar la definición');
+
+    expect(text(fixture)).not.toContain('monto * 2');
   });
 
   it('aprobar publica y saca la calculadora de la bandeja', async () => {

@@ -93,14 +93,71 @@
               <!--
                 Las SALIDAS se enseñan antes de aprobar, porque aprobar es lo que las pone en
                 circulación: qué devuelve la calculadora y con cuántos decimales es lo mínimo que
-                hay que haber leído para decidir. Las fórmulas no se muestran —eso es la
-                definición, y quien quiera el detalle tiene la vista completa de la calculadora—.
+                hay que haber leído para decidir. Es el mínimo, y por eso no se esconde: lo que
+                se despliega debajo son las cotas de las entradas, las expresiones y las reglas.
               -->
               <ul class="fc-revc__salidas">
                 @for (salida of calculator.definition.outputs; track salida.key) {
                   <li>{{ salida.label === '' ? salida.key : salida.label }} ({{ salida.scale }} decimales)</li>
                 }
               </ul>
+
+              <!--
+                La definición se despliega AQUÍ, y el control va justo encima de lo que abre: el
+                enlace a la ficha pública daba 404 en las propuestas de otro autor —esa lectura
+                solo sirve lo publicado (FR-051)—, y una revisión que no puede leer lo que va a
+                aprobar no es una revisión.
+              -->
+              <div class="fc-revc__ver">
+                <fc-button variant="ghost" size="sm" (pressed)="toggleDefinition(calculator)">
+                  {{ isDefinitionOpen(calculator) ? 'Ocultar la definición' : 'Ver la definición' }}
+                </fc-button>
+              </div>
+
+              @if (isDefinitionOpen(calculator)) {
+                <div class="fc-revc__definicion">
+                  <div class="fc-revc__grupo">
+                    <h3 class="fc-revc__grupo-titulo">Entradas</h3>
+                    <ul class="fc-revc__campos">
+                      @for (entrada of calculator.definition.inputs; track entrada.key) {
+                        <li>
+                          <span class="fc-revc__expresion">{{ entrada.key }}</span> —
+                          {{ entrada.label === '' ? entrada.key : entrada.label }}
+                          ({{ entrada.type }}<span>{{ entrada.unit === '' ? '' : ', unidad ' + entrada.unit }}</span>,
+                          {{ rangeOf(entrada) }}<span>{{ entrada.required ? ', obligatoria' : '' }}</span>)
+                        </li>
+                      }
+                    </ul>
+                  </div>
+
+                  <div class="fc-revc__grupo">
+                    <h3 class="fc-revc__grupo-titulo">Fórmulas</h3>
+                    <ul class="fc-revc__campos">
+                      @for (salida of calculator.definition.outputs; track salida.key) {
+                        <li>
+                          <span class="fc-revc__expresion">{{ salida.expression }}</span> →
+                          {{ salida.label === '' ? salida.key : salida.label }}
+                          <span class="fc-revc__expresion">({{ salida.scale }} decimales)</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+
+                  @if (calculator.definition.validations.length > 0) {
+                    <div class="fc-revc__grupo">
+                      <h3 class="fc-revc__grupo-titulo">Reglas</h3>
+                      <ul class="fc-revc__campos">
+                        @for (regla of calculator.definition.validations; track regla.expression) {
+                          <li>
+                            <span class="fc-revc__expresion">{{ regla.expression }}</span> —
+                            {{ regla.message }}
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+              }
 
               <div class="fc-revc__acciones">
                 <fc-button
@@ -121,13 +178,6 @@
                     Rechazar
                   </fc-button>
                 }
-                <fc-link-button
-                  variant="ghost"
-                  size="sm"
-                  [to]="['/calculadoras', calculator.calculator_id]"
-                >
-                  Ver la calculadora
-                </fc-link-button>
               </div>
 
               @if (isRejecting(calculator)) {

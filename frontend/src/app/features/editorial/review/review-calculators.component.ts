@@ -10,12 +10,11 @@ import {
   EmptyStateComponent,
   ErrorStateComponent,
   InputComponent,
-  LinkButtonComponent,
   SkeletonComponent,
   TagComponent,
 } from '../../../shared/ui';
 import { CalculatorError, CalculatorsApiService } from '../../calculators/calculators-api.service';
-import { Calculator } from '../../calculators/calculator.types';
+import { Calculator, CalculatorField } from '../../calculators/calculator.types';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -35,6 +34,20 @@ type LoadState = 'loading' | 'ready' | 'error';
  * cliente es una comprobación que se puede saltar. Lo que sí se hace es **señalar** cuáles son
  * tuyas (`authorOf`), que es información y no una barrera.
  *
+ * ## La definición se lee AQUÍ, y no en la ficha pública
+ *
+ * Antes había un enlace «Ver la calculadora» a `/calculadoras/:id`. Para una propuesta de OTRO
+ * autor ese enlace daba 404: la lectura pública del Simulador filtra las definiciones a
+ * `publicada` o al dueño (FR-051), y una propuesta está en `en_revision` — de modo que el
+ * coordinador tenía que aprobar a ciegas o adivinar. No es un fallo de la ficha: es que la
+ * ficha pública hace bien su trabajo y esta pantalla le pedía el trabajo de otra.
+ *
+ * Abrirla aquí no necesita ni una llamada más, porque la bandeja YA recibe la definición
+ * completa —es lo que permite enseñar las salidas antes de aprobar—, y de paso el revisor no
+ * pierde de vista el botón que tiene que pulsar. Relajar la lectura del Simulador para que
+ * aceptara roles habría metido autorización de usuario en un servicio que hoy no la tiene
+ * (FR-051).
+ *
  * ## Por qué el motivo va en un formulario por fila y no en un diálogo
  *
  * Un rechazo sin motivo no existe (el Simulador lo rechaza con un `CHECK` por debajo), así que
@@ -53,8 +66,7 @@ type LoadState = 'loading' | 'ready' | 'error';
     EmptyStateComponent,
     ErrorStateComponent,
     InputComponent,
-    LinkButtonComponent,
-    SkeletonComponent,
+      SkeletonComponent,
     TagComponent,
   ],
   templateUrl: './review-calculators.component.html',
@@ -132,6 +144,43 @@ type LoadState = 'loading' | 'ready' | 'error';
       gap: var(--space-2);
       flex-wrap: wrap;
     }
+    /*
+     * El panel de la definición: fondo hundido y monoespaciada para las expresiones, porque lo
+     * que se revisa son fórmulas y el ancho de sus dígitos importa.
+     */
+    .fc-revc__definicion {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      padding: var(--space-3);
+      border-radius: var(--radius-sm);
+      background: var(--surface-sunken);
+      min-width: 0;
+    }
+    .fc-revc__grupo {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      min-width: 0;
+    }
+    .fc-revc__grupo-titulo {
+      margin: 0;
+      font-size: var(--fs-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-faint);
+    }
+    .fc-revc__campos {
+      margin: 0;
+      padding-left: var(--space-4);
+      font-size: var(--fs-sm);
+      overflow-wrap: anywhere;
+    }
+    .fc-revc__expresion {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      overflow-wrap: anywhere;
+    }
     .fc-revc__rechazo {
       display: flex;
       flex-direction: column;
@@ -154,6 +203,9 @@ export class ReviewCalculatorsComponent implements OnInit {
   protected readonly deciding = signal<string | null>(null);
   /** `calculator_id` con el formulario de rechazo abierto. */
   protected readonly rejecting = signal<string | null>(null);
+  /** `calculator_id` cuya definición está desplegada. Una a la vez: dos fórmulas abiertas se
+   * comparan mal y la bandeja deja de caber. */
+  protected readonly showingDefinition = signal<string | null>(null);
   /** El 403 de FR-053 merece un aviso distinto del error genérico. */
   protected readonly selfApprovalBlocked = signal(false);
 
@@ -179,6 +231,26 @@ export class ReviewCalculatorsComponent implements OnInit {
 
   protected isRejecting(calculator: Calculator): boolean {
     return this.rejecting() === calculator.calculator_id;
+  }
+
+  protected isDefinitionOpen(calculator: Calculator): boolean {
+    return this.showingDefinition() === calculator.calculator_id;
+  }
+
+  protected toggleDefinition(calculator: Calculator): void {
+    this.showingDefinition.set(
+      this.isDefinitionOpen(calculator) ? null : calculator.calculator_id,
+    );
+  }
+
+  /** Las cotas de una entrada, ya en texto: `—` cuando el campo no declara ninguna. */
+  protected rangeOf(field: CalculatorField): string {
+    if (field.min_value === undefined && field.max_value === undefined) {
+      return 'sin límites';
+    }
+    const min = field.min_value ?? '−∞';
+    const max = field.max_value ?? '+∞';
+    return `${min} … ${max}`;
   }
 
   protected openReject(calculator: Calculator): void {
